@@ -1,0 +1,95 @@
+# TPlanner — istruzioni di progetto per Claude
+
+## Cos'è
+TPlanner è un'app per pianificare e vivere un viaggio, da soli o in gruppo.
+Deve funzionare **sia online sia offline**. Nasce dal sito "Yuki Mori Gang"
+del viaggio in Giappone, ma l'app è **generica**: va bene per qualsiasi viaggio.
+Obiettivo: pubblicarla sull'App Store. Prima iOS, poi Android con lo stesso codice.
+
+## Chi sviluppa
+- Davide è ingegnere elettronico e ha esperienza di firmware in C su microcontrollori (STM32).
+  Non conosce Dart né Flutter.
+- **Spiega sempre in italiano** cosa fai e perché, collegando i concetti a C quando aiuta
+  (classi ↔ struct con funzioni, `Future` ↔ operazione asincrona, null safety, ecc.).
+- Procedi a piccoli passi. Dopo ogni passo:
+  1. riassumi cosa è cambiato;
+  2. scrivi come provarlo sul simulatore;
+  3. aspetta la conferma prima di andare avanti.
+- Prima di una modifica non banale, riformula la richiesta e aspetta la conferma.
+- Ambiente: macOS, VS Code con le estensioni Flutter e Dart, Xcode con il simulatore iPhone.
+
+## Scelte tecniche (decise)
+| Area | Scelta | Motivo |
+|---|---|---|
+| Framework | Flutter stabile, Dart 3 | un solo codice per iOS e Android |
+| Stato | `flutter_riverpod` (senza generazione di codice all'inizio) | standard, testabile, chiaro |
+| Navigazione | `go_router`, con `StatefulShellRoute` per la barra in basso | rotte dichiarative, deep link per gli inviti |
+| Database locale | `drift` (SQLite) | offline first, relazioni tra tabelle, migrazioni |
+| Cloud (più avanti) | Firebase: Auth con Apple, Firestore, Cloud Messaging, Storage | sincronizzazione e funzioni di gruppo |
+| Lingue | `flutter_localizations` + file ARB, prima italiano poi inglese | serve per l'App Store |
+| Mappe (più avanti) | da decidere: `flutter_map` (OpenStreetMap) o `google_maps_flutter` | — |
+
+## Regole sui dati (servono per la sincronizzazione futura)
+- Ogni ID è una **stringa UUID v4** generata sul telefono. Mai ID numerici autoincrementali.
+- Ogni tabella ha i campi `createdAt` e `updatedAt` in UTC, e `deletedAt` per la
+  cancellazione morbida, cioè un record segnato come cancellato invece di rimosso.
+- **Importi** sempre come intero in centesimi (`amountMinor`) più il codice della valuta ISO
+  (`EUR`, `JPY`). Mai `double` per i soldi.
+- **Date:** salvate in UTC. Ogni viaggio ha il proprio fuso orario (`timeZone`, es. `Asia/Tokyo`).
+- L'interfaccia legge i dati **solo dal database locale**. La rete, quando ci sarà,
+  aggiorna il database locale e non lo scavalca mai.
+
+## Modello dei dati (prima versione)
+- `Trip`: id, title, destination, startDate, endDate, timeZone, baseCurrency, coverImage?
+- `Member`: id, tripId, displayName, role (`organizer` | `participant`)
+  - entrare in un viaggio vale già come adesione
+- `Stop` (tappa): id, tripId, name, lat?, lng?, arrivalDate, departureDate, notes
+- `ItineraryItem`: id, tripId, stopId?, date, time?, title, notes, kind (`activity` | `transport` | `stay`)
+- `ActivityParticipant`: itemId, memberId (chi partecipa a cosa)
+- `ChecklistItem`: id, tripId, title, dueDate?, assigneeId?, done
+- `Expense`: id, tripId, payerId, amountMinor, currency, fxRateToBase, category, date, note
+- `ExpenseShare`: expenseId, memberId, shareMinor
+- `Document`: id, tripId, title, kind, localPath, expiresAt?
+- `Proposal` / `Vote`: proposta di tappa o di attività e voti del gruppo, con la decisione dell'organizzatore
+
+## Struttura delle cartelle
+```
+lib/
+  main.dart
+  app/            # MaterialApp, router, tema, localizzazione
+  core/           # database Drift, utilità (uuid, date, soldi), widget comuni
+  features/
+    trips/        # elenco viaggi, crea e modifica viaggio
+    today/        # schermata "Oggi"
+    itinerary/    # tappe e giorni
+    checklist/
+    expenses/
+    documents/
+    proposals/
+  l10n/           # file .arb
+test/
+```
+Ogni funzionalità ha due sottocartelle:
+- `data/`: tabelle, repository e provider;
+- `ui/`: schermate e widget.
+
+## Navigazione
+- Avvio: **I miei viaggi** (elenco, più il pulsante "Nuovo viaggio").
+- Dentro un viaggio, barra in basso con: **Oggi · Itinerario · Checklist · Spese · Altro**.
+  In "Altro" ci sono documenti, proposte e impostazioni del viaggio.
+
+## Piano di lavoro
+1. **Base:**
+   - dipendenze, struttura delle cartelle, tema chiaro e scuro, localizzazione italiana;
+   - router con l'elenco viaggi e la barra in basso con schermate segnaposto;
+   - database Drift con la tabella `Trip`;
+   - creare un viaggio e vederlo nell'elenco anche dopo il riavvio dell'app.
+2. Itinerario: tappe e giorni, poi la mappa.
+3. Checklist, documenti offline, schermata "Oggi".
+4. Spese in più valute e saldi.
+5. Firebase: accesso con Apple, inviti, sincronizzazione, proposte e voti, attività, notifiche.
+
+## Convenzioni
+- Esegui `flutter analyze` e `dart format .` prima di dire che un passo è finito.
+- Aggiungi test per la logica: calcolo dei saldi, conversione di valuta, date.
+- Non aggiungere pacchetti senza spiegare perché servono e chiedere conferma.
