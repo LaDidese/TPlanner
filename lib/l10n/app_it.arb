@@ -53,5 +53,24 @@
 
   "comingSoon": "In arrivo nei prossimi passi",
 
-  "itineraryOpenTicket": "Apri il biglietto"
+  "itineraryOpenTicket": "Apri il biglietto",
+
+  "formSave": "Salva",
+  "formDelete": "Elimina",
+  "formCancel": "Annulla",
+
+  "itemFormNewTitle": "Nuova voce",
+  "itemFormEditTitle": "Modifica voce",
+  "itemFormTitle": "Titolo",
+  "itemFormKind": "Tipo",
+  "itemKindActivity": "Attività",
+  "itemKindTransport": "Trasporto",
+  "itemKindStay": "Pernottamento",
+  "itemFormDate": "Giorno",
+  "itemFormTime": "Orario",
+  "itemFormNoTime": "Nessun orario (da fare in giornata)",
+  "itemFormRemoveTime": "Togli l'orario",
+  "itemFormPlace": "Luogo o indirizzo",
+  "itemFormNotes": "Note",
+  "itemDeleteConfirm": "Eliminare questa voce?"
 }

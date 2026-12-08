@@ -43,5 +43,36 @@ void main() {
       // 'new' non deve essere scambiato per un ID di viaggio.
       expect(newTrip.pathParameters.containsKey('tripId'), isFalse);
     });
+
+    test('le sottopagine dell\'itinerario hanno una rotta con il tripId', () {
+      for (final path in [
+        'items/new',
+        'items/x1',
+        'stops',
+        'stops/new',
+        'stops/s1',
+      ]) {
+        final match = appRouter.configuration.findMatch(
+          Uri.parse('/trips/abc/itinerary/$path'),
+        );
+        expect(match.isError, isFalse, reason: path);
+        expect(match.pathParameters['tripId'], 'abc', reason: path);
+      }
+    });
+
+    test('items/new e stops/new non sono scambiati per un ID', () {
+      final newItem = appRouter.configuration.findMatch(
+        Uri.parse('/trips/abc/itinerary/items/new'),
+      );
+      expect(newItem.pathParameters.containsKey('itemId'), isFalse);
+      final item = appRouter.configuration.findMatch(
+        Uri.parse('/trips/abc/itinerary/items/x1'),
+      );
+      expect(item.pathParameters['itemId'], 'x1');
+      final newStop = appRouter.configuration.findMatch(
+        Uri.parse('/trips/abc/itinerary/stops/new'),
+      );
+      expect(newStop.pathParameters.containsKey('stopId'), isFalse);
+    });
   });
 }

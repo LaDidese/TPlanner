@@ -270,6 +270,108 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Apri il biglietto'**
   String get itineraryOpenTicket;
+
+  /// No description provided for @formSave.
+  ///
+  /// In it, this message translates to:
+  /// **'Salva'**
+  String get formSave;
+
+  /// No description provided for @formDelete.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina'**
+  String get formDelete;
+
+  /// No description provided for @formCancel.
+  ///
+  /// In it, this message translates to:
+  /// **'Annulla'**
+  String get formCancel;
+
+  /// No description provided for @itemFormNewTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova voce'**
+  String get itemFormNewTitle;
+
+  /// No description provided for @itemFormEditTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica voce'**
+  String get itemFormEditTitle;
+
+  /// No description provided for @itemFormTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Titolo'**
+  String get itemFormTitle;
+
+  /// No description provided for @itemFormKind.
+  ///
+  /// In it, this message translates to:
+  /// **'Tipo'**
+  String get itemFormKind;
+
+  /// No description provided for @itemKindActivity.
+  ///
+  /// In it, this message translates to:
+  /// **'Attività'**
+  String get itemKindActivity;
+
+  /// No description provided for @itemKindTransport.
+  ///
+  /// In it, this message translates to:
+  /// **'Trasporto'**
+  String get itemKindTransport;
+
+  /// No description provided for @itemKindStay.
+  ///
+  /// In it, this message translates to:
+  /// **'Pernottamento'**
+  String get itemKindStay;
+
+  /// No description provided for @itemFormDate.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorno'**
+  String get itemFormDate;
+
+  /// No description provided for @itemFormTime.
+  ///
+  /// In it, this message translates to:
+  /// **'Orario'**
+  String get itemFormTime;
+
+  /// No description provided for @itemFormNoTime.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun orario (da fare in giornata)'**
+  String get itemFormNoTime;
+
+  /// No description provided for @itemFormRemoveTime.
+  ///
+  /// In it, this message translates to:
+  /// **'Togli l\'orario'**
+  String get itemFormRemoveTime;
+
+  /// No description provided for @itemFormPlace.
+  ///
+  /// In it, this message translates to:
+  /// **'Luogo o indirizzo'**
+  String get itemFormPlace;
+
+  /// No description provided for @itemFormNotes.
+  ///
+  /// In it, this message translates to:
+  /// **'Note'**
+  String get itemFormNotes;
+
+  /// No description provided for @itemDeleteConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminare questa voce?'**
+  String get itemDeleteConfirm;
 }
 
 class _AppLocalizationsDelegate

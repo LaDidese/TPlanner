@@ -43,3 +43,19 @@ String formatMinutes(int minutes) {
 
 /// Da ore e minuti a minuti dalla mezzanotte. Esempio: (8, 12) → 492.
 int minutesOf(int hour, int minute) => hour * 60 + minute;
+
+/// Giorno da mettere in un indirizzo dell'app, es. `?date=2027-05-04`.
+String formatDayParam(DateTime day) {
+  final d = calendarDateUtc(day);
+  final mm = d.month.toString().padLeft(2, '0');
+  final dd = d.day.toString().padLeft(2, '0');
+  return '${d.year}-$mm-$dd';
+}
+
+/// Rilegge un giorno scritto da [formatDayParam], come mezzanotte UTC.
+/// Restituisce null se il testo manca o non è una data.
+DateTime? parseDayParam(String? text) {
+  if (text == null) return null;
+  final parsed = DateTime.tryParse(text);
+  return parsed == null ? null : calendarDateUtc(parsed);
+}

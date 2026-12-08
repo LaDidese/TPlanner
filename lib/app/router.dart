@@ -1,8 +1,11 @@
-import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/features/checklist/ui/checklist_screen.dart';
+import 'package:tplanner/core/utils/dates.dart';
+import 'package:tplanner/core/widgets/placeholder_view.dart';
 import 'package:tplanner/features/expenses/ui/expenses_screen.dart';
+import 'package:tplanner/features/itinerary/ui/item_form_screen.dart';
 import 'package:tplanner/features/itinerary/ui/itinerary_screen.dart';
 import 'package:tplanner/features/today/ui/today_screen.dart';
 import 'package:tplanner/features/trips/ui/trip_form_screen.dart';
@@ -19,7 +22,21 @@ import 'package:tplanner/features/trips/ui/trips_list_screen.dart';
 ///   /trips/:tripId/checklist   │ con la barra in basso
 ///   /trips/:tripId/expenses    │
 ///   /trips/:tripId/more        ┘
+///
+///   /trips/:tripId/itinerary/items/new?date=AAAA-MM-GG   nuova voce
+///   /trips/:tripId/itinerary/items/:itemId               modifica voce
+///   /trips/:tripId/itinerary/stops                       elenco tappe
+///   /trips/:tripId/itinerary/stops/new                   nuova tappa
+///   /trips/:tripId/itinerary/stops/:stopId               modifica tappa
+///
+/// Le pagine dell'itinerario si aprono sopra la barra in basso.
+
+/// Il navigatore principale dell'app, quello "sopra" la barra in basso.
+/// Le rotte con `parentNavigatorKey: rootNavigatorKey` si aprono qui.
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final appRouter = GoRouter(
+  navigatorKey: rootNavigatorKey,
   initialLocation: '/trips',
   routes: [
     GoRoute(
@@ -53,7 +70,11 @@ final appRouter = GoRouter(
               ),
               branches: [
                 _tab('today', (id) => TodayScreen(tripId: id)),
-                _tab('itinerary', (id) => ItineraryScreen(tripId: id)),
+                _tab(
+                  'itinerary',
+                  (id) => ItineraryScreen(tripId: id),
+                  routes: _itineraryRoutes,
+                ),
                 _tab('checklist', (id) => ChecklistScreen(tripId: id)),
                 _tab('expenses', (id) => ExpensesScreen(tripId: id)),
                 _tab('more', (id) => TripMoreScreen(tripId: id)),
@@ -67,13 +88,70 @@ final appRouter = GoRouter(
 );
 
 /// Una scheda della barra in basso: un "ramo" con la sua pila di schermate.
-StatefulShellBranch _tab(String path, Widget Function(String tripId) screen) {
+/// [routes] sono le eventuali sottopagine della scheda.
+StatefulShellBranch _tab(
+  String path,
+  Widget Function(String tripId) screen, {
+  List<RouteBase> routes = const [],
+}) {
   return StatefulShellBranch(
     routes: [
       GoRoute(
         path: path,
         builder: (context, state) => screen(state.pathParameters['tripId']!),
+        routes: routes,
       ),
     ],
   );
+}
+
+/// Sottopagine della scheda Itinerario. Le rotte "new" stanno prima di
+/// quelle con un ID, così "new" non viene letto come un ID.
+final _itineraryRoutes = <RouteBase>[
+  GoRoute(
+    path: 'items/new',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => ItemFormScreen(
+      tripId: state.pathParameters['tripId']!,
+      initialDate: parseDayParam(state.uri.queryParameters['date']),
+    ),
+  ),
+  GoRoute(
+    path: 'items/:itemId',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => ItemFormScreen(
+      tripId: state.pathParameters['tripId']!,
+      itemId: state.pathParameters['itemId'],
+    ),
+  ),
+  GoRoute(
+    path: 'stops',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => const _StopsPlaceholder(),
+    routes: [
+      GoRoute(
+        path: 'new',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const _StopsPlaceholder(),
+      ),
+      GoRoute(
+        path: ':stopId',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const _StopsPlaceholder(),
+      ),
+    ],
+  ),
+];
+
+/// Segnaposto delle pagine delle tappe (sostituito nel compito 6).
+class _StopsPlaceholder extends StatelessWidget {
+  const _StopsPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(),
+      body: const PlaceholderView(icon: Icons.place_outlined, title: ''),
+    );
+  }
 }

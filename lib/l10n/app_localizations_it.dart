@@ -105,4 +105,55 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get itineraryOpenTicket => 'Apri il biglietto';
+
+  @override
+  String get formSave => 'Salva';
+
+  @override
+  String get formDelete => 'Elimina';
+
+  @override
+  String get formCancel => 'Annulla';
+
+  @override
+  String get itemFormNewTitle => 'Nuova voce';
+
+  @override
+  String get itemFormEditTitle => 'Modifica voce';
+
+  @override
+  String get itemFormTitle => 'Titolo';
+
+  @override
+  String get itemFormKind => 'Tipo';
+
+  @override
+  String get itemKindActivity => 'Attività';
+
+  @override
+  String get itemKindTransport => 'Trasporto';
+
+  @override
+  String get itemKindStay => 'Pernottamento';
+
+  @override
+  String get itemFormDate => 'Giorno';
+
+  @override
+  String get itemFormTime => 'Orario';
+
+  @override
+  String get itemFormNoTime => 'Nessun orario (da fare in giornata)';
+
+  @override
+  String get itemFormRemoveTime => 'Togli l\'orario';
+
+  @override
+  String get itemFormPlace => 'Luogo o indirizzo';
+
+  @override
+  String get itemFormNotes => 'Note';
+
+  @override
+  String get itemDeleteConfirm => 'Eliminare questa voce?';
 }

@@ -80,4 +80,20 @@ void main() {
       ]);
     });
   });
+
+  group('dayParam', () {
+    test('scrive il giorno come AAAA-MM-GG', () {
+      expect(formatDayParam(DateTime.utc(2027, 5, 4)), '2027-05-04');
+    });
+
+    test('rilegge il giorno come mezzanotte UTC', () {
+      expect(parseDayParam('2027-05-04'), DateTime.utc(2027, 5, 4));
+    });
+
+    test('testo assente o non valido: null', () {
+      expect(parseDayParam(null), isNull);
+      expect(parseDayParam(''), isNull);
+      expect(parseDayParam('domani'), isNull);
+    });
+  });
 }
