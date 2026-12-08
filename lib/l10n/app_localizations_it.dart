@@ -221,6 +221,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get stopFormNotes => 'Note';
 
   @override
+  String stopFormOverlap(String name) {
+    return 'Le date si sovrappongono alla tappa «$name»';
+  }
+
+  @override
   String get stopDeleteConfirm =>
       'Eliminare questa tappa? Le voci dell\'itinerario restano.';
 }

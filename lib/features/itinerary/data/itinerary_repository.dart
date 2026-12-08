@@ -3,6 +3,17 @@ import 'package:drift/drift.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/utils/dates.dart';
 import 'itinerary_items_table.dart';
+import 'stop_dates.dart';
+
+/// Errore: le date di una tappa si sovrappongono a quelle di [other].
+class StopOverlapException implements Exception {
+  StopOverlapException(this.other);
+
+  final Stop other;
+
+  @override
+  String toString() => 'Le date si sovrappongono alla tappa "${other.name}"';
+}
 
 /// Unico punto di accesso a tappe e voci dell'itinerario.
 ///
@@ -44,6 +55,7 @@ class ItineraryRepository {
     String notes = '',
   }) async {
     final (arrival, departure) = _checkedStopDates(arrivalDate, departureDate);
+    await _checkNoOverlap(tripId, arrival, departure);
     final row = await _db
         .into(_db.stops)
         .insertReturning(
@@ -67,6 +79,10 @@ class ItineraryRepository {
     required String notes,
   }) async {
     final (arrival, departure) = _checkedStopDates(arrivalDate, departureDate);
+    final current = await (_db.select(
+      _db.stops,
+    )..where((s) => s.id.equals(id))).getSingle();
+    await _checkNoOverlap(current.tripId, arrival, departure, ignoreId: id);
     await (_db.update(_db.stops)..where((s) => s.id.equals(id))).write(
       StopsCompanion(
         name: Value(name.trim()),
@@ -179,6 +195,24 @@ class ItineraryRepository {
       throw ArgumentError('La partenza è prima dell\'arrivo');
     }
     return (a, d);
+  }
+
+  /// Lancia [StopOverlapException] se l'intervallo si sovrappone a
+  /// un'altra tappa (non cancellata) dello stesso viaggio.
+  Future<void> _checkNoOverlap(
+    String tripId,
+    DateTime arrival,
+    DateTime departure, {
+    String? ignoreId,
+  }) async {
+    final others = await watchStops(tripId).first;
+    final other = findOverlappingStop(
+      arrival: arrival,
+      departure: departure,
+      stops: others,
+      ignoreId: ignoreId,
+    );
+    if (other != null) throw StopOverlapException(other);
   }
 
   void _checkMinutes(int? minutes) {

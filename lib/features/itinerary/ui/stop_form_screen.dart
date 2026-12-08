@@ -5,6 +5,8 @@ import 'package:tplanner/core/utils/date_input.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
+import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
+import 'package:tplanner/features/itinerary/data/stop_dates.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/ui/trip_dates_text.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
@@ -32,9 +34,17 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
   /// caricato.
   Trip? _trip;
 
+  /// Le altre tappe del viaggio: servono per proporre le date e per
+  /// disattivare nel calendario i giorni già occupati.
+  List<Stop> _stops = const [];
+
   /// Arrivo e partenza, come date locali (quelle che usa il calendario).
   DateTimeRange? _dates;
   bool _datesMissing = false;
+
+  /// Nome della tappa con cui le date si sovrappongono (errore dal
+  /// salvataggio), oppure null.
+  String? _overlapWith;
   bool _saving = false;
 
   bool get _isEdit => widget.stopId != null;
@@ -49,6 +59,18 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
       (_, _) => _fillOnce(),
       fireImmediately: true,
     );
+    // Le tappe si seguono sempre (non solo la prima volta): se ne cambia
+    // una, il calendario lo sa.
+    ref.listenManual(stopsProvider(widget.tripId), (_, next) {
+      final stops = next.value;
+      if (stops == null) return;
+      if (_trip != null) {
+        setState(() => _stops = stops);
+      } else {
+        _stops = stops;
+        _fillOnce();
+      }
+    }, fireImmediately: true);
     if (_isEdit) {
       ref.listenManual(
         stopProvider(widget.stopId!),
@@ -62,6 +84,8 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
     if (_trip != null) return;
     final trip = ref.read(tripProvider(widget.tripId)).value;
     if (trip == null) return;
+    final stops = ref.read(stopsProvider(widget.tripId)).value;
+    if (stops == null) return;
     Stop? stop;
     if (_isEdit) {
       stop = ref.read(stopProvider(widget.stopId!)).value;
@@ -70,6 +94,7 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
 
     setState(() {
       _trip = trip;
+      _stops = stops;
       if (stop != null) {
         _nameController.text = stop.name;
         _notesController.text = stop.notes;
@@ -77,6 +102,9 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
           start: _local(stop.arrivalDate),
           end: _local(stop.departureDate),
         );
+      } else if (suggestStopDates(trip, stops) case (final from, final to)) {
+        // Nuova tappa: propongo il primo giorno libero, una notte.
+        _dates = DateTimeRange(start: _local(from), end: _local(to));
       }
     });
   }
@@ -108,11 +136,15 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
       firstDate: first,
       lastDate: last,
       initialDateRange: current,
+      // I giorni occupati da altre tappe non si possono scegliere.
+      selectableDayPredicate: (day, start, _) =>
+          isSelectableStopDay(day, start, _stops, ignoreId: widget.stopId),
     );
     if (picked != null) {
       setState(() {
         _dates = picked;
         _datesMissing = false;
+        _overlapWith = null;
       });
     }
   }
@@ -124,6 +156,20 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
 
     setState(() => _saving = true);
     final repo = ref.read(itineraryRepositoryProvider);
+    try {
+      await _write(repo);
+    } on StopOverlapException catch (e) {
+      // Un'altra tappa occupa già quelle date: lo dico sul campo delle date.
+      setState(() {
+        _saving = false;
+        _overlapWith = e.other.name;
+      });
+      return;
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _write(ItineraryRepository repo) async {
     if (_isEdit) {
       await repo.updateStop(
         widget.stopId!,
@@ -141,7 +187,6 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
         notes: _notesController.text,
       );
     }
-    if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _delete() async {
@@ -214,7 +259,9 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
                         labelText: l10n.stopFormDates,
                         errorText: _datesMissing
                             ? l10n.stopFormDatesRequired
-                            : null,
+                            : _overlapWith == null
+                            ? null
+                            : l10n.stopFormOverlap(_overlapWith!),
                         suffixIcon: const Icon(Icons.date_range),
                       ),
                       child: Text(

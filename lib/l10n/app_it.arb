@@ -101,5 +101,11 @@
   "stopFormDatesPick": "Scegli le date",
   "stopFormDatesRequired": "Scegli le date della tappa",
   "stopFormNotes": "Note",
+  "stopFormOverlap": "Le date si sovrappongono alla tappa «{name}»",
+  "@stopFormOverlap": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
   "stopDeleteConfirm": "Eliminare questa tappa? Le voci dell'itinerario restano."
 }

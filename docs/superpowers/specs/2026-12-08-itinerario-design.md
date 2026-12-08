@@ -127,6 +127,16 @@ mostra l'iconcina, se è null non mostra niente. Oggi è sempre null.
   cambiare le date) compaiono in fondo in una sezione "Fuori dalle date del viaggio",
   mai nascoste.
 - **Tappe fuori dalle date** sono ammesse; il modulo limita comunque le date al viaggio.
+- **Tappe senza sovrapposizioni** (decisione di Davide, dopo la prima prova): una tappa
+  occupa i giorni da arrivo al giorno prima della partenza; una tappa di un giorno
+  occupa quel giorno. Due tappe possono condividere **solo** il giorno di confine
+  (partenza dell'una = arrivo dell'altra). Nel calendario i giorni occupati sono
+  disattivati; il repository rifiuta comunque una sovrapposizione
+  (`StopOverlapException`) e il modulo mostra con quale tappa.
+- **Date proposte per una nuova tappa:** arrivo nel primo giorno libero del viaggio,
+  partenza il giorno dopo (se è ancora nel viaggio, altrimenti lo stesso giorno).
+- **Date da tastiera:** in tutti i calendari le barre si aggiungono da sole
+  (`25122026` → `25/12/2026`).
 - **Cancellazione** sempre morbida (`deletedAt`), con conferma. Le query escludono
   i record cancellati. Cancellare una tappa non tocca le voci (si ricalcola il raggruppamento).
 

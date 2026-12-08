@@ -18,10 +18,15 @@ void main() {
   late ItineraryRepository repo;
   late String tripId;
 
-  /// Database con un viaggio dal 13 al 17 maggio 2027 e, se [withStop],
-  /// una tappa "Firenze" dal 13 al 15. Apre il modulo sopra una pagina
-  /// vuota; in modifica se [withStop].
-  Future<String?> openForm(WidgetTester tester, {bool withStop = false}) async {
+  /// Database con un viaggio dal 13 al 17 maggio 2027 e le tappe
+  /// [stops] (nome, giorno di arrivo, giorno di partenza). Apre il modulo
+  /// sopra una pagina vuota: in modifica della tappa [edit], se indicata.
+  /// Restituisce gli ID delle tappe create.
+  Future<List<String>> openForm(
+    WidgetTester tester, {
+    List<(String, int, int)> stops = const [],
+    int? edit,
+  }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
     repo = ItineraryRepository(db);
@@ -35,16 +40,19 @@ void main() {
         baseCurrency: 'EUR',
       ),
     ))!;
-    final stopId = withStop
-        ? await tester.runAsync(
-            () => repo.createStop(
-              tripId: tripId,
-              name: 'Firenze',
-              arrivalDate: DateTime(2027, 5, 13),
-              departureDate: DateTime(2027, 5, 15),
-            ),
-          )
-        : null;
+    final ids = <String>[];
+    for (final (name, arrival, departure) in stops) {
+      ids.add(
+        (await tester.runAsync(
+          () => repo.createStop(
+            tripId: tripId,
+            name: name,
+            arrivalDate: DateTime(2027, 5, arrival),
+            departureDate: DateTime(2027, 5, departure),
+          ),
+        ))!,
+      );
+    }
 
     await tester.pumpWidget(
       ProviderScope(
@@ -56,11 +64,14 @@ void main() {
         .state<NavigatorState>(find.byType(Navigator))
         .push(
           MaterialPageRoute<void>(
-            builder: (_) => StopFormScreen(tripId: tripId, stopId: stopId),
+            builder: (_) => StopFormScreen(
+              tripId: tripId,
+              stopId: edit == null ? null : ids[edit],
+            ),
           ),
         );
     await settle(tester);
-    return stopId;
+    return ids;
   }
 
   Future<List<Stop>> savedStops(WidgetTester tester) async =>
@@ -84,24 +95,67 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('senza date: messaggio Scegli le date della tappa', (
+  testWidgets('nuova tappa: propone il primo giorno libero, una notte', (
     tester,
   ) async {
+    await openForm(tester, stops: [('Firenze', 13, 15)]);
+
+    await tester.enterText(nameField(), 'Siena');
+    await tester.tap(saveButton());
+    await settle(tester);
+
+    final siena = (await savedStops(tester)).last;
+    expect(siena.name, 'Siena');
+    expect(siena.arrivalDate, DateTime.utc(2027, 5, 15));
+    expect(siena.departureDate, DateTime.utc(2027, 5, 16));
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('se un\'altra tappa occupa le date, il salvataggio lo dice', (
+    tester,
+  ) async {
+    // Il modulo propone 13–14; nel frattempo un'altra tappa occupa il 13.
     await openForm(tester);
+    await tester.runAsync(
+      () => repo.createStop(
+        tripId: tripId,
+        name: 'Pisa',
+        arrivalDate: DateTime(2027, 5, 13),
+        departureDate: DateTime(2027, 5, 14),
+      ),
+    );
+
+    await tester.enterText(nameField(), 'Siena');
+    await tester.tap(saveButton());
+    await settle(tester);
+
+    expect(
+      find.text('Le date si sovrappongono alla tappa «Pisa»'),
+      findsOneWidget,
+    );
+    expect(find.byType(StopFormScreen), findsOneWidget);
+    expect((await savedStops(tester)).map((s) => s.name), ['Pisa']);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('viaggio senza giorni liberi: messaggio Scegli le date', (
+    tester,
+  ) async {
+    await openForm(tester, stops: [('Firenze', 13, 17), ('Lucca', 17, 17)]);
 
     await tester.enterText(nameField(), 'Siena');
     await tester.tap(saveButton());
     await settle(tester);
 
     expect(find.text('Scegli le date della tappa'), findsOneWidget);
-    expect(await savedStops(tester), isEmpty);
+    expect(await savedStops(tester), hasLength(2));
     await closeDatabase(tester, db.close);
   });
 
   testWidgets('in modifica carica i campi e salva il nuovo nome', (
     tester,
   ) async {
-    await openForm(tester, withStop: true);
+    await openForm(tester, stops: [('Firenze', 13, 15)], edit: 0);
 
     expect(find.text('Modifica tappa'), findsOneWidget);
     expect(find.text('Firenze'), findsOneWidget);
@@ -120,7 +174,7 @@ void main() {
   testWidgets('in modifica, Elimina e conferma: la tappa sparisce', (
     tester,
   ) async {
-    await openForm(tester, withStop: true);
+    await openForm(tester, stops: [('Firenze', 13, 15)], edit: 0);
 
     await tester.scrollUntilVisible(
       find.text('Elimina'),

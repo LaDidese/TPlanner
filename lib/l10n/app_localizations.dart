@@ -493,6 +493,12 @@ abstract class AppLocalizations {
   /// **'Note'**
   String get stopFormNotes;
 
+  /// No description provided for @stopFormOverlap.
+  ///
+  /// In it, this message translates to:
+  /// **'Le date si sovrappongono alla tappa «{name}»'**
+  String stopFormOverlap(String name);
+
   /// No description provided for @stopDeleteConfirm.
   ///
   /// In it, this message translates to:

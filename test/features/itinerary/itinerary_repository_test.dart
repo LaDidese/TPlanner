@@ -125,6 +125,94 @@ void main() {
     );
   });
 
+  group('tappe che si sovrappongono', () {
+    Future<String> firenze() => repo.createStop(
+      tripId: 'trip-1',
+      name: 'Firenze',
+      arrivalDate: DateTime(2027, 5, 13),
+      departureDate: DateTime(2027, 5, 15),
+    );
+
+    test(
+      'createStop rifiuta una sovrapposizione e dice con quale tappa',
+      () async {
+        await firenze();
+
+        await expectLater(
+          repo.createStop(
+            tripId: 'trip-1',
+            name: 'Siena',
+            arrivalDate: DateTime(2027, 5, 14),
+            departureDate: DateTime(2027, 5, 16),
+          ),
+          throwsA(
+            isA<StopOverlapException>().having(
+              (e) => e.other.name,
+              'other.name',
+              'Firenze',
+            ),
+          ),
+        );
+        expect(await repo.watchStops('trip-1').first, hasLength(1));
+      },
+    );
+
+    test('il giorno di trasferimento condiviso è ammesso', () async {
+      await firenze();
+      await repo.createStop(
+        tripId: 'trip-1',
+        name: 'Siena',
+        arrivalDate: DateTime(2027, 5, 15),
+        departureDate: DateTime(2027, 5, 16),
+      );
+      expect(await repo.watchStops('trip-1').first, hasLength(2));
+    });
+
+    test('tappe di altri viaggi e tappe cancellate non contano', () async {
+      await repo.createStop(
+        tripId: 'altro-viaggio',
+        name: 'Parigi',
+        arrivalDate: DateTime(2027, 5, 13),
+        departureDate: DateTime(2027, 5, 15),
+      );
+      final id = await firenze();
+      await repo.deleteStop(id);
+
+      await firenze();
+      expect(await repo.watchStops('trip-1').first, hasLength(1));
+    });
+
+    test('updateStop non conta la tappa stessa ma rifiuta le altre', () async {
+      final id = await firenze();
+      await repo.createStop(
+        tripId: 'trip-1',
+        name: 'Siena',
+        arrivalDate: DateTime(2027, 5, 15),
+        departureDate: DateTime(2027, 5, 17),
+      );
+
+      // Allungare Firenze di un giorno all'indietro: nessun problema.
+      await repo.updateStop(
+        id,
+        name: 'Firenze',
+        arrivalDate: DateTime(2027, 5, 12),
+        departureDate: DateTime(2027, 5, 15),
+        notes: '',
+      );
+      // Allungarla dentro Siena: rifiutato.
+      await expectLater(
+        repo.updateStop(
+          id,
+          name: 'Firenze',
+          arrivalDate: DateTime(2027, 5, 12),
+          departureDate: DateTime(2027, 5, 16),
+          notes: '',
+        ),
+        throwsA(isA<StopOverlapException>()),
+      );
+    });
+  });
+
   group('voci', () {
     Future<String> createSample({int? startMinutes}) => repo.createItem(
       tripId: 'trip-1',
