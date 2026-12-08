@@ -7,3 +7,9 @@ targets:
           # Salva le date come testo ISO-8601 (es. "2027-04-01T00:00:00.000Z").
           # Così il fuso UTC resta scritto nel dato e il file è leggibile a mano.
           store_date_time_values_as_text: true
+          # Strumento "make-migrations": salva una fotografia dello schema per
+          # ogni versione e genera i test che provano le migrazioni.
+          databases:
+            default: lib/core/database/app_database.dart
+          schema_dir: drift_schemas/
+          test_dir: test/drift/
