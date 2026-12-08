@@ -133,6 +133,48 @@ abstract class AppLocalizations {
   /// **'Viaggio non trovato'**
   String get tripNotFound;
 
+  /// No description provided for @tripsUpcoming.
+  ///
+  /// In it, this message translates to:
+  /// **'In arrivo'**
+  String get tripsUpcoming;
+
+  /// No description provided for @tripsPast.
+  ///
+  /// In it, this message translates to:
+  /// **'Passati'**
+  String get tripsPast;
+
+  /// No description provided for @tripStatusOngoing.
+  ///
+  /// In it, this message translates to:
+  /// **'In corso · giorno {day}'**
+  String tripStatusOngoing(int day);
+
+  /// No description provided for @tripStatusTomorrow.
+  ///
+  /// In it, this message translates to:
+  /// **'Domani'**
+  String get tripStatusTomorrow;
+
+  /// No description provided for @tripStatusInDays.
+  ///
+  /// In it, this message translates to:
+  /// **'Fra {count} giorni'**
+  String tripStatusInDays(int count);
+
+  /// No description provided for @tripLengthDays.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 giorno} other{{count} giorni}}'**
+  String tripLengthDays(int count);
+
+  /// No description provided for @nightsCount.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =0{in giornata} =1{1 notte} other{{count} notti}}'**
+  String nightsCount(int count);
+
   /// No description provided for @tripFormTitle.
   ///
   /// In it, this message translates to:
@@ -319,6 +361,12 @@ abstract class AppLocalizations {
   /// **'Nessun programma'**
   String get itineraryDayEmpty;
 
+  /// No description provided for @itineraryToday.
+  ///
+  /// In it, this message translates to:
+  /// **'Oggi'**
+  String get itineraryToday;
+
   /// No description provided for @itineraryOutOfRange.
   ///
   /// In it, this message translates to:
@@ -444,6 +492,30 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Nuova tappa'**
   String get stopsNew;
+
+  /// No description provided for @stopsCoverageTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Copertura del viaggio'**
+  String get stopsCoverageTitle;
+
+  /// No description provided for @stopsCoverageAll.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutti i giorni hanno una tappa.'**
+  String get stopsCoverageAll;
+
+  /// No description provided for @stopsCoverageMissing.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 giorno senza tappa.} other{{count} giorni senza tappa.}}'**
+  String stopsCoverageMissing(int count);
+
+  /// No description provided for @stopsCoverageNote.
+  ///
+  /// In it, this message translates to:
+  /// **'Nei giorni di trasferimento conta la tappa d\'arrivo.'**
+  String get stopsCoverageNote;
 
   /// No description provided for @stopFormNewTitle.
   ///

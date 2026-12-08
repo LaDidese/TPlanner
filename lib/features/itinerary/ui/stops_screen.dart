@@ -2,11 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/app/theme.dart';
+import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
+import 'package:tplanner/features/itinerary/data/itinerary_view.dart';
+import 'package:tplanner/features/trips/data/trip_timing.dart';
 import 'package:tplanner/features/trips/ui/trip_dates_text.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
-/// Elenco delle tappe di un viaggio, in ordine di arrivo.
+/// Elenco delle tappe di un viaggio, in ordine di arrivo, con in cima
+/// la barra che mostra quanti giorni del viaggio sono coperti da una tappa.
 class StopsScreen extends ConsumerWidget {
   const StopsScreen({super.key, required this.tripId});
 
@@ -16,6 +21,8 @@ class StopsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final stops = ref.watch(stopsProvider(tripId));
+    // La stessa vista dell'Itinerario: sa già a quale tappa va ogni giorno.
+    final view = ref.watch(itineraryViewProvider(tripId)).value;
     final base = '/trips/$tripId/itinerary/stops';
 
     return Scaffold(
@@ -23,26 +30,20 @@ class StopsScreen extends ConsumerWidget {
       body: stops.when(
         data: (list) => list.isEmpty
             ? _EmptyStops(message: l10n.stopsEmpty)
-            : ListView.separated(
-                padding: const EdgeInsets.only(bottom: 96),
-                itemCount: list.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (context, i) {
-                  final stop = list[i];
-                  return ListTile(
-                    leading: const Icon(Icons.place_outlined),
-                    title: Text(stop.name),
-                    subtitle: Text(
-                      formatTripDates(
-                        context,
-                        stop.arrivalDate,
-                        stop.departureDate,
-                      ),
+            : ListView(
+                padding: const EdgeInsets.only(
+                  top: 8,
+                  bottom: AppSpacing.fabClearance,
+                ),
+                children: [
+                  if (view != null) _CoverageCard(view: view, stops: list),
+                  for (final (i, stop) in list.indexed)
+                    _StopRow(
+                      number: i + 1,
+                      stop: stop,
+                      onTap: () => context.go('$base/${stop.id}'),
                     ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.go('$base/${stop.id}'),
-                  );
-                },
+                ],
               ),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text(error.toString())),
@@ -52,6 +53,143 @@ class StopsScreen extends ConsumerWidget {
         icon: const Icon(Icons.add_location_alt_outlined),
         label: Text(l10n.stopsNew),
       ),
+    );
+  }
+}
+
+/// Riquadro con la barra della copertura: un segmento per ogni gruppo di
+/// giorni consecutivi con la stessa tappa, largo quanto quei giorni.
+/// I giorni senza tappa sono grigi.
+class _CoverageCard extends StatelessWidget {
+  const _CoverageCard({required this.view, required this.stops});
+
+  final ItineraryView view;
+  final List<Stop> stops;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final material = MaterialLocalizations.of(context);
+    final days = [for (final s in view.sections) ...s.days];
+    if (days.isEmpty) return const SizedBox.shrink();
+
+    final missing = view.sections
+        .where((s) => s.stop == null)
+        .fold(0, (sum, s) => sum + s.days.length);
+    // Ogni tappa ha il colore della sua posizione nell'elenco, a rotazione.
+    final palette = [colors.primary, colors.secondary, colors.tertiary];
+    Color colorFor(Stop? stop) {
+      if (stop == null) return colors.surfaceContainerHighest;
+      final index = stops.indexWhere((s) => s.id == stop.id);
+      return palette[index < 0 ? 0 : index % palette.length];
+    }
+
+    final small = theme.textTheme.bodySmall?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        0,
+        AppSpacing.page,
+        8,
+      ),
+      child: Card(
+        color: colors.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppShapes.large),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              Text(l10n.stopsCoverageTitle, style: theme.textTheme.titleSmall),
+              Row(
+                children: [
+                  Text(
+                    material.formatShortMonthDay(days.first.date),
+                    style: small,
+                  ),
+                  const Spacer(),
+                  Text(l10n.tripLengthDays(days.length), style: small),
+                  const Spacer(),
+                  Text(
+                    material.formatShortMonthDay(days.last.date),
+                    style: small,
+                  ),
+                ],
+              ),
+              Row(
+                spacing: 3,
+                children: [
+                  for (final section in view.sections)
+                    Expanded(
+                      flex: section.days.length,
+                      child: Container(
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: colorFor(section.stop),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              Text(
+                [
+                  missing == 0
+                      ? l10n.stopsCoverageAll
+                      : l10n.stopsCoverageMissing(missing),
+                  l10n.stopsCoverageNote,
+                ].join(' '),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Una tappa: numero nel cerchio, nome, date e notti.
+class _StopRow extends StatelessWidget {
+  const _StopRow({
+    required this.number,
+    required this.stop,
+    required this.onTap,
+  });
+
+  final int number;
+  final Stop stop;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
+    return ListTile(
+      minTileHeight: 72,
+      leading: CircleAvatar(
+        backgroundColor: colors.secondaryContainer,
+        foregroundColor: colors.onSecondaryContainer,
+        child: Text('$number'),
+      ),
+      title: Text(stop.name),
+      subtitle: Text(
+        [
+          formatTripDates(context, stop.arrivalDate, stop.departureDate),
+          l10n.nightsCount(nightsBetween(stop.arrivalDate, stop.departureDate)),
+        ].join(' · '),
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
     );
   }
 }

@@ -71,8 +71,9 @@ class ItineraryItemTile extends StatelessWidget {
       // Il pulsante ha un suo tocco: non attiva onTap della riga.
       trailing: onTicketTap == null
           ? null
-          : IconButton(
-              icon: const Icon(Icons.confirmation_number_outlined),
+          // Pulsante "tonale" rotondo: si nota senza gridare.
+          : IconButton.filledTonal(
+              icon: const Icon(Icons.confirmation_number_outlined, size: 20),
               tooltip: l10n.itineraryOpenTicket,
               onPressed: onTicketTap,
             ),

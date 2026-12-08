@@ -7,6 +7,7 @@ import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
 import 'package:tplanner/features/itinerary/ui/stops_screen.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
+import 'package:tplanner/features/trips/data/trip_repository.dart';
 
 import '../../helpers/localized_app.dart';
 import '../../helpers/settle.dart';
@@ -17,14 +18,29 @@ void main() {
   Future<void> pumpStops(
     WidgetTester tester, {
     List<(String, int, int)> stops = const [],
+    bool withTrip = false,
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
     final repo = ItineraryRepository(db);
+    var tripId = 'trip-1';
+    if (withTrip) {
+      // Viaggio dal 13 al 17 maggio 2027 (5 giorni).
+      tripId = (await tester.runAsync(
+        () => TripRepository(db).createTrip(
+          title: 'Toscana',
+          destination: '',
+          startDate: DateTime(2027, 5, 13),
+          endDate: DateTime(2027, 5, 17),
+          timeZone: 'Europe/Rome',
+          baseCurrency: 'EUR',
+        ),
+      ))!;
+    }
     for (final (name, arrival, departure) in stops) {
       await tester.runAsync(
         () => repo.createStop(
-          tripId: 'trip-1',
+          tripId: tripId,
           name: name,
           arrivalDate: DateTime(2027, 5, arrival),
           departureDate: DateTime(2027, 5, departure),
@@ -34,7 +50,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [appDatabaseProvider.overrideWithValue(db)],
-        child: localizedApp(const StopsScreen(tripId: 'trip-1')),
+        child: localizedApp(StopsScreen(tripId: tripId)),
       ),
     );
     await settle(tester);
@@ -57,6 +73,26 @@ void main() {
     final firenze = tester.getTopLeft(find.text('Firenze'));
     final siena = tester.getTopLeft(find.text('Siena'));
     expect(firenze.dy, lessThan(siena.dy));
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('numera le tappe, conta le notti e mostra la copertura', (
+    tester,
+  ) async {
+    await pumpStops(
+      tester,
+      withTrip: true,
+      stops: [('Firenze', 13, 15), ('Siena', 15, 16)],
+    );
+
+    expect(find.text('Copertura del viaggio'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.textContaining('2 notti'), findsOneWidget);
+    expect(find.textContaining('1 notte'), findsOneWidget);
+    // Come nell'Itinerario, il giorno di partenza (16) resta a Siena:
+    // solo il 17 maggio non ha una tappa.
+    expect(find.textContaining('1 giorno senza tappa.'), findsOneWidget);
     await closeDatabase(tester, db.close);
   });
 }

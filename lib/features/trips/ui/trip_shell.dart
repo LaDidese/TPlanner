@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
@@ -36,7 +37,9 @@ class TripShell extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(trip.value?.title ?? '')),
+      // La freccia indietro (verso "I miei viaggi") la mette AppBar da sola,
+      // perché le schermate del viaggio stanno sopra l'elenco.
+      appBar: AppBar(title: _TripTitle(trip: trip.value)),
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
@@ -72,6 +75,35 @@ class TripShell extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Titolo della barra in alto: nome del viaggio e, sotto, la destinazione.
+class _TripTitle extends StatelessWidget {
+  const _TripTitle({required this.trip});
+
+  final Trip? trip;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final trip = this.trip;
+    if (trip == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(trip.title, overflow: TextOverflow.ellipsis),
+        if (trip.destination.isNotEmpty)
+          Text(
+            trip.destination,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+      ],
     );
   }
 }

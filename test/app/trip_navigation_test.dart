@@ -56,6 +56,11 @@ void main() {
       ),
       findsOneWidget,
     );
+    // Sotto il nome, la destinazione.
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('Tokyo')),
+      findsOneWidget,
+    );
 
     // Tocco la scheda "Spese".
     await tester.tap(find.text('Spese'));

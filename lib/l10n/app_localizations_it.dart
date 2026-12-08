@@ -36,6 +36,48 @@ class AppLocalizationsIt extends AppLocalizations {
   String get tripNotFound => 'Viaggio non trovato';
 
   @override
+  String get tripsUpcoming => 'In arrivo';
+
+  @override
+  String get tripsPast => 'Passati';
+
+  @override
+  String tripStatusOngoing(int day) {
+    return 'In corso · giorno $day';
+  }
+
+  @override
+  String get tripStatusTomorrow => 'Domani';
+
+  @override
+  String tripStatusInDays(int count) {
+    return 'Fra $count giorni';
+  }
+
+  @override
+  String tripLengthDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count giorni',
+      one: '1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nightsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notti',
+      one: '1 notte',
+      zero: 'in giornata',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get tripFormTitle => 'Nuovo viaggio';
 
   @override
@@ -133,6 +175,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get itineraryDayEmpty => 'Nessun programma';
 
   @override
+  String get itineraryToday => 'Oggi';
+
+  @override
   String get itineraryOutOfRange => 'Fuori dalle date del viaggio';
 
   @override
@@ -195,6 +240,27 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get stopsNew => 'Nuova tappa';
+
+  @override
+  String get stopsCoverageTitle => 'Copertura del viaggio';
+
+  @override
+  String get stopsCoverageAll => 'Tutti i giorni hanno una tappa.';
+
+  @override
+  String stopsCoverageMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count giorni senza tappa.',
+      one: '1 giorno senza tappa.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stopsCoverageNote =>
+      'Nei giorni di trasferimento conta la tappa d\'arrivo.';
 
   @override
   String get stopFormNewTitle => 'Nuova tappa';

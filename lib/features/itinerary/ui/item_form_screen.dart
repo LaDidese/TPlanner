@@ -210,6 +210,8 @@ class _ItemFormScreenState extends ConsumerState<ItemFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        // Una X invece della freccia: si chiude senza salvare.
+        leading: const CloseButton(),
         title: Text(_isEdit ? l10n.itemFormEditTitle : l10n.itemFormNewTitle),
         actions: [
           TextButton(
@@ -309,8 +311,12 @@ class _ItemFormScreenState extends ConsumerState<ItemFormScreen> {
                   ),
                   if (_isEdit) ...[
                     const SizedBox(height: 12),
-                    OutlinedButton.icon(
+                    // Azione distruttiva: testo rosso (colore "error").
+                    TextButton.icon(
                       onPressed: _saving ? null : _delete,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                      ),
                       icon: const Icon(Icons.delete_outline),
                       label: Text(l10n.formDelete),
                     ),

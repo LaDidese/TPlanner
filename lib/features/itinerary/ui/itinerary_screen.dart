@@ -2,13 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/app/theme.dart';
+import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/date_input.dart';
-
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_view.dart';
 import 'package:tplanner/features/itinerary/ui/itinerary_item_tile.dart';
+import 'package:tplanner/features/trips/data/trip_timing.dart';
 import 'package:tplanner/features/trips/ui/trip_dates_text.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
@@ -52,7 +54,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
   void _scrollToTodayOnce(ItineraryView view) {
     if (_scrolledToToday) return;
     _scrolledToToday = true;
-    final today = calendarDateUtc(DateTime.now());
+    final today = calendarDateUtc(ref.read(clockProvider)());
     final inTrip = view.sections.any(
       (s) => s.days.any((day) => day.date == today),
     );
@@ -65,7 +67,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
     final days = [for (final s in view.sections) ...s.days];
     final first = days.first.date;
     final last = days.last.date;
-    final today = calendarDateUtc(DateTime.now());
+    final today = calendarDateUtc(ref.read(clockProvider)());
     final initial = today.isBefore(first) || today.isAfter(last)
         ? first
         : today;
@@ -85,6 +87,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final viewAsync = ref.watch(itineraryViewProvider(widget.tripId));
+    final today = calendarDateUtc(ref.watch(clockProvider)());
 
     return viewAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -113,7 +116,9 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
                 // I giorni di un viaggio sono pochi: li costruisco tutti
                 // insieme (Column), così "vai al giorno" li trova sempre.
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.only(bottom: 96),
+                  padding: const EdgeInsets.only(
+                    bottom: AppSpacing.fabClearance,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -130,6 +135,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
                           _DayBlock(
                             key: _keyFor(day.date),
                             day: day,
+                            isToday: day.date == today,
                             onAdd: () => context.go(
                               '$_base/items/new?date=${formatDayParam(day.date)}',
                             ),
@@ -211,7 +217,7 @@ class _SectionHeader extends StatelessWidget {
       child: ListTile(
         onTap: onTap,
         leading: Icon(
-          stop == null ? Icons.more_horiz : Icons.place,
+          stop == null ? Icons.more_horiz : Icons.place_outlined,
           color: theme.colorScheme.onSecondaryContainer,
         ),
         title: Text(
@@ -223,9 +229,26 @@ class _SectionHeader extends StatelessWidget {
         subtitle: stop == null
             ? null
             : Text(
-                formatTripDates(context, stop.arrivalDate, stop.departureDate),
+                [
+                  formatTripDates(
+                    context,
+                    stop.arrivalDate,
+                    stop.departureDate,
+                  ),
+                  l10n.nightsCount(
+                    nightsBetween(stop.arrivalDate, stop.departureDate),
+                  ),
+                ].join(' · '),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSecondaryContainer,
+                ),
               ),
-        trailing: onTap == null ? null : const Icon(Icons.edit_outlined),
+        trailing: onTap == null
+            ? null
+            : Icon(
+                Icons.edit_outlined,
+                color: theme.colorScheme.onSecondaryContainer,
+              ),
       ),
     );
   }
@@ -238,9 +261,13 @@ class _DayBlock extends StatelessWidget {
     required this.day,
     required this.onAdd,
     required this.onOpenItem,
+    this.isToday = false,
   });
 
   final ItineraryDay day;
+
+  /// Il giorno è oggi (data del telefono): mostra l'etichetta "Oggi".
+  final bool isToday;
   final VoidCallback onAdd;
   final void Function(ItineraryItem item) onOpenItem;
 
@@ -265,6 +292,7 @@ class _DayBlock extends StatelessWidget {
                   ),
                 ),
               ),
+              if (isToday) _TodayLabel(text: l10n.itineraryToday),
               IconButton(
                 icon: const Icon(Icons.add),
                 tooltip: l10n.itineraryAddToDay,
@@ -298,8 +326,35 @@ class _DayBlock extends StatelessWidget {
               ),
             ),
           ),
-        const Divider(height: 1, indent: 16),
+        Divider(height: 1, indent: 16, color: theme.colorScheme.outlineVariant),
       ],
+    );
+  }
+}
+
+/// Etichetta "Oggi" accanto al giorno corrente.
+class _TodayLabel extends StatelessWidget {
+  const _TodayLabel({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(AppShapes.small),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Text(
+          text,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onPrimaryContainer,
+          ),
+        ),
+      ),
     );
   }
 }

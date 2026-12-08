@@ -91,6 +91,8 @@ void main() {
     await openForm(tester, initialDate: DateTime.utc(2027, 5, 14));
 
     expect(find.text('Nuova voce'), findsOneWidget);
+    // Si chiude con la X, non con la freccia.
+    expect(find.byType(CloseButton), findsOneWidget);
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Titolo'),
       'Piazzale Michelangelo',

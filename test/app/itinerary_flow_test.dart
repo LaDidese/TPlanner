@@ -7,8 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tplanner/app/app.dart';
 import 'package:tplanner/app/router.dart';
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
+import 'package:tplanner/features/itinerary/ui/itinerary_screen.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 
@@ -23,13 +25,14 @@ void main() {
   Future<void> openItinerary(
     WidgetTester tester, {
     Future<void> Function(ItineraryRepository repo)? prepare,
+    DateTime? today,
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
     tripId = (await tester.runAsync(
       () => TripRepository(db).createTrip(
         title: 'Toscana',
-        destination: 'Firenze',
+        destination: 'Italia',
         startDate: DateTime(2027, 5, 13),
         endDate: DateTime(2027, 5, 15),
         timeZone: 'Europe/Rome',
@@ -48,7 +51,10 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          if (today != null) clockProvider.overrideWithValue(() => today),
+        ],
         child: const TPlannerApp(),
       ),
     );
@@ -68,6 +74,36 @@ void main() {
     expect(find.text('Vai al giorno'), findsOneWidget);
     expect(find.text('Tappe'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('la tappa mostra le notti e oggi ha la sua etichetta', (
+    tester,
+  ) async {
+    await openItinerary(
+      tester,
+      today: DateTime(2027, 5, 14, 9),
+      prepare: (repo) => repo.createStop(
+        tripId: tripId,
+        name: 'Firenze',
+        arrivalDate: DateTime(2027, 5, 13),
+        departureDate: DateTime(2027, 5, 15),
+      ),
+    );
+
+    expect(find.textContaining('2 notti'), findsOneWidget);
+    // L'etichetta "Oggi" sta nella riga del Giorno 2.
+    final today = find.descendant(
+      of: find.byType(ItineraryScreen),
+      matching: find.text('Oggi'),
+    );
+    expect(
+      tester.getCenter(today).dy,
+      moreOrLessEquals(
+        tester.getCenter(find.textContaining('Giorno 2')).dy,
+        epsilon: 8,
+      ),
+    );
     await closeDatabase(tester, db.close);
   });
 

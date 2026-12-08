@@ -225,6 +225,8 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        // Una X invece della freccia: si chiude senza salvare.
+        leading: const CloseButton(),
         title: Text(_isEdit ? l10n.stopFormEditTitle : l10n.stopFormNewTitle),
         actions: [
           TextButton(
@@ -291,8 +293,12 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
                   ),
                   if (_isEdit) ...[
                     const SizedBox(height: 12),
-                    OutlinedButton.icon(
+                    // Azione distruttiva: testo rosso (colore "error").
+                    TextButton.icon(
                       onPressed: _saving ? null : _delete,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                      ),
                       icon: const Icon(Icons.delete_outline),
                       label: Text(l10n.formDelete),
                     ),

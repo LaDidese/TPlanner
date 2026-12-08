@@ -21,6 +21,25 @@
     }
   },
   "tripNotFound": "Viaggio non trovato",
+  "tripsUpcoming": "In arrivo",
+  "tripsPast": "Passati",
+  "tripStatusOngoing": "In corso · giorno {day}",
+  "@tripStatusOngoing": {
+    "placeholders": { "day": { "type": "int" } }
+  },
+  "tripStatusTomorrow": "Domani",
+  "tripStatusInDays": "Fra {count} giorni",
+  "@tripStatusInDays": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "tripLengthDays": "{count, plural, =1{1 giorno} other{{count} giorni}}",
+  "@tripLengthDays": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "nightsCount": "{count, plural, =0{in giornata} =1{1 notte} other{{count} notti}}",
+  "@nightsCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
 
   "tripFormTitle": "Nuovo viaggio",
   "tripFormName": "Nome del viaggio",
@@ -69,6 +88,7 @@
   "itineraryAddToDay": "Aggiungi a questo giorno",
   "itineraryUntimed": "Da fare in giornata",
   "itineraryDayEmpty": "Nessun programma",
+  "itineraryToday": "Oggi",
   "itineraryOutOfRange": "Fuori dalle date del viaggio",
 
   "formSave": "Salva",
@@ -93,6 +113,13 @@
   "stopsTitle": "Tappe",
   "stopsEmpty": "Nessuna tappa.\nAggiungi le città o le zone del viaggio.",
   "stopsNew": "Nuova tappa",
+  "stopsCoverageTitle": "Copertura del viaggio",
+  "stopsCoverageAll": "Tutti i giorni hanno una tappa.",
+  "stopsCoverageMissing": "{count, plural, =1{1 giorno senza tappa.} other{{count} giorni senza tappa.}}",
+  "@stopsCoverageMissing": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "stopsCoverageNote": "Nei giorni di trasferimento conta la tappa d'arrivo.",
   "stopFormNewTitle": "Nuova tappa",
   "stopFormEditTitle": "Modifica tappa",
   "stopFormName": "Nome della tappa",

@@ -100,6 +100,8 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        // Una X invece della freccia: si chiude senza salvare.
+        leading: const CloseButton(),
         title: Text(l10n.tripFormTitle),
         actions: [
           TextButton(
