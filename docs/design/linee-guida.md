@@ -1,0 +1,187 @@
+# TPlanner — Linee guida di design
+
+Ricavate dal mock Material Design 3
+(https://claude.ai/artifact/M21zAksmWRhxnYkC8KCJyk). Valgono per ogni nuova
+schermata. Quando il codice e queste linee guida non coincidono, si sistema il
+codice o si aggiorna questo file, mai "a occhio" in una sola schermata.
+
+## 1. Principi
+
+1. **Prima e durante.** Ogni schermata deve servire sia a chi prepara il viaggio
+   sia a chi lo sta vivendo con il telefono in una mano. Durante il viaggio conta
+   quello che succede *adesso*: va in alto, è grande e si raggiunge con un tocco.
+2. **Calma e leggibile.** Sfondi chiari, un solo colore d'accento (blu petrolio),
+   niente sfumature né decorazioni. Il colore indica una gerarchia, non decora.
+3. **Generica.** Niente riferimenti a un viaggio o a un paese specifico in testi,
+   icone o colori.
+4. **Un'azione principale per schermata.** È il FAB esteso ("Nuovo viaggio",
+   "Nuova voce", "Nuova tappa", "Nuova spesa"). Le altre azioni sono pulsanti di
+   testo o icone.
+
+## 2. Colore
+
+Tutti i colori si prendono dal `ColorScheme` di Material 3, generato dal seme
+`#2E6B8A` (blu petrolio) in `lib/app/theme.dart`. **Mai colori esadecimali nei
+widget**: si usa il ruolo, così il tema scuro funziona da solo.
+
+| Uso | Ruolo M3 | Esempio nel mock |
+|---|---|---|
+| Sfondo pagina | `surface` | tutte le schermate |
+| Card piena, barra in basso | `surfaceContainer` / `surfaceContainerHigh` | card del viaggio, NavigationBar |
+| Riquadro "Dopo", copertura tappe | `surfaceContainerLow` | Oggi, Tappe |
+| Elemento in evidenza (Adesso, totale spese, FAB) | `primaryContainer` / `onPrimaryContainer` | card "Adesso", FAB |
+| Pulsante pieno | `primary` / `onPrimary` | "Apri il biglietto", "Salva" |
+| Intestazione tappa, chip selezionato, indicatore della scheda attiva, pulsante biglietto | `secondaryContainer` / `onSecondaryContainer` | "Tokyo", pulsante 🎫 |
+| Intestazioni di giorno e di sezione ("In arrivo") | `primary` | "sab 25 dic · Giorno 1" |
+| Testo secondario (luogo, date) | `onSurfaceVariant` | "Shinjuku" |
+| Bordi delle card con bordo e dei campi | `outlineVariant` / `outline` | card "Toscana" |
+| Accento raro (icona di un viaggio, checklist) | `tertiaryContainer` | quadrato viola |
+| Saldo negativo | `error` (soltanto per i soldi in rosso) | "− € 18,40" |
+
+## 3. Tipografia
+
+Si usa la scala tipografica di M3 (`Theme.of(context).textTheme`), senza
+dimensioni scritte a mano. Su iOS il font è quello di sistema (San Francisco);
+sul mock Roboto.
+
+| Elemento | Stile |
+|---|---|
+| Titolo grande della pagina iniziale ("I miei viaggi") | `headlineMedium` |
+| Titolo nella barra in alto | `titleLarge` |
+| Nome del viaggio nella card in evidenza | `titleLarge` |
+| Nome di tappa, titolo di card | `titleMedium` |
+| Intestazione di giorno o di sezione | `titleSmall`, colore `primary` |
+| Titolo di una voce | `bodyLarge` |
+| Luogo, date, testi secondari | `bodyMedium`, colore `onSurfaceVariant` |
+| Etichette piccole ("Da fare in giornata") | `labelMedium`, colore `onSurfaceVariant` |
+| Orari e importi | `labelLarge` / `bodyLarge` con **cifre tabulari** (`FontFeature.tabularFigures()`), così si allineano in colonna |
+
+## 4. Forme e spazi
+
+- **Griglia da 4 px.** Margini laterali della pagina: 16. Spazio tra card: 12.
+  Spazio tra campi di un modulo: 24 (16 tra campo e testo d'aiuto).
+- **Raggi degli angoli** (`AppShapes` in `theme.dart`):
+  - 8: chip ed etichette piccole;
+  - 12: card normali, riquadri informativi e icone in un quadrato;
+  - 16: card in evidenza (Adesso, totale spese) e FAB;
+  - 28: finestre di dialogo e fogli dal basso;
+  - pillola (metà dell'altezza): pulsanti e indicatore della scheda attiva.
+- **Righe degli elenchi:** almeno 56 px di altezza; 72 se hanno due righe di
+  testo e un'icona o un numero a sinistra.
+- **Area di tocco** di ogni elemento cliccabile: almeno 48×48 px (minimo iOS 44).
+- Il contenuto che scorre lascia **96 px liberi in fondo**, così il FAB non copre
+  l'ultima riga.
+
+## 5. Icone
+
+- Icone Material **contornate** (`*_outlined`) di norma. La versione piena solo
+  per la scheda selezionata della barra in basso.
+- Dimensioni: 24 nelle barre, 20 nelle righe degli elenchi, 18 dentro i pulsanti.
+- Ogni tipo di voce ha la sua icona (`itemKindIcon`): attività → `local_activity`,
+  trasporto → `directions_transit`, pernottamento → `hotel`.
+- Il biglietto è sempre `confirmation_number_outlined`.
+- Niente emoji nell'interfaccia.
+
+## 6. Componenti
+
+### Barra in alto (dentro un viaggio)
+Freccia indietro verso "I miei viaggi" + **nome del viaggio** (`titleLarge`) con
+la **destinazione sotto** (`bodySmall`, `onSurfaceVariant`). Nessuna ombra:
+quando il contenuto scorre sotto, la barra prende il colore `surfaceContainer`
+(comportamento predefinito di M3).
+
+### Barra in basso
+`NavigationBar` con cinque schede: Oggi · Itinerario · Checklist · Spese · Altro.
+Etichette sempre visibili.
+
+### Pagina iniziale
+- Titolo grande "I miei viaggi" sotto la barra (`SliverAppBar.large`).
+- Sezioni **"In arrivo"** (anche i viaggi in corso) e **"Passati"**, con
+  intestazione `titleSmall` in `primary`.
+- Il **primo viaggio in arrivo o in corso** è una **card in evidenza**: piena
+  (`surfaceContainerHighest`), raggio 12, spazio per la copertina in alto
+  (`primaryContainer` finché non c'è una foto), nome in `titleLarge`, etichetta a
+  destra ("In corso", "Fra 17 giorni", "Domani"), destinazione, date e durata.
+- Gli altri viaggi sono **card con bordo**: icona in un quadrato da 56 px
+  (raggio 12, `tertiaryContainer`), nome, "destinazione · date", freccia a destra.
+- I viaggi passati usano un quadrato grigio (`surfaceContainerHighest`) e testo
+  secondario.
+
+### Intestazione di tappa (Itinerario)
+Riga a tutta larghezza su `secondaryContainer`: icona luogo, nome
+(`titleMedium`), sotto "date · N notti", matita a destra. Toccandola si modifica
+la tappa. "Senza tappa" usa la stessa riga, senza matita.
+
+### Intestazione di giorno
+"`sab 25 dic · Giorno 1`" in `titleSmall`/`primary`, con il pulsante **+** a
+destra (tooltip "Aggiungi a questo giorno"). Il giorno di **oggi** ha in più
+l'etichetta "Oggi" (chip piccola `primaryContainer`). Tra un giorno e l'altro c'è
+una linea `outlineVariant`.
+
+### Riga di una voce
+Colonna orario larga 48 (cifre tabulari) oppure cerchietto vuoto per "da fare in
+giornata", icona del tipo in `primary`, titolo e luogo. A destra, solo se c'è un
+biglietto: **pulsante tonale rotondo** da 40 px (`IconButton.filledTonal`) con
+l'icona del biglietto e il tooltip "Apri il biglietto".
+
+### FAB
+Sempre **esteso** (icona + testo), `primaryContainer`, raggio 16, in basso a
+destra, 16 px sopra la barra in basso.
+
+### Moduli
+- Si aprono a tutto schermo, con la **X** a sinistra (chiudi senza salvare) e
+  **"Salva"** a destra nella barra.
+- Campi **contornati** (`OutlineInputBorder`), con l'etichetta sempre presente.
+- Il tipo di voce si sceglie con un `SegmentedButton` a tre segmenti.
+- Il campo opzionale ha una **X** per svuotarlo (es. orario).
+- In fondo c'è un `FilledButton` "Salva" a tutta larghezza e, se si sta
+  modificando, un `TextButton` "Elimina" in `error`. Prima di eliminare si chiede
+  conferma con un `AlertDialog`.
+
+### Elenco delle tappe
+- In cima un riquadro (`surfaceContainerLow`, raggio 16) con la **barra della
+  copertura**: un segmento per tappa, largo quanto le sue notti, e i giorni
+  scoperti in grigio. Sotto, una frase che dice se tutti i giorni hanno una tappa.
+- Poi le tappe in righe da 72 px: **numero** in un cerchio
+  `secondaryContainer`, nome, "date · N notti", freccia.
+
+### Card "Adesso" (Oggi, passo futuro)
+Card in evidenza `primaryContainer`, raggio 16: etichetta "ADESSO · 10:00",
+titolo `titleLarge`, luogo, pulsanti "Apri il biglietto" (pieno) e "Indicazioni"
+(con bordo). Sotto, il riquadro "Dopo" con le voci successive del giorno.
+
+### Stati vuoti
+Icona grande (64) in `primary`, una frase in `bodyLarge` che dice cosa fare
+("Aggiungi la prima tappa con il pulsante qui sotto"), centrata.
+
+## 7. Testi
+
+- In italiano, con la **maiuscola solo all'inizio** ("Nuova voce", non "Nuova
+  Voce").
+- Date brevi con il giorno della settimana: "sab 25 dic"; intervalli
+  "25 dic – 1 gen" (trattino lungo con spazi). L'anno si mostra solo se diverso
+  da quello in corso.
+- Durate: "1 notte", "7 notti", "14 giorni".
+- I pulsanti dicono l'azione con un verbo ("Salva", "Apri il biglietto",
+  "Vai al giorno").
+- Tutti i testi stanno in `lib/l10n/app_it.arb`, mai scritti nel codice.
+
+## 8. Accessibilità e tema scuro
+
+- Contrasto del testo almeno 4.5:1: lo garantiscono i ruoli M3, purché si usino
+  le coppie giuste (`onX` sopra `X`).
+- Ogni pulsante fatto solo di un'icona ha un `tooltip`, che è anche l'etichetta
+  letta da VoiceOver.
+- Nessuna informazione affidata solo al colore: per esempio il saldo negativo ha
+  anche il segno "−".
+- Il tema scuro deriva dallo stesso seme. Ogni schermata nuova si controlla in
+  entrambi i temi.
+
+## 9. Dove sta nel codice
+
+| Cosa | File |
+|---|---|
+| Seme, `ColorScheme`, temi dei componenti (card, FAB, campi, barre) | `lib/app/theme.dart` |
+| Raggi e spazi come costanti (`AppShapes`, `AppSpacing`) | `lib/app/theme.dart` |
+| Widget riusabili: intestazione di sezione, stato vuoto, card in evidenza | `lib/core/widgets/` |
+| Icona per tipo di voce, riga di voce | `lib/features/itinerary/ui/itinerary_item_tile.dart` |
