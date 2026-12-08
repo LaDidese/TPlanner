@@ -19,3 +19,27 @@ DateTime calendarDateUtc(DateTime date) =>
 /// Esempio: dal 1 al 3 aprile → 3 giorni.
 int tripLengthInDays(DateTime start, DateTime end) =>
     calendarDateUtc(end).difference(calendarDateUtc(start)).inDays + 1;
+
+/// Tutti i giorni di un viaggio, dal primo all'ultimo compresi,
+/// come mezzanotte UTC.
+///
+/// Si conta in UTC, dove un giorno dura sempre 24 ore: così il cambio
+/// dell'ora legale non fa saltare né ripetere giorni.
+List<DateTime> tripDays(DateTime start, DateTime end) {
+  final first = calendarDateUtc(start);
+  return List.generate(
+    tripLengthInDays(start, end),
+    (i) => first.add(Duration(days: i)),
+  );
+}
+
+/// Orario di una voce: da minuti dalla mezzanotte a testo "HH:mm".
+/// Esempio: 492 → "08:12".
+String formatMinutes(int minutes) {
+  final hours = (minutes ~/ 60).toString().padLeft(2, '0');
+  final mins = (minutes % 60).toString().padLeft(2, '0');
+  return '$hours:$mins';
+}
+
+/// Da ore e minuti a minuti dalla mezzanotte. Esempio: (8, 12) → 492.
+int minutesOf(int hour, int minute) => hour * 60 + minute;

@@ -37,4 +37,47 @@ void main() {
       expect(tripLengthInDays(DateTime(2027, 3, 27), DateTime(2027, 3, 29)), 3);
     });
   });
+
+  group('formatMinutes', () {
+    test('scrive ore e minuti con due cifre', () {
+      expect(formatMinutes(492), '08:12');
+      expect(formatMinutes(0), '00:00');
+      expect(formatMinutes(1439), '23:59');
+    });
+  });
+
+  group('minutesOf', () {
+    test('converte ore e minuti in minuti dalla mezzanotte', () {
+      expect(minutesOf(8, 12), 492);
+      expect(minutesOf(0, 0), 0);
+    });
+  });
+
+  group('tripDays', () {
+    test('elenca ogni giorno, compresi il primo e l\'ultimo', () {
+      final days = tripDays(
+        DateTime.utc(2027, 5, 13),
+        DateTime.utc(2027, 5, 15),
+      );
+      expect(days, [
+        DateTime.utc(2027, 5, 13),
+        DateTime.utc(2027, 5, 14),
+        DateTime.utc(2027, 5, 15),
+      ]);
+    });
+
+    test('un viaggio di un giorno ha un solo giorno', () {
+      final day = DateTime.utc(2027, 5, 13);
+      expect(tripDays(day, day), [day]);
+    });
+
+    test('attraversa il cambio dell\'ora legale senza saltare giorni', () {
+      final days = tripDays(DateTime(2027, 3, 27), DateTime(2027, 3, 29));
+      expect(days, [
+        DateTime.utc(2027, 3, 27),
+        DateTime.utc(2027, 3, 28),
+        DateTime.utc(2027, 3, 29),
+      ]);
+    });
+  });
 }
