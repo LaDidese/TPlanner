@@ -107,19 +107,37 @@ Etichette sempre visibili.
 - I viaggi passati usano un quadrato grigio (`surfaceContainerHighest`) e testo
   secondario.
 
-### Intestazione di tappa (Itinerario)
-Riga a tutta larghezza su `secondaryContainer`: icona luogo, nome
-(`titleMedium`), sotto "date · N notti", matita a destra. Toccandola si modifica
-la tappa. "Senza tappa" usa la stessa riga, senza matita.
+### Itinerario: elenco dei giorni
+- Un elenco di **card, una per giorno**, distanziate di 10 px, raggruppate per
+  tappa. Si sceglie un giorno toccando la sua card.
+- **Intestazione del gruppo:** pallino col colore della tappa (`stopColor`:
+  `primary`, `secondary`, `tertiary` a rotazione, uguale alla barra della
+  copertura), nome in `titleSmall`, sotto "date · N notti" in `bodySmall`, matita
+  a destra. Toccandola si modifica la tappa. "Senza tappa" ha il pallino grigio e
+  niente matita.
+- **Card del giorno** (`DayCard`): con bordo `outlineVariant`, raggio 16, sfondo
+  `surfaceContainerLowest`. A sinistra il **riquadro data** 52×60 (giorno della
+  settimana, numero, mese). A destra "Giorno N" in `titleMedium`, il conteggio
+  "3 voci" in `labelMedium`, l'**anteprima delle prime 2 voci** (orario + titolo
+  su una riga) e "+N altre" in `primary`. Senza voci: "Nessun programma".
+- **Oggi:** bordo `primary` da 2 px, riquadro data pieno `primary`, etichetta
+  "Oggi". All'apertura la pagina scorre fino a oggi; il pulsante "Vai a oggi"
+  compare solo durante il viaggio.
 
-### Intestazione di giorno
-"`sab 25 dic · Giorno 1`" in `titleSmall`/`primary`, con il pulsante **+** a
-destra (tooltip "Aggiungi a questo giorno"). Il giorno di **oggi** ha in più
-l'etichetta "Oggi" (chip piccola `primaryContainer`). Tra un giorno e l'altro c'è
-una linea `outlineVariant`.
+### Itinerario: dettaglio del giorno
+- Barra in alto: "Lun 27 dic" e, sotto, "Giorno 3 di 14 · Tokyo"; a destra
+  l'etichetta "Oggi" se serve.
+- Sotto la barra, la riga per cambiare giorno: "‹ dom 26 dic", i **puntini**
+  (uno per giorno, quello attuale allungato; oltre 15 giorni diventa "3/40"),
+  "mar 28 dic ›". Si cambia giorno anche **trascinando di lato**.
+- In cima alla pagina la card della tappa (`secondaryContainer`), poi le voci
+  come **card separate** (`surfaceContainerLow`, raggio 12, 8 px tra l'una e
+  l'altra), "Da fare in giornata" e, se il giorno è vuoto, lo stato vuoto.
+- "Nuova voce" preseleziona il giorno. Moduli e tappe si aprono **sopra** il
+  dettaglio e, chiusi, tornano lì.
 
 ### Riga di una voce
-Colonna orario larga 48 (cifre tabulari) oppure cerchietto vuoto per "da fare in
+Si usa nel dettaglio del giorno. Colonna orario larga 48 (cifre tabulari) oppure cerchietto vuoto per "da fare in
 giornata", icona del tipo in `primary`, titolo e luogo. A destra, solo se c'è un
 biglietto: **pulsante tonale rotondo** da 40 px (`IconButton.filledTonal`) con
 l'icona del biglietto e il tooltip "Apri il biglietto".
@@ -183,5 +201,6 @@ Icona grande (64) in `primary`, una frase in `bodyLarge` che dice cosa fare
 |---|---|
 | Seme, `ColorScheme`, temi dei componenti (card, FAB, campi, barre) | `lib/app/theme.dart` |
 | Raggi e spazi come costanti (`AppShapes`, `AppSpacing`) | `lib/app/theme.dart` |
-| Widget riusabili: intestazione di sezione, stato vuoto, card in evidenza | `lib/core/widgets/` |
+| Card del giorno, riquadro data, etichetta Oggi | `lib/features/itinerary/ui/itinerary_screen.dart` |
+| Colore di una tappa | `lib/features/itinerary/ui/stop_colors.dart` |
 | Icona per tipo di voce, riga di voce | `lib/features/itinerary/ui/itinerary_item_tile.dart` |

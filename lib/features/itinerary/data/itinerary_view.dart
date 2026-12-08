@@ -21,6 +21,9 @@ class ItineraryDay {
 
   /// Voci senza orario ("da fare in giornata"), in ordine di creazione.
   final List<ItineraryItem> untimed;
+
+  /// Tutte le voci del giorno: prima quelle con orario, poi le altre.
+  List<ItineraryItem> get items => [...timed, ...untimed];
 }
 
 /// Una serie di giorni consecutivi che appartengono alla stessa tappa.
@@ -41,6 +44,17 @@ class ItineraryView {
   /// Voci con una data fuori dal viaggio: si mostrano in fondo,
   /// mai nascoste.
   final List<ItineraryItem> outOfRange;
+
+  /// Tutti i giorni del viaggio, in ordine, senza le sezioni.
+  List<ItineraryDay> get days => [for (final s in sections) ...s.days];
+
+  /// La tappa del giorno [date] (mezzanotte UTC), o null se non ne ha.
+  Stop? stopOf(DateTime date) {
+    for (final section in sections) {
+      if (section.days.any((day) => day.date == date)) return section.stop;
+    }
+    return null;
+  }
 }
 
 /// Costruisce la vista dell'itinerario.

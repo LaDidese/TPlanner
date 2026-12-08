@@ -10,6 +10,7 @@ import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
+import 'package:tplanner/features/itinerary/ui/item_form_screen.dart';
 import 'package:tplanner/features/itinerary/ui/itinerary_screen.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
@@ -71,7 +72,8 @@ void main() {
     expect(find.textContaining('Giorno 3'), findsOneWidget);
     expect(find.text('Senza tappa'), findsOneWidget);
     expect(find.text('Nessun programma'), findsNWidgets(3));
-    expect(find.text('Vai al giorno'), findsOneWidget);
+    // Oggi (data vera del computer) non è nel viaggio: niente "Vai a oggi".
+    expect(find.text('Vai a oggi'), findsNothing);
     expect(find.text('Tappe'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await closeDatabase(tester, db.close);
@@ -92,6 +94,7 @@ void main() {
     );
 
     expect(find.textContaining('2 notti'), findsOneWidget);
+    expect(find.text('Vai a oggi'), findsOneWidget);
     // L'etichetta "Oggi" sta nella riga del Giorno 2.
     final today = find.descendant(
       of: find.byType(ItineraryScreen),
@@ -107,19 +110,23 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('crea una voce dal + del giorno e la vede nel giorno giusto', (
-    tester,
-  ) async {
+  testWidgets('dalla card apre il giorno e ci crea una voce', (tester) async {
     await openItinerary(tester);
 
-    // Il "+" del Giorno 2.
-    await tester.tap(find.byTooltip('Aggiungi a questo giorno').at(1));
+    await tester.tap(find.text('Giorno 2'));
     await settle(tester);
     expect(
-      appRouter.routerDelegate.currentConfiguration.uri.toString(),
-      '/trips/$tripId/itinerary/items/new?date=2027-05-14',
+      appRouter.routerDelegate.currentConfiguration.uri.path,
+      '/trips/$tripId/itinerary/days/2027-05-14',
     );
+    expect(find.text('Giorno 2 di 3 · Senza tappa'), findsOneWidget);
 
+    // "Nuova voce" del dettaglio: preseleziona il giorno.
+    await tester.tap(find.text('Nuova voce').hitTestable());
+    await settle(tester);
+    // Il modulo si apre sopra il giorno ("push"), con il giorno scelto.
+    final form = tester.widget<ItemFormScreen>(find.byType(ItemFormScreen));
+    expect(form.initialDate, DateTime.utc(2027, 5, 14));
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Titolo'),
       'Galleria degli Uffizi',
@@ -129,18 +136,71 @@ void main() {
     );
     await settle(tester);
 
+    // Salvato, si torna al dettaglio del giorno, che mostra la voce.
     expect(
       appRouter.routerDelegate.currentConfiguration.uri.path,
-      '/trips/$tripId/itinerary',
+      '/trips/$tripId/itinerary/days/2027-05-14',
     );
-    expect(find.text('Galleria degli Uffizi'), findsOneWidget);
-    // Il giorno 2 non è più vuoto; gli altri due sì.
+    expect(find.text('Galleria degli Uffizi').hitTestable(), findsOneWidget);
+
+    // Tornando all'elenco, la card del Giorno 2 conta la voce.
+    await tester.tap(find.byType(BackButton).hitTestable());
+    await settle(tester);
+    expect(find.text('1 voce'), findsOneWidget);
     expect(find.text('Nessun programma'), findsNWidgets(2));
-    final day2 = tester.getTopLeft(find.textContaining('Giorno 2'));
-    final day3 = tester.getTopLeft(find.textContaining('Giorno 3'));
-    final item = tester.getTopLeft(find.text('Galleria degli Uffizi'));
-    expect(item.dy, greaterThan(day2.dy));
-    expect(item.dy, lessThan(day3.dy));
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('la card mostra due voci in anteprima e quante ne restano', (
+    tester,
+  ) async {
+    await openItinerary(
+      tester,
+      prepare: (repo) async {
+        for (final (title, minutes) in [
+          ('Duomo', 540),
+          ('Uffizi', 600),
+          ('Cena', 1200),
+        ]) {
+          await repo.createItem(
+            tripId: tripId,
+            date: DateTime(2027, 5, 13),
+            startMinutes: minutes,
+            kind: ItemKind.activity,
+            title: title,
+          );
+        }
+      },
+    );
+
+    expect(find.text('3 voci'), findsOneWidget);
+    expect(find.text('Duomo'), findsOneWidget);
+    expect(find.text('Uffizi'), findsOneWidget);
+    expect(find.text('Cena'), findsNothing);
+    expect(find.text('+1 altra'), findsOneWidget);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('nel dettaglio si cambia giorno con le frecce e con lo swipe', (
+    tester,
+  ) async {
+    await openItinerary(tester);
+    await tester.tap(find.text('Giorno 1'));
+    await settle(tester);
+    expect(find.text('Giorno 1 di 3 · Senza tappa'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Giorno successivo'));
+    await settle(tester);
+    expect(find.text('Giorno 2 di 3 · Senza tappa'), findsOneWidget);
+
+    // Trascino la pagina verso sinistra: giorno dopo.
+    await tester.drag(find.byType(PageView), const Offset(-300, 0));
+    await settle(tester);
+    expect(find.text('Giorno 3 di 3 · Senza tappa'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Giorno precedente'));
+    await settle(tester);
+    expect(find.text('Giorno 2 di 3 · Senza tappa'), findsOneWidget);
     await closeDatabase(tester, db.close);
   });
 
@@ -185,7 +245,10 @@ void main() {
       },
     );
 
+    // Nella card: le due voci in anteprima, l'orario 00:00 conta.
     expect(find.text('00:00'), findsOneWidget);
+    await tester.tap(find.text('Giorno 1'));
+    await settle(tester);
     expect(find.text('Da fare in giornata'), findsOneWidget);
     final untimedLabel = tester.getTopLeft(find.text('Da fare in giornata'));
     expect(

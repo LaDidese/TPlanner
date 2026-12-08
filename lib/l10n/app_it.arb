@@ -73,22 +73,35 @@
   "comingSoon": "In arrivo nei prossimi passi",
 
   "itineraryOpenTicket": "Apri il biglietto",
-  "itineraryGoToDay": "Vai al giorno",
   "itineraryStops": "Tappe",
   "itineraryNewItem": "Nuova voce",
   "itineraryNoStop": "Senza tappa",
-  "itineraryDayHeader": "{date} · Giorno {number}",
-  "@itineraryDayHeader": {
-    "description": "Intestazione di un giorno, es. sab 25 dic · Giorno 1",
-    "placeholders": {
-      "date": { "type": "String" },
-      "number": { "type": "int" }
-    }
-  },
-  "itineraryAddToDay": "Aggiungi a questo giorno",
   "itineraryUntimed": "Da fare in giornata",
   "itineraryDayEmpty": "Nessun programma",
   "itineraryToday": "Oggi",
+  "itineraryGoToToday": "Vai a oggi",
+  "itineraryDayTitle": "Giorno {number}",
+  "@itineraryDayTitle": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "itineraryDayOf": "Giorno {number} di {total}",
+  "@itineraryDayOf": {
+    "placeholders": {
+      "number": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "itineraryItemsCount": "{count, plural, =1{1 voce} other{{count} voci}}",
+  "@itineraryItemsCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "itineraryMoreItems": "{count, plural, =1{+1 altra} other{+{count} altre}}",
+  "@itineraryMoreItems": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "itineraryPrevDay": "Giorno precedente",
+  "itineraryNextDay": "Giorno successivo",
+  "itineraryDayEmptyHint": "Aggiungi la prima voce di questo giorno con il pulsante qui sotto.",
   "itineraryOutOfRange": "Fuori dalle date del viaggio",
 
   "formSave": "Salva",

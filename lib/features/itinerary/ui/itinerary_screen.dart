@@ -1,21 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/app/theme.dart';
-import 'package:tplanner/core/utils/clock.dart';
-import 'package:tplanner/core/utils/date_input.dart';
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_view.dart';
 import 'package:tplanner/features/itinerary/ui/itinerary_item_tile.dart';
+import 'package:tplanner/features/itinerary/ui/stop_colors.dart';
 import 'package:tplanner/features/trips/data/trip_timing.dart';
 import 'package:tplanner/features/trips/ui/trip_dates_text.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
-/// La scheda Itinerario: tutti i giorni del viaggio in un unico elenco,
-/// raggruppati per tappa.
+/// La scheda Itinerario: un elenco di card, una per giorno, raggruppate
+/// per tappa. Toccando una card si apre il dettaglio di quel giorno.
 ///
 /// È "Stateful" perché ricorda una cosa: se ha già fatto lo scorrimento
 /// automatico fino a oggi (va fatto una volta sola, all'apertura).
@@ -49,38 +50,14 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
     }
   }
 
-  /// All'apertura, se oggi (data del telefono) cade nel viaggio,
-  /// porta l'elenco su oggi. Solo la prima volta.
-  void _scrollToTodayOnce(ItineraryView view) {
+  /// All'apertura, se oggi cade nel viaggio, porta l'elenco su oggi.
+  /// Solo la prima volta.
+  void _scrollToTodayOnce(bool todayInTrip, DateTime today) {
     if (_scrolledToToday) return;
     _scrolledToToday = true;
-    final today = calendarDateUtc(ref.read(clockProvider)());
-    final inTrip = view.sections.any(
-      (s) => s.days.any((day) => day.date == today),
-    );
-    if (!inTrip) return;
-    // Dopo il disegno: prima i giorni devono essere sullo schermo.
+    if (!todayInTrip) return;
+    // Dopo il disegno: prima le card devono essere sullo schermo.
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollTo(today));
-  }
-
-  Future<void> _pickDayToShow(ItineraryView view) async {
-    final days = [for (final s in view.sections) ...s.days];
-    final first = days.first.date;
-    final last = days.last.date;
-    final today = calendarDateUtc(ref.read(clockProvider)());
-    final initial = today.isBefore(first) || today.isAfter(last)
-        ? first
-        : today;
-    DateTime local(DateTime d) => DateTime(d.year, d.month, d.day);
-
-    final picked = await showDatePicker(
-      context: context,
-      calendarDelegate: const AppCalendarDelegate(),
-      initialDate: local(initial),
-      firstDate: local(first),
-      lastDate: local(last),
-    );
-    if (picked != null) _scrollTo(calendarDateUtc(picked));
   }
 
   @override
@@ -95,7 +72,15 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
       data: (view) {
         // Viaggio non trovato: lo segnala già la cornice del viaggio.
         if (view == null) return const SizedBox.shrink();
-        _scrollToTodayOnce(view);
+        final todayInTrip = view.days.any((day) => day.date == today);
+        _scrollToTodayOnce(todayInTrip, today);
+        // Le tappe nell'ordine in cui compaiono: decide il loro colore.
+        final stopOrder = <String>[];
+        for (final s in view.sections) {
+          final id = s.stop?.id;
+          if (id != null && !stopOrder.contains(id)) stopOrder.add(id);
+        }
+        final colors = Theme.of(context).colorScheme;
 
         // Uno Scaffold interno solo per il pulsante "Nuova voce": la barra
         // in alto con il nome del viaggio è già nella cornice (TripShell).
@@ -108,23 +93,31 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
           body: Column(
             children: [
               _Toolbar(
-                onGoToDay: () => _pickDayToShow(view),
+                onGoToToday: todayInTrip ? () => _scrollTo(today) : null,
                 onStops: () => context.go('$_base/stops'),
               ),
-              const Divider(height: 1),
               Expanded(
                 // I giorni di un viaggio sono pochi: li costruisco tutti
-                // insieme (Column), così "vai al giorno" li trova sempre.
+                // insieme (Column), così "vai a oggi" li trova sempre.
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.only(
-                    bottom: AppSpacing.fabClearance,
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    0,
+                    AppSpacing.page,
+                    AppSpacing.fabClearance,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final section in view.sections) ...[
-                        _SectionHeader(
+                        _StopHeader(
                           stop: section.stop,
+                          color: stopColor(
+                            colors,
+                            section.stop == null
+                                ? null
+                                : stopOrder.indexOf(section.stop!.id),
+                          ),
                           onTap: section.stop == null
                               ? null
                               : () => context.go(
@@ -132,22 +125,24 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
                                 ),
                         ),
                         for (final day in section.days)
-                          _DayBlock(
+                          Padding(
                             key: _keyFor(day.date),
-                            day: day,
-                            isToday: day.date == today,
-                            onAdd: () => context.go(
-                              '$_base/items/new?date=${formatDayParam(day.date)}',
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: DayCard(
+                              day: day,
+                              isToday: day.date == today,
+                              onTap: () => context.go(
+                                '$_base/days/${formatDayParam(day.date)}',
+                              ),
                             ),
-                            onOpenItem: _openItem,
                           ),
                       ],
                       if (view.outOfRange.isNotEmpty) ...[
-                        _SectionHeader.label(l10n.itineraryOutOfRange),
+                        _StopHeader.label(l10n.itineraryOutOfRange),
                         for (final item in view.outOfRange)
                           ItineraryItemTile(
                             item: item,
-                            onTap: () => _openItem(item),
+                            onTap: () => context.go('$_base/items/${item.id}'),
                           ),
                       ],
                     ],
@@ -160,15 +155,14 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
       },
     );
   }
-
-  void _openItem(ItineraryItem item) => context.go('$_base/items/${item.id}');
 }
 
-/// I due pulsanti in cima alla pagina.
+/// I due pulsanti in cima alla pagina. "Vai a oggi" c'è solo durante
+/// il viaggio ([onGoToToday] non null).
 class _Toolbar extends StatelessWidget {
-  const _Toolbar({required this.onGoToDay, required this.onStops});
+  const _Toolbar({required this.onGoToToday, required this.onStops});
 
-  final VoidCallback onGoToDay;
+  final VoidCallback? onGoToToday;
   final VoidCallback onStops;
 
   @override
@@ -178,11 +172,12 @@ class _Toolbar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Row(
         children: [
-          TextButton.icon(
-            onPressed: onGoToDay,
-            icon: const Icon(Icons.calendar_month_outlined),
-            label: Text(l10n.itineraryGoToDay),
-          ),
+          if (onGoToToday != null)
+            TextButton.icon(
+              onPressed: onGoToToday,
+              icon: const Icon(Icons.wb_sunny_outlined),
+              label: Text(l10n.itineraryGoToToday),
+            ),
           const Spacer(),
           TextButton.icon(
             onPressed: onStops,
@@ -195,14 +190,19 @@ class _Toolbar extends StatelessWidget {
   }
 }
 
-/// Intestazione di una sezione: nome e date della tappa, "Senza tappa",
-/// oppure un'etichetta qualsiasi.
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.stop, this.onTap}) : label = null;
+/// Intestazione leggera di un gruppo di giorni: pallino del colore della
+/// tappa, nome, date e notti. Oppure "Senza tappa", o un'etichetta.
+class _StopHeader extends StatelessWidget {
+  const _StopHeader({required this.stop, required this.color, this.onTap})
+    : label = null;
 
-  const _SectionHeader.label(String this.label) : stop = null, onTap = null;
+  const _StopHeader.label(String this.label)
+    : stop = null,
+      color = null,
+      onTap = null;
 
   final Stop? stop;
+  final Color? color;
   final String? label;
   final VoidCallback? onTap;
 
@@ -211,130 +211,221 @@ class _SectionHeader extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final stop = this.stop;
+    final details = stop == null
+        ? null
+        : [
+            formatTripDates(context, stop.arrivalDate, stop.departureDate),
+            l10n.nightsCount(
+              nightsBetween(stop.arrivalDate, stop.departureDate),
+            ),
+          ].join(' · ');
 
-    return Material(
-      color: theme.colorScheme.secondaryContainer,
-      child: ListTile(
-        onTap: onTap,
-        leading: Icon(
-          stop == null ? Icons.more_horiz : Icons.place_outlined,
-          color: theme.colorScheme.onSecondaryContainer,
-        ),
-        title: Text(
-          label ?? stop?.name ?? l10n.itineraryNoStop,
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: theme.colorScheme.onSecondaryContainer,
-          ),
-        ),
-        subtitle: stop == null
-            ? null
-            : Text(
-                [
-                  formatTripDates(
-                    context,
-                    stop.arrivalDate,
-                    stop.departureDate,
-                  ),
-                  l10n.nightsCount(
-                    nightsBetween(stop.arrivalDate, stop.departureDate),
-                  ),
-                ].join(' · '),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSecondaryContainer,
-                ),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppShapes.small),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+        child: Row(
+          spacing: 8,
+          children: [
+            if (color != null)
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
               ),
-        trailing: onTap == null
-            ? null
-            : Icon(
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label ?? stop?.name ?? l10n.itineraryNoStop,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  if (details != null)
+                    Text(
+                      details,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (onTap != null)
+              Icon(
                 Icons.edit_outlined,
-                color: theme.colorScheme.onSecondaryContainer,
+                size: 18,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Un giorno: intestazione con il "+", poi le voci.
-class _DayBlock extends StatelessWidget {
-  const _DayBlock({
+/// La card di un giorno: riquadro con la data, "Giorno N", quante voci,
+/// e l'anteprima delle prime due.
+class DayCard extends StatelessWidget {
+  const DayCard({
     super.key,
     required this.day,
-    required this.onAdd,
-    required this.onOpenItem,
+    required this.onTap,
     this.isToday = false,
   });
 
   final ItineraryDay day;
+  final VoidCallback onTap;
 
-  /// Il giorno è oggi (data del telefono): mostra l'etichetta "Oggi".
+  /// Il giorno è oggi: bordo blu, etichetta "Oggi", data piena.
   final bool isToday;
-  final VoidCallback onAdd;
-  final void Function(ItineraryItem item) onOpenItem;
+
+  /// Quante voci si vedono nell'anteprima.
+  static const previewCount = 2;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final date = MaterialLocalizations.of(context).formatMediumDate(day.date);
+    final colors = theme.colorScheme;
+    final items = day.items;
+    final secondary = theme.textTheme.bodyMedium?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 4, 0),
+    return Card.outlined(
+      color: colors.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppShapes.large),
+        side: isToday
+            ? BorderSide(color: colors.primary, width: 2)
+            : BorderSide(color: colors.outlineVariant),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
             children: [
+              DateTile(date: day.date, highlighted: isToday),
               Expanded(
-                child: Text(
-                  l10n.itineraryDayHeader(date, day.dayNumber),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Text(
+                          l10n.itineraryDayTitle(day.dayNumber),
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        if (isToday) TodayLabel(text: l10n.itineraryToday),
+                        const Spacer(),
+                        if (items.isNotEmpty)
+                          Text(
+                            l10n.itineraryItemsCount(items.length),
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (items.isEmpty)
+                      Text(l10n.itineraryDayEmpty, style: secondary),
+                    for (final item in items.take(previewCount))
+                      Row(
+                        spacing: 8,
+                        children: [
+                          SizedBox(
+                            width: 40,
+                            child: Text(
+                              item.startMinutes == null
+                                  ? '·'
+                                  : formatMinutes(item.startMinutes!),
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              item.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: secondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    if (items.length > previewCount)
+                      Text(
+                        l10n.itineraryMoreItems(items.length - previewCount),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.primary,
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-              if (isToday) _TodayLabel(text: l10n.itineraryToday),
-              IconButton(
-                icon: const Icon(Icons.add),
-                tooltip: l10n.itineraryAddToDay,
-                onPressed: onAdd,
               ),
             ],
           ),
         ),
-        for (final item in day.timed)
-          ItineraryItemTile(item: item, onTap: () => onOpenItem(item)),
-        if (day.untimed.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(
-              l10n.itineraryUntimed,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          for (final item in day.untimed)
-            ItineraryItemTile(item: item, onTap: () => onOpenItem(item)),
-        ],
-        if (day.timed.isEmpty && day.untimed.isEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              l10n.itineraryDayEmpty,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        Divider(height: 1, indent: 16, color: theme.colorScheme.outlineVariant),
-      ],
+      ),
     );
   }
 }
 
-/// Etichetta "Oggi" accanto al giorno corrente.
-class _TodayLabel extends StatelessWidget {
-  const _TodayLabel({required this.text});
+/// Riquadro con la data: giorno della settimana, numero, mese.
+class DateTile extends StatelessWidget {
+  const DateTile({super.key, required this.date, this.highlighted = false});
+
+  final DateTime date;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final locale = Localizations.localeOf(context).toString();
+    final fg = highlighted ? colors.onPrimary : colors.onSurface;
+
+    return Container(
+      width: 52,
+      height: 60,
+      decoration: BoxDecoration(
+        color: highlighted ? colors.primary : colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppShapes.medium),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            DateFormat.E(locale).format(date),
+            style: theme.textTheme.labelSmall?.copyWith(color: fg),
+          ),
+          Text(
+            '${date.day}',
+            style: theme.textTheme.titleLarge?.copyWith(color: fg, height: 1.1),
+          ),
+          Text(
+            DateFormat.MMM(locale).format(date),
+            style: theme.textTheme.labelSmall?.copyWith(color: fg),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Etichetta "Oggi".
+class TodayLabel extends StatelessWidget {
+  const TodayLabel({super.key, required this.text});
 
   final String text;
 

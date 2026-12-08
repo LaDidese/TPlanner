@@ -196,4 +196,30 @@ void main() {
     expect(shape(view), ['-: 13 14 15 16 17']);
     expect(view.sections.single.days[1].timed.single.id, 'uffizi');
   });
+
+  group('aiuti per le card e il dettaglio del giorno', () {
+    final view = buildItineraryView(
+      trip: trip(),
+      stops: [stop('firenze', 13, 15), stop('siena', 15, 16)],
+      items: [
+        item('gelato', 14),
+        item('uffizi', 14, minutes: 600),
+        item('cena', 14, minutes: 1200),
+      ],
+    );
+
+    test('days elenca tutti i giorni in ordine', () {
+      expect(view.days.map((day) => day.date.day), [13, 14, 15, 16, 17]);
+    });
+
+    test('items mette prima le voci con orario, poi le altre', () {
+      expect(view.days[1].items.map((i) => i.id), ['uffizi', 'cena', 'gelato']);
+    });
+
+    test('stopOf restituisce la tappa del giorno, o null', () {
+      expect(view.stopOf(d(13))?.id, 'firenze');
+      expect(view.stopOf(d(15))?.id, 'siena');
+      expect(view.stopOf(d(17)), isNull);
+    });
+  });
 }

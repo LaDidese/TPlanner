@@ -6,6 +6,7 @@ import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_view.dart';
+import 'package:tplanner/features/itinerary/ui/stop_colors.dart';
 import 'package:tplanner/features/trips/data/trip_timing.dart';
 import 'package:tplanner/features/trips/ui/trip_dates_text.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
@@ -78,13 +79,10 @@ class _CoverageCard extends StatelessWidget {
     final missing = view.sections
         .where((s) => s.stop == null)
         .fold(0, (sum, s) => sum + s.days.length);
-    // Ogni tappa ha il colore della sua posizione nell'elenco, a rotazione.
-    final palette = [colors.primary, colors.secondary, colors.tertiary];
-    Color colorFor(Stop? stop) {
-      if (stop == null) return colors.surfaceContainerHighest;
-      final index = stops.indexWhere((s) => s.id == stop.id);
-      return palette[index < 0 ? 0 : index % palette.length];
-    }
+    // Ogni tappa ha il colore della sua posizione nell'elenco.
+    Color colorFor(Stop? stop) => stop == null
+        ? colors.surfaceContainerHighest
+        : stopColor(colors, stops.indexWhere((s) => s.id == stop.id));
 
     final small = theme.textTheme.bodySmall?.copyWith(
       color: colors.onSurfaceVariant,

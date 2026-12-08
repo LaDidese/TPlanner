@@ -5,6 +5,7 @@ import 'package:tplanner/features/checklist/ui/checklist_screen.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/features/expenses/ui/expenses_screen.dart';
 import 'package:tplanner/features/itinerary/ui/item_form_screen.dart';
+import 'package:tplanner/features/itinerary/ui/itinerary_day_screen.dart';
 import 'package:tplanner/features/itinerary/ui/stop_form_screen.dart';
 import 'package:tplanner/features/itinerary/ui/stops_screen.dart';
 import 'package:tplanner/features/itinerary/ui/itinerary_screen.dart';
@@ -24,6 +25,7 @@ import 'package:tplanner/features/trips/ui/trips_list_screen.dart';
 ///   /trips/:tripId/expenses    │
 ///   /trips/:tripId/more        ┘
 ///
+///   /trips/:tripId/itinerary/days/AAAA-MM-GG             dettaglio di un giorno
 ///   /trips/:tripId/itinerary/items/new?date=AAAA-MM-GG   nuova voce
 ///   /trips/:tripId/itinerary/items/:itemId               modifica voce
 ///   /trips/:tripId/itinerary/stops                       elenco tappe
@@ -109,6 +111,14 @@ StatefulShellBranch _tab(
 /// Sottopagine della scheda Itinerario. Le rotte "new" stanno prima di
 /// quelle con un ID, così "new" non viene letto come un ID.
 final _itineraryRoutes = <RouteBase>[
+  GoRoute(
+    path: 'days/:date',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => ItineraryDayScreen(
+      tripId: state.pathParameters['tripId']!,
+      date: parseDayParam(state.pathParameters['date']),
+    ),
+  ),
   GoRoute(
     path: 'items/new',
     parentNavigatorKey: rootNavigatorKey,

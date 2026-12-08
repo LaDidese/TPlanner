@@ -313,12 +313,6 @@ abstract class AppLocalizations {
   /// **'Apri il biglietto'**
   String get itineraryOpenTicket;
 
-  /// No description provided for @itineraryGoToDay.
-  ///
-  /// In it, this message translates to:
-  /// **'Vai al giorno'**
-  String get itineraryGoToDay;
-
   /// No description provided for @itineraryStops.
   ///
   /// In it, this message translates to:
@@ -337,18 +331,6 @@ abstract class AppLocalizations {
   /// **'Senza tappa'**
   String get itineraryNoStop;
 
-  /// Intestazione di un giorno, es. sab 25 dic · Giorno 1
-  ///
-  /// In it, this message translates to:
-  /// **'{date} · Giorno {number}'**
-  String itineraryDayHeader(String date, int number);
-
-  /// No description provided for @itineraryAddToDay.
-  ///
-  /// In it, this message translates to:
-  /// **'Aggiungi a questo giorno'**
-  String get itineraryAddToDay;
-
   /// No description provided for @itineraryUntimed.
   ///
   /// In it, this message translates to:
@@ -366,6 +348,54 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Oggi'**
   String get itineraryToday;
+
+  /// No description provided for @itineraryGoToToday.
+  ///
+  /// In it, this message translates to:
+  /// **'Vai a oggi'**
+  String get itineraryGoToToday;
+
+  /// No description provided for @itineraryDayTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorno {number}'**
+  String itineraryDayTitle(int number);
+
+  /// No description provided for @itineraryDayOf.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorno {number} di {total}'**
+  String itineraryDayOf(int number, int total);
+
+  /// No description provided for @itineraryItemsCount.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 voce} other{{count} voci}}'**
+  String itineraryItemsCount(int count);
+
+  /// No description provided for @itineraryMoreItems.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{+1 altra} other{+{count} altre}}'**
+  String itineraryMoreItems(int count);
+
+  /// No description provided for @itineraryPrevDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorno precedente'**
+  String get itineraryPrevDay;
+
+  /// No description provided for @itineraryNextDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorno successivo'**
+  String get itineraryNextDay;
+
+  /// No description provided for @itineraryDayEmptyHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi la prima voce di questo giorno con il pulsante qui sotto.'**
+  String get itineraryDayEmptyHint;
 
   /// No description provided for @itineraryOutOfRange.
   ///

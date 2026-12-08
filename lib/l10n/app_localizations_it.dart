@@ -149,9 +149,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get itineraryOpenTicket => 'Apri il biglietto';
 
   @override
-  String get itineraryGoToDay => 'Vai al giorno';
-
-  @override
   String get itineraryStops => 'Tappe';
 
   @override
@@ -161,14 +158,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get itineraryNoStop => 'Senza tappa';
 
   @override
-  String itineraryDayHeader(String date, int number) {
-    return '$date · Giorno $number';
-  }
-
-  @override
-  String get itineraryAddToDay => 'Aggiungi a questo giorno';
-
-  @override
   String get itineraryUntimed => 'Da fare in giornata';
 
   @override
@@ -176,6 +165,51 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get itineraryToday => 'Oggi';
+
+  @override
+  String get itineraryGoToToday => 'Vai a oggi';
+
+  @override
+  String itineraryDayTitle(int number) {
+    return 'Giorno $number';
+  }
+
+  @override
+  String itineraryDayOf(int number, int total) {
+    return 'Giorno $number di $total';
+  }
+
+  @override
+  String itineraryItemsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voci',
+      one: '1 voce',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String itineraryMoreItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count altre',
+      one: '+1 altra',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get itineraryPrevDay => 'Giorno precedente';
+
+  @override
+  String get itineraryNextDay => 'Giorno successivo';
+
+  @override
+  String get itineraryDayEmptyHint =>
+      'Aggiungi la prima voce di questo giorno con il pulsante qui sotto.';
 
   @override
   String get itineraryOutOfRange => 'Fuori dalle date del viaggio';
