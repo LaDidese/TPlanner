@@ -156,4 +156,42 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get itemDeleteConfirm => 'Eliminare questa voce?';
+
+  @override
+  String get stopsTitle => 'Tappe';
+
+  @override
+  String get stopsEmpty =>
+      'Nessuna tappa.\nAggiungi le città o le zone del viaggio.';
+
+  @override
+  String get stopsNew => 'Nuova tappa';
+
+  @override
+  String get stopFormNewTitle => 'Nuova tappa';
+
+  @override
+  String get stopFormEditTitle => 'Modifica tappa';
+
+  @override
+  String get stopFormName => 'Nome della tappa';
+
+  @override
+  String get stopFormNameHint => 'es. Firenze';
+
+  @override
+  String get stopFormDates => 'Arrivo e partenza';
+
+  @override
+  String get stopFormDatesPick => 'Scegli le date';
+
+  @override
+  String get stopFormDatesRequired => 'Scegli le date della tappa';
+
+  @override
+  String get stopFormNotes => 'Note';
+
+  @override
+  String get stopDeleteConfirm =>
+      'Eliminare questa tappa? Le voci dell\'itinerario restano.';
 }

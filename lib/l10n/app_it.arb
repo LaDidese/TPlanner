@@ -72,5 +72,18 @@
   "itemFormRemoveTime": "Togli l'orario",
   "itemFormPlace": "Luogo o indirizzo",
   "itemFormNotes": "Note",
-  "itemDeleteConfirm": "Eliminare questa voce?"
+  "itemDeleteConfirm": "Eliminare questa voce?",
+
+  "stopsTitle": "Tappe",
+  "stopsEmpty": "Nessuna tappa.\nAggiungi le città o le zone del viaggio.",
+  "stopsNew": "Nuova tappa",
+  "stopFormNewTitle": "Nuova tappa",
+  "stopFormEditTitle": "Modifica tappa",
+  "stopFormName": "Nome della tappa",
+  "stopFormNameHint": "es. Firenze",
+  "stopFormDates": "Arrivo e partenza",
+  "stopFormDatesPick": "Scegli le date",
+  "stopFormDatesRequired": "Scegli le date della tappa",
+  "stopFormNotes": "Note",
+  "stopDeleteConfirm": "Eliminare questa tappa? Le voci dell'itinerario restano."
 }

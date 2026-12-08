@@ -3,9 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/features/checklist/ui/checklist_screen.dart';
 import 'package:tplanner/core/utils/dates.dart';
-import 'package:tplanner/core/widgets/placeholder_view.dart';
 import 'package:tplanner/features/expenses/ui/expenses_screen.dart';
 import 'package:tplanner/features/itinerary/ui/item_form_screen.dart';
+import 'package:tplanner/features/itinerary/ui/stop_form_screen.dart';
+import 'package:tplanner/features/itinerary/ui/stops_screen.dart';
 import 'package:tplanner/features/itinerary/ui/itinerary_screen.dart';
 import 'package:tplanner/features/today/ui/today_screen.dart';
 import 'package:tplanner/features/trips/ui/trip_form_screen.dart';
@@ -127,31 +128,23 @@ final _itineraryRoutes = <RouteBase>[
   GoRoute(
     path: 'stops',
     parentNavigatorKey: rootNavigatorKey,
-    builder: (context, state) => const _StopsPlaceholder(),
+    builder: (context, state) =>
+        StopsScreen(tripId: state.pathParameters['tripId']!),
     routes: [
       GoRoute(
         path: 'new',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _StopsPlaceholder(),
+        builder: (context, state) =>
+            StopFormScreen(tripId: state.pathParameters['tripId']!),
       ),
       GoRoute(
         path: ':stopId',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _StopsPlaceholder(),
+        builder: (context, state) => StopFormScreen(
+          tripId: state.pathParameters['tripId']!,
+          stopId: state.pathParameters['stopId'],
+        ),
       ),
     ],
   ),
 ];
-
-/// Segnaposto delle pagine delle tappe (sostituito nel compito 6).
-class _StopsPlaceholder extends StatelessWidget {
-  const _StopsPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(),
-      body: const PlaceholderView(icon: Icons.place_outlined, title: ''),
-    );
-  }
-}

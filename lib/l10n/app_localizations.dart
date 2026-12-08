@@ -372,6 +372,78 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Eliminare questa voce?'**
   String get itemDeleteConfirm;
+
+  /// No description provided for @stopsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Tappe'**
+  String get stopsTitle;
+
+  /// No description provided for @stopsEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna tappa.\nAggiungi le città o le zone del viaggio.'**
+  String get stopsEmpty;
+
+  /// No description provided for @stopsNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova tappa'**
+  String get stopsNew;
+
+  /// No description provided for @stopFormNewTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova tappa'**
+  String get stopFormNewTitle;
+
+  /// No description provided for @stopFormEditTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica tappa'**
+  String get stopFormEditTitle;
+
+  /// No description provided for @stopFormName.
+  ///
+  /// In it, this message translates to:
+  /// **'Nome della tappa'**
+  String get stopFormName;
+
+  /// No description provided for @stopFormNameHint.
+  ///
+  /// In it, this message translates to:
+  /// **'es. Firenze'**
+  String get stopFormNameHint;
+
+  /// No description provided for @stopFormDates.
+  ///
+  /// In it, this message translates to:
+  /// **'Arrivo e partenza'**
+  String get stopFormDates;
+
+  /// No description provided for @stopFormDatesPick.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli le date'**
+  String get stopFormDatesPick;
+
+  /// No description provided for @stopFormDatesRequired.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli le date della tappa'**
+  String get stopFormDatesRequired;
+
+  /// No description provided for @stopFormNotes.
+  ///
+  /// In it, this message translates to:
+  /// **'Note'**
+  String get stopFormNotes;
+
+  /// No description provided for @stopDeleteConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminare questa tappa? Le voci dell\'itinerario restano.'**
+  String get stopDeleteConfirm;
 }
 
 class _AppLocalizationsDelegate
