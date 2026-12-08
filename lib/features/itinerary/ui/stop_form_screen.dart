@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/core/utils/date_input.dart';
+
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
@@ -102,6 +104,7 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
     }
     final picked = await showDateRangePicker(
       context: context,
+      calendarDelegate: const AppCalendarDelegate(),
       firstDate: first,
       lastDate: last,
       initialDateRange: current,

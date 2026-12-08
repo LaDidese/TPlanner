@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/core/utils/date_input.dart';
+
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
@@ -71,6 +73,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
 
     final picked = await showDatePicker(
       context: context,
+      calendarDelegate: const AppCalendarDelegate(),
       initialDate: local(initial),
       firstDate: local(first),
       lastDate: local(last),

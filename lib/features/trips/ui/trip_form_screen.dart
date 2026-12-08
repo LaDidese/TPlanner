@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/core/utils/date_input.dart';
+
 import 'package:tplanner/core/utils/reference_data.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/ui/trip_dates_text.dart';
@@ -41,6 +43,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
     final today = DateUtils.dateOnly(DateTime.now());
     final picked = await showDateRangePicker(
       context: context,
+      calendarDelegate: const AppCalendarDelegate(),
       firstDate: DateTime(today.year - 5),
       lastDate: DateTime(today.year + 10),
       initialDateRange: _dates,

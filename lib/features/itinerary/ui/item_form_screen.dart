@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/core/utils/date_input.dart';
+
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
@@ -123,6 +125,7 @@ class _ItemFormScreenState extends ConsumerState<ItemFormScreen> {
     final last = _date.isAfter(trip.endDate) ? _date : trip.endDate;
     final picked = await showDatePicker(
       context: context,
+      calendarDelegate: const AppCalendarDelegate(),
       initialDate: _local(_date),
       firstDate: _local(first),
       lastDate: _local(last),

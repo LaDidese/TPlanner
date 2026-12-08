@@ -208,4 +208,21 @@ void main() {
     expect(find.byType(ItemFormScreen), findsNothing);
     await closeDb(tester);
   });
+
+  testWidgets('scrivendo la data da tastiera le barre si aggiungono da sole', (
+    tester,
+  ) async {
+    await openForm(tester, initialDate: DateTime.utc(2027, 5, 13));
+
+    await tester.tap(find.text('Giorno'));
+    await tester.pumpAndSettle();
+    // Passa dal calendario all'inserimento da tastiera (icona matita).
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '14052027');
+    await tester.pump();
+
+    expect(find.text('14/05/2027'), findsOneWidget);
+    await closeDb(tester);
+  });
 }
