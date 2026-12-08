@@ -102,4 +102,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get comingSoon => 'In arrivo nei prossimi passi';
+
+  @override
+  String get itineraryOpenTicket => 'Apri il biglietto';
 }

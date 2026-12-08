@@ -264,6 +264,12 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'In arrivo nei prossimi passi'**
   String get comingSoon;
+
+  /// No description provided for @itineraryOpenTicket.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri il biglietto'**
+  String get itineraryOpenTicket;
 }
 
 class _AppLocalizationsDelegate
