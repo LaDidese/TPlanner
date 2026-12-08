@@ -44,7 +44,9 @@ Obiettivo: pubblicarla sull'App Store. Prima iOS, poi Android con lo stesso codi
 - `Member`: id, tripId, displayName, role (`organizer` | `participant`)
   - entrare in un viaggio vale già come adesione
 - `Stop` (tappa): id, tripId, name, lat?, lng?, arrivalDate, departureDate, notes
-- `ItineraryItem`: id, tripId, stopId?, date, time?, title, notes, kind (`activity` | `transport` | `stay`)
+- `ItineraryItem`: id, tripId, date, startMinutes? (minuti dalla mezzanotte, ora locale del viaggio),
+  title, place, notes, kind (`activity` | `transport` | `stay`)
+  - la tappa di un giorno si ricava dalle date (vedi `docs/superpowers/specs/2026-12-08-itinerario-design.md`)
 - `ActivityParticipant`: itemId, memberId (chi partecipa a cosa)
 - `ChecklistItem`: id, tripId, title, dueDate?, assigneeId?, done
 - `Expense`: id, tripId, payerId, amountMinor, currency, fxRateToBase, category, date, note
