@@ -1,0 +1,105 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Italian (`it`).
+class AppLocalizationsIt extends AppLocalizations {
+  AppLocalizationsIt([String locale = 'it']) : super(locale);
+
+  @override
+  String get appTitle => 'TPlanner';
+
+  @override
+  String get tripsTitle => 'I miei viaggi';
+
+  @override
+  String get tripsEmpty =>
+      'Nessun viaggio, per ora.\nCreane uno con il pulsante qui sotto.';
+
+  @override
+  String get tripsNew => 'Nuovo viaggio';
+
+  @override
+  String tripsLoadError(String error) {
+    return 'Impossibile caricare i viaggi: $error';
+  }
+
+  @override
+  String tripDates(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String get tripNotFound => 'Viaggio non trovato';
+
+  @override
+  String get tripFormTitle => 'Nuovo viaggio';
+
+  @override
+  String get tripFormName => 'Nome del viaggio';
+
+  @override
+  String get tripFormNameHint => 'es. Giappone 2027';
+
+  @override
+  String get tripFormDestination => 'Destinazione';
+
+  @override
+  String get tripFormDestinationHint => 'es. Tokyo, Kyoto, Osaka';
+
+  @override
+  String get tripFormDates => 'Date';
+
+  @override
+  String get tripFormDatesPick => 'Scegli le date';
+
+  @override
+  String get tripFormTimeZone => 'Fuso orario del viaggio';
+
+  @override
+  String get tripFormCurrency => 'Valuta di riferimento';
+
+  @override
+  String get tripFormSave => 'Salva';
+
+  @override
+  String get tripFormRequired => 'Campo obbligatorio';
+
+  @override
+  String get tripFormDatesRequired => 'Scegli le date del viaggio';
+
+  @override
+  String tripFormSaveError(String error) {
+    return 'Salvataggio non riuscito: $error';
+  }
+
+  @override
+  String get tabToday => 'Oggi';
+
+  @override
+  String get tabItinerary => 'Itinerario';
+
+  @override
+  String get tabChecklist => 'Checklist';
+
+  @override
+  String get tabExpenses => 'Spese';
+
+  @override
+  String get tabMore => 'Altro';
+
+  @override
+  String get moreDocuments => 'Documenti';
+
+  @override
+  String get moreProposals => 'Proposte';
+
+  @override
+  String get moreTripSettings => 'Impostazioni del viaggio';
+
+  @override
+  String get comingSoon => 'In arrivo nei prossimi passi';
+}

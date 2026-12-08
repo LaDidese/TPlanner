@@ -1,0 +1,55 @@
+{
+  "@@locale": "it",
+
+  "appTitle": "TPlanner",
+
+  "tripsTitle": "I miei viaggi",
+  "tripsEmpty": "Nessun viaggio, per ora.\nCreane uno con il pulsante qui sotto.",
+  "tripsNew": "Nuovo viaggio",
+  "tripsLoadError": "Impossibile caricare i viaggi: {error}",
+  "@tripsLoadError": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "tripDates": "{start} – {end}",
+  "@tripDates": {
+    "description": "Intervallo di date di un viaggio, es. 1 apr 2027 – 15 apr 2027",
+    "placeholders": {
+      "start": { "type": "String" },
+      "end": { "type": "String" }
+    }
+  },
+  "tripNotFound": "Viaggio non trovato",
+
+  "tripFormTitle": "Nuovo viaggio",
+  "tripFormName": "Nome del viaggio",
+  "tripFormNameHint": "es. Giappone 2027",
+  "tripFormDestination": "Destinazione",
+  "tripFormDestinationHint": "es. Tokyo, Kyoto, Osaka",
+  "tripFormDates": "Date",
+  "tripFormDatesPick": "Scegli le date",
+  "tripFormTimeZone": "Fuso orario del viaggio",
+  "tripFormCurrency": "Valuta di riferimento",
+  "tripFormSave": "Salva",
+  "tripFormRequired": "Campo obbligatorio",
+  "tripFormDatesRequired": "Scegli le date del viaggio",
+  "tripFormSaveError": "Salvataggio non riuscito: {error}",
+  "@tripFormSaveError": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+
+  "tabToday": "Oggi",
+  "tabItinerary": "Itinerario",
+  "tabChecklist": "Checklist",
+  "tabExpenses": "Spese",
+  "tabMore": "Altro",
+
+  "moreDocuments": "Documenti",
+  "moreProposals": "Proposte",
+  "moreTripSettings": "Impostazioni del viaggio",
+
+  "comingSoon": "In arrivo nei prossimi passi"
+}

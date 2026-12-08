@@ -1,0 +1,8 @@
+# Configurazione del generatore delle traduzioni (flutter gen-l10n).
+# I testi stanno nei file .arb in lib/l10n; l'italiano è la lingua di riferimento.
+arb-dir: lib/l10n
+template-arb-file: app_it.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+# Con questa opzione AppLocalizations.of(context) non restituisce mai null.
+nullable-getter: false

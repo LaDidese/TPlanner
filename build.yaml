@@ -1,0 +1,9 @@
+# Opzioni per i generatori di codice (build_runner).
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Salva le date come testo ISO-8601 (es. "2027-04-01T00:00:00.000Z").
+          # Così il fuso UTC resta scritto nel dato e il file è leggibile a mano.
+          store_date_time_values_as_text: true
