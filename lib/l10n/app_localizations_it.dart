@@ -107,6 +107,35 @@ class AppLocalizationsIt extends AppLocalizations {
   String get itineraryOpenTicket => 'Apri il biglietto';
 
   @override
+  String get itineraryGoToDay => 'Vai al giorno';
+
+  @override
+  String get itineraryStops => 'Tappe';
+
+  @override
+  String get itineraryNewItem => 'Nuova voce';
+
+  @override
+  String get itineraryNoStop => 'Senza tappa';
+
+  @override
+  String itineraryDayHeader(String date, int number) {
+    return '$date · Giorno $number';
+  }
+
+  @override
+  String get itineraryAddToDay => 'Aggiungi a questo giorno';
+
+  @override
+  String get itineraryUntimed => 'Da fare in giornata';
+
+  @override
+  String get itineraryDayEmpty => 'Nessun programma';
+
+  @override
+  String get itineraryOutOfRange => 'Fuori dalle date del viaggio';
+
+  @override
   String get formSave => 'Salva';
 
   @override

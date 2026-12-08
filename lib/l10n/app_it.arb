@@ -54,6 +54,22 @@
   "comingSoon": "In arrivo nei prossimi passi",
 
   "itineraryOpenTicket": "Apri il biglietto",
+  "itineraryGoToDay": "Vai al giorno",
+  "itineraryStops": "Tappe",
+  "itineraryNewItem": "Nuova voce",
+  "itineraryNoStop": "Senza tappa",
+  "itineraryDayHeader": "{date} · Giorno {number}",
+  "@itineraryDayHeader": {
+    "description": "Intestazione di un giorno, es. sab 25 dic · Giorno 1",
+    "placeholders": {
+      "date": { "type": "String" },
+      "number": { "type": "int" }
+    }
+  },
+  "itineraryAddToDay": "Aggiungi a questo giorno",
+  "itineraryUntimed": "Da fare in giornata",
+  "itineraryDayEmpty": "Nessun programma",
+  "itineraryOutOfRange": "Fuori dalle date del viaggio",
 
   "formSave": "Salva",
   "formDelete": "Elimina",

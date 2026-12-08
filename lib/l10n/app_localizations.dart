@@ -271,6 +271,60 @@ abstract class AppLocalizations {
   /// **'Apri il biglietto'**
   String get itineraryOpenTicket;
 
+  /// No description provided for @itineraryGoToDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Vai al giorno'**
+  String get itineraryGoToDay;
+
+  /// No description provided for @itineraryStops.
+  ///
+  /// In it, this message translates to:
+  /// **'Tappe'**
+  String get itineraryStops;
+
+  /// No description provided for @itineraryNewItem.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova voce'**
+  String get itineraryNewItem;
+
+  /// No description provided for @itineraryNoStop.
+  ///
+  /// In it, this message translates to:
+  /// **'Senza tappa'**
+  String get itineraryNoStop;
+
+  /// Intestazione di un giorno, es. sab 25 dic · Giorno 1
+  ///
+  /// In it, this message translates to:
+  /// **'{date} · Giorno {number}'**
+  String itineraryDayHeader(String date, int number);
+
+  /// No description provided for @itineraryAddToDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi a questo giorno'**
+  String get itineraryAddToDay;
+
+  /// No description provided for @itineraryUntimed.
+  ///
+  /// In it, this message translates to:
+  /// **'Da fare in giornata'**
+  String get itineraryUntimed;
+
+  /// No description provided for @itineraryDayEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun programma'**
+  String get itineraryDayEmpty;
+
+  /// No description provided for @itineraryOutOfRange.
+  ///
+  /// In it, this message translates to:
+  /// **'Fuori dalle date del viaggio'**
+  String get itineraryOutOfRange;
+
   /// No description provided for @formSave.
   ///
   /// In it, this message translates to:
