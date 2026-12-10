@@ -2,8 +2,10 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/map/geo_point.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
 import 'package:tplanner/features/itinerary/ui/stops_screen.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
@@ -19,6 +21,7 @@ void main() {
     WidgetTester tester, {
     List<(String, int, int)> stops = const [],
     bool withTrip = false,
+    Set<String> positioned = const {},
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
@@ -44,6 +47,9 @@ void main() {
           name: name,
           arrivalDate: DateTime(2027, 5, arrival),
           departureDate: DateTime(2027, 5, departure),
+          position: positioned.contains(name)
+              ? const GeoPoint(43.77, 11.25)
+              : null,
         ),
       );
     }
@@ -93,6 +99,28 @@ void main() {
     // Come nell'Itinerario, il giorno di partenza (16) resta a Siena:
     // solo il 17 maggio non ha una tappa.
     expect(find.textContaining('1 giorno senza tappa.'), findsOneWidget);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('una tappa senza posizione lo dice', (tester) async {
+    await pumpStops(
+      tester,
+      stops: [('Firenze', 13, 15), ('Siena', 15, 16)],
+      positioned: {'Firenze'},
+    );
+
+    expect(find.text('Posizione da aggiungere'), findsOneWidget);
+    final siena = find.ancestor(
+      of: find.text('Siena'),
+      matching: find.byType(ListTile),
+    );
+    expect(
+      find.descendant(
+        of: siena,
+        matching: find.text('Posizione da aggiungere'),
+      ),
+      findsOneWidget,
+    );
     await closeDatabase(tester, db.close);
   });
 }

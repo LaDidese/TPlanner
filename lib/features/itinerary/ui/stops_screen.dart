@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/map/geo_point.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_view.dart';
 import 'package:tplanner/features/itinerary/ui/stop_colors.dart';
@@ -180,11 +181,35 @@ class _StopRow extends StatelessWidget {
         child: Text('$number'),
       ),
       title: Text(stop.name),
-      subtitle: Text(
-        [
-          formatTripDates(context, stop.arrivalDate, stop.departureDate),
-          l10n.nightsCount(nightsBetween(stop.arrivalDate, stop.departureDate)),
-        ].join(' · '),
+      subtitle: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [
+              formatTripDates(context, stop.arrivalDate, stop.departureDate),
+              l10n.nightsCount(
+                nightsBetween(stop.arrivalDate, stop.departureDate),
+              ),
+            ].join(' · '),
+          ),
+          // Una tappa senza coordinate non compare ancora sulla mappa.
+          if (stop.position == null)
+            Row(
+              spacing: 4,
+              children: [
+                Icon(
+                  Icons.location_off_outlined,
+                  size: 16,
+                  color: colors.onSurfaceVariant,
+                ),
+                Text(
+                  l10n.stopLocationMissing,
+                  style: TextStyle(color: colors.onSurfaceVariant),
+                ),
+              ],
+            ),
+        ],
       ),
       trailing: const Icon(Icons.chevron_right),
       onTap: onTap,
