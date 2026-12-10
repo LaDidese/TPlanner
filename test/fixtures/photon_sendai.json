@@ -1,0 +1,131 @@
+{
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {
+                "osm_type": "R",
+                "osm_id": 4135014,
+                "osm_key": "place",
+                "osm_value": "city",
+                "type": "city",
+                "name": "Sendai",
+                "state": "Miyagi Prefecture",
+                "country": "Japan",
+                "countrycode": "JP",
+                "extra": {
+                    "admin_level": "7"
+                },
+                "extent": [
+                    140.469472,
+                    38.454699,
+                    141.2603046,
+                    38.0508487
+                ]
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    140.8691498,
+                    38.2677554
+                ]
+            }
+        },
+        {
+            "type": "Feature",
+            "properties": {
+                "osm_type": "N",
+                "osm_id": 8790688899,
+                "osm_key": "place",
+                "osm_value": "quarter",
+                "type": "locality",
+                "name": "Sendai",
+                "city": "Minamiboso",
+                "state": "Chiba Prefecture",
+                "country": "Japan",
+                "postcode": "294-0815",
+                "countrycode": "JP"
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    139.8964125,
+                    35.0396399
+                ]
+            }
+        },
+        {
+            "type": "Feature",
+            "properties": {
+                "osm_type": "N",
+                "osm_id": 8730250085,
+                "osm_key": "place",
+                "osm_value": "quarter",
+                "type": "locality",
+                "name": "Sendai",
+                "city": "Fuchu",
+                "county": "Aki County",
+                "state": "Hiroshima Prefecture",
+                "country": "Japan",
+                "postcode": "735-0026",
+                "countrycode": "JP"
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    132.5024374,
+                    34.382413
+                ]
+            }
+        },
+        {
+            "type": "Feature",
+            "properties": {
+                "osm_type": "N",
+                "osm_id": 8436385249,
+                "osm_key": "place",
+                "osm_value": "quarter",
+                "type": "locality",
+                "name": "Sendai",
+                "city": "Odai",
+                "county": "Taki County",
+                "state": "Mie Prefecture",
+                "country": "Japan",
+                "postcode": "516-2117",
+                "countrycode": "JP"
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    136.5470683,
+                    34.4482458
+                ]
+            }
+        },
+        {
+            "type": "Feature",
+            "properties": {
+                "osm_type": "N",
+                "osm_id": 8357633705,
+                "osm_key": "place",
+                "osm_value": "locality",
+                "type": "locality",
+                "name": "Sendai",
+                "district": "Beauloup",
+                "city": "Saint-Ours",
+                "county": "Puy-de-D\u00f4me",
+                "state": "Auvergne-Rh\u00f4ne-Alpes",
+                "country": "France",
+                "postcode": "63230",
+                "countrycode": "FR"
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    2.9078725,
+                    45.8437352
+                ]
+            }
+        }
+    ]
+}
