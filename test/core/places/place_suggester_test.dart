@@ -150,6 +150,32 @@ void main() {
     expect(state.places, isEmpty);
   });
 
+  testWidgets('risposta vecchia durante l\'attesa del nuovo testo è ignorata', (
+    tester,
+  ) async {
+    setUpSuggester(tester);
+    suggester.query('Sendai');
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(suggester.value, isA<SuggestionsLoading>());
+
+    suggester.query('Sendai-s'); // la richiesta in volo non è più attuale
+    await tester.pump(const Duration(milliseconds: 100));
+    search.completers[0].complete([place('Sendai')]);
+    await tester.pump();
+    expect(suggester.value, isA<SuggestionsLoading>());
+  });
+
+  testWidgets('un errore qualunque → Unavailable, senza errori non gestiti', (
+    tester,
+  ) async {
+    setUpSuggester(tester);
+    suggester.query('Sendai');
+    await tester.pump(const Duration(milliseconds: 500));
+    search.completers[0].completeError(StateError('inatteso'));
+    await tester.pump();
+    expect(suggester.value, isA<SuggestionsUnavailable>());
+  });
+
   testWidgets('dispose cancella il timer in attesa', (tester) async {
     final s = PlaceSuggester(
       search = FakeSearch(),

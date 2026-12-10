@@ -72,6 +72,9 @@ class PlaceSuggester extends ValueNotifier<Suggestions> {
       clear();
       return;
     }
+    // Il testo è cambiato: la richiesta in volo (se c'è) non è più attuale,
+    // la sua risposta verrà scartata. Lo stato resta com'è (es. Loading).
+    _generation++;
     _timer = Timer(debounce, () => _afterDebounce(trimmed));
   }
 
@@ -102,7 +105,9 @@ class PlaceSuggester extends ValueNotifier<Suggestions> {
     try {
       final places = await _search.search(text);
       if (mine == _generation) value = SuggestionsFound(places);
-    } on PlaceSearchException {
+    } catch (_) {
+      // Qualunque errore (non solo PlaceSearchException) non deve lasciare
+      // lo stato bloccato su Loading né diventare un errore non gestito.
       if (mine == _generation) value = const SuggestionsUnavailable();
     }
   }
