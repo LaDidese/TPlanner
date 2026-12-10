@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tplanner/core/utils/date_input.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/map/geo_point.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
@@ -47,6 +48,10 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
   /// salvataggio), oppure null.
   String? _overlapWith;
   bool _saving = false;
+
+  /// Posizione della tappa in modifica (il modulo per ora non la cambia:
+  /// la rimanda com'è, così il salvataggio non la cancella).
+  GeoPoint? _position;
 
   bool get _isEdit => widget.stopId != null;
 
@@ -99,6 +104,7 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
       if (stop != null) {
         _nameController.text = stop.name;
         _notesController.text = stop.notes;
+        _position = stop.position;
         _dates = DateTimeRange(
           start: _local(stop.arrivalDate),
           end: _local(stop.departureDate),
@@ -189,6 +195,7 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
         arrivalDate: _dates!.start,
         departureDate: _dates!.end,
         notes: _notesController.text,
+        position: _position,
       );
     } else {
       await repo.createStop(

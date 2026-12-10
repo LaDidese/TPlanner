@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/map/geo_point.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
 import 'package:tplanner/features/itinerary/ui/stop_form_screen.dart';
@@ -260,5 +261,6 @@ class _FailingRepository extends ItineraryRepository {
     required DateTime arrivalDate,
     required DateTime departureDate,
     String notes = '',
+    GeoPoint? position,
   }) => Future.error(Exception('disco pieno'));
 }

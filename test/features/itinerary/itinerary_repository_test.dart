@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/map/geo_point.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
 
@@ -93,6 +94,7 @@ void main() {
         arrivalDate: DateTime(2027, 5, 14),
         departureDate: DateTime(2027, 5, 14),
         notes: 'Bus 7',
+        position: null,
       );
 
       final after = (await repo.watchStop(id).first)!;
@@ -101,6 +103,63 @@ void main() {
       expect(after.departureDate, DateTime.utc(2027, 5, 14));
       expect(after.notes, 'Bus 7');
       expect(after.updatedAt.isBefore(before.updatedAt), isFalse);
+    });
+
+    test('createStop salva la posizione', () async {
+      final id = await repo.createStop(
+        tripId: 'trip-1',
+        name: 'Sendai',
+        arrivalDate: DateTime(2027, 5, 13),
+        departureDate: DateTime(2027, 5, 15),
+        position: const GeoPoint(38.2677554, 140.8691498),
+      );
+
+      final stop = (await repo.watchStop(id).first)!;
+      expect(stop.lat, 38.2677554);
+      expect(stop.lng, 140.8691498);
+      expect(stop.position, const GeoPoint(38.2677554, 140.8691498));
+    });
+
+    test('createStop senza posizione: lat e lng null', () async {
+      final id = await repo.createStop(
+        tripId: 'trip-1',
+        name: 'Firenze',
+        arrivalDate: DateTime(2027, 5, 13),
+        departureDate: DateTime(2027, 5, 15),
+      );
+
+      final stop = (await repo.watchStop(id).first)!;
+      expect(stop.lat, isNull);
+      expect(stop.lng, isNull);
+      expect(stop.position, isNull);
+    });
+
+    test('updateStop cambia e poi toglie la posizione', () async {
+      final id = await repo.createStop(
+        tripId: 'trip-1',
+        name: 'Firenze',
+        arrivalDate: DateTime(2027, 5, 13),
+        departureDate: DateTime(2027, 5, 15),
+      );
+
+      Future<void> update(GeoPoint? position) => repo.updateStop(
+        id,
+        name: 'Firenze',
+        arrivalDate: DateTime(2027, 5, 13),
+        departureDate: DateTime(2027, 5, 15),
+        notes: '',
+        position: position,
+      );
+
+      await update(const GeoPoint(43.7696, 11.2558));
+      final withPos = (await repo.watchStop(id).first)!;
+      expect(withPos.position, const GeoPoint(43.7696, 11.2558));
+
+      await update(null);
+      final without = (await repo.watchStop(id).first)!;
+      expect(without.lat, isNull);
+      expect(without.lng, isNull);
+      expect(without.updatedAt.isBefore(withPos.updatedAt), isFalse);
     });
 
     test(
@@ -198,6 +257,7 @@ void main() {
         arrivalDate: DateTime(2027, 5, 12),
         departureDate: DateTime(2027, 5, 15),
         notes: '',
+        position: null,
       );
       // Allungarla dentro Siena: rifiutato.
       await expectLater(
@@ -207,6 +267,7 @@ void main() {
           arrivalDate: DateTime(2027, 5, 12),
           departureDate: DateTime(2027, 5, 16),
           notes: '',
+          position: null,
         ),
         throwsA(isA<StopOverlapException>()),
       );

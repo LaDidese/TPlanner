@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/map/geo_point.dart';
 import '../../../core/utils/dates.dart';
 import 'itinerary_items_table.dart';
 import 'stop_dates.dart';
@@ -53,6 +54,7 @@ class ItineraryRepository {
     required DateTime arrivalDate,
     required DateTime departureDate,
     String notes = '',
+    GeoPoint? position,
   }) async {
     final (arrival, departure) = _checkedStopDates(arrivalDate, departureDate);
     await _checkNoOverlap(tripId, arrival, departure);
@@ -65,18 +67,24 @@ class ItineraryRepository {
             arrivalDate: arrival,
             departureDate: departure,
             notes: Value(notes.trim()),
+            lat: Value(position?.lat),
+            lng: Value(position?.lng),
           ),
         );
     return row.id;
   }
 
   /// Modifica una tappa esistente.
+  ///
+  /// [position] si scrive sempre, anche quando è null: null toglie la
+  /// posizione (lat e lng insieme).
   Future<void> updateStop(
     String id, {
     required String name,
     required DateTime arrivalDate,
     required DateTime departureDate,
     required String notes,
+    required GeoPoint? position,
   }) async {
     final (arrival, departure) = _checkedStopDates(arrivalDate, departureDate);
     final current = await (_db.select(
@@ -89,6 +97,8 @@ class ItineraryRepository {
         arrivalDate: Value(arrival),
         departureDate: Value(departure),
         notes: Value(notes.trim()),
+        lat: Value(position?.lat),
+        lng: Value(position?.lng),
         updatedAt: Value(nowUtc()),
       ),
     );
