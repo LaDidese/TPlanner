@@ -95,4 +95,7 @@ Ogni funzionalità ha due sottocartelle:
 - Esegui `flutter analyze` e `dart format .` prima di dire che un passo è finito.
 - Aggiungi test per la logica: calcolo dei saldi, conversione di valuta, date.
 - Non aggiungere pacchetti senza spiegare perché servono e chiedere conferma.
-- Se il primo build iOS dopo un checkout pulito fallisce con 'requires minimum platform version 15.5', rilancia il build: Flutter rigenera il pacchetto dei plugin con 15.0 e lo corregge al secondo giro.
+- Simulatore iOS: `flutter run` spesso fallisce con 'requires minimum platform version 15.5'
+  (Flutter riscrive il pacchetto dei plugin generato con iOS 15.0 dopo averlo corretto).
+  Metodo che funziona sempre: `flutter build ios --simulator --debug`, poi
+  `flutter run -d <simulatore> --use-application-binary build/ios/iphonesimulator/Runner.app`.
