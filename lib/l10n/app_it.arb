@@ -153,5 +153,16 @@
   "mapPickerTitle": "Scegli sulla mappa",
   "mapPickerHint": "Tocca la mappa per mettere il segnaposto",
   "mapPickerConfirm": "Usa questo punto",
-  "mapUnavailableOffline": "Mappa non disponibile offline"
+  "mapUnavailableOffline": "Mappa non disponibile offline",
+  "stopLocationMissing": "Posizione da aggiungere",
+  "stopLocationPickOnMap": "Scegli sulla mappa",
+  "stopLocationRemove": "Rimuovi posizione",
+  "placeSearchUnavailable": "Ricerca non disponibile: puoi salvare la tappa e aggiungere la posizione più tardi",
+  "placeSearchNoResults": "Nessun luogo trovato",
+  "placeSearchExplicit": "Cerca «{text}»",
+  "@placeSearchExplicit": {
+    "placeholders": {
+      "text": { "type": "String" }
+    }
+  }
 }

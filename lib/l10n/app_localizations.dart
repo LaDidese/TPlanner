@@ -642,6 +642,42 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Mappa non disponibile offline'**
   String get mapUnavailableOffline;
+
+  /// No description provided for @stopLocationMissing.
+  ///
+  /// In it, this message translates to:
+  /// **'Posizione da aggiungere'**
+  String get stopLocationMissing;
+
+  /// No description provided for @stopLocationPickOnMap.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli sulla mappa'**
+  String get stopLocationPickOnMap;
+
+  /// No description provided for @stopLocationRemove.
+  ///
+  /// In it, this message translates to:
+  /// **'Rimuovi posizione'**
+  String get stopLocationRemove;
+
+  /// No description provided for @placeSearchUnavailable.
+  ///
+  /// In it, this message translates to:
+  /// **'Ricerca non disponibile: puoi salvare la tappa e aggiungere la posizione più tardi'**
+  String get placeSearchUnavailable;
+
+  /// No description provided for @placeSearchNoResults.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun luogo trovato'**
+  String get placeSearchNoResults;
+
+  /// No description provided for @placeSearchExplicit.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerca «{text}»'**
+  String placeSearchExplicit(String text);
 }
 
 class _AppLocalizationsDelegate

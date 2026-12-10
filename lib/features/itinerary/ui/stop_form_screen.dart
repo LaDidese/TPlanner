@@ -9,6 +9,7 @@ import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
 import 'package:tplanner/features/itinerary/data/stop_dates.dart';
+import 'package:tplanner/features/itinerary/ui/stop_location_field.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/ui/trip_dates_text.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
@@ -49,8 +50,9 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
   String? _overlapWith;
   bool _saving = false;
 
-  /// Posizione della tappa in modifica (il modulo per ora non la cambia:
-  /// la rimanda com'è, così il salvataggio non la cancella).
+  /// Posizione della tappa: caricata in modifica, scelta da un
+  /// suggerimento o dalla mappa, tolta con "Rimuovi posizione".
+  /// Null = nessuna posizione (si salva senza, la rete non serve).
   GeoPoint? _position;
 
   bool get _isEdit => widget.stopId != null;
@@ -204,6 +206,7 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
         arrivalDate: _dates!.start,
         departureDate: _dates!.end,
         notes: _notesController.text,
+        position: _position,
       );
     }
   }
@@ -262,15 +265,13 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  TextFormField(
-                    controller: _nameController,
-                    decoration: InputDecoration(
-                      labelText: l10n.stopFormName,
-                      hintText: l10n.stopFormNameHint,
-                    ),
-                    textCapitalization: TextCapitalization.words,
-                    maxLength: 100,
-                    validator: textValidator(context, max: 100),
+                  // Nome con suggerimenti di luoghi e posizione della tappa.
+                  StopLocationField(
+                    nameController: _nameController,
+                    position: _position,
+                    onPositionChanged: (p) => setState(() => _position = p),
+                    tripId: widget.tripId,
+                    arrival: dates?.start,
                   ),
                   const SizedBox(height: 8),
                   InkWell(

@@ -346,4 +346,25 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get mapUnavailableOffline => 'Mappa non disponibile offline';
+
+  @override
+  String get stopLocationMissing => 'Posizione da aggiungere';
+
+  @override
+  String get stopLocationPickOnMap => 'Scegli sulla mappa';
+
+  @override
+  String get stopLocationRemove => 'Rimuovi posizione';
+
+  @override
+  String get placeSearchUnavailable =>
+      'Ricerca non disponibile: puoi salvare la tappa e aggiungere la posizione più tardi';
+
+  @override
+  String get placeSearchNoResults => 'Nessun luogo trovato';
+
+  @override
+  String placeSearchExplicit(String text) {
+    return 'Cerca «$text»';
+  }
 }

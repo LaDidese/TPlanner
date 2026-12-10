@@ -1,17 +1,23 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/map/app_map.dart';
 import 'package:tplanner/core/map/geo_point.dart';
+import 'package:tplanner/core/places/place_search.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
 import 'package:tplanner/features/itinerary/ui/stop_form_screen.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 
+import '../../helpers/fake_map.dart';
 import '../../helpers/localized_app.dart';
 import '../../helpers/settle.dart';
 
@@ -19,6 +25,16 @@ void main() {
   late AppDatabase db;
   late ItineraryRepository repo;
   late String tripId;
+
+  /// Ricerche finte: nessuna rete vera nei test. Ogni test può cambiare
+  /// le risposte prima di aprire il modulo.
+  late _FakeSearch photon;
+  late _FakeSearch nominatim;
+
+  setUp(() {
+    photon = _FakeSearch((_) async => const []);
+    nominatim = _FakeSearch((_) async => const []);
+  });
 
   /// Database con un viaggio dal 13 al 17 maggio 2027 e le tappe
   /// [stops] (nome, giorno di arrivo, giorno di partenza). Apre il modulo
@@ -28,6 +44,7 @@ void main() {
     WidgetTester tester, {
     List<(String, int, int)> stops = const [],
     int? edit,
+    GeoPoint? firstPosition,
     bool failingWrites = false,
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -52,6 +69,7 @@ void main() {
             name: name,
             arrivalDate: DateTime(2027, 5, arrival),
             departureDate: DateTime(2027, 5, departure),
+            position: ids.isEmpty ? firstPosition : null,
           ),
         ))!,
       );
@@ -61,6 +79,9 @@ void main() {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
+          placeSearchProvider.overrideWithValue(photon),
+          explicitPlaceSearchProvider.overrideWithValue(nominatim),
+          appMapProvider.overrideWithValue(fakeMapBuilder),
           if (failingWrites)
             itineraryRepositoryProvider.overrideWithValue(
               _FailingRepository(db),
@@ -90,6 +111,32 @@ void main() {
       find.descendant(of: find.byType(AppBar), matching: find.text('Salva'));
 
   Finder nameField() => find.widgetWithText(TextFormField, 'Nome della tappa');
+
+  /// Scrive [text] nel nome e lascia passare l'attesa dei suggerimenti
+  /// (500 ms dopo l'ultimo tasto).
+  Future<void> typeName(WidgetTester tester, String text) async {
+    await tester.enterText(nameField(), text);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+  }
+
+  Finder suggestion(String name) => find.widgetWithText(ListTile, name);
+
+  const sendai = Place(
+    name: 'Sendai',
+    detail: 'Miyagi Prefecture, Japan',
+    position: GeoPoint(38.2677554, 140.8691498),
+  );
+  const londraUk = Place(
+    name: 'Londra',
+    detail: 'Inghilterra, Regno Unito',
+    position: GeoPoint(51.5074, -0.1278),
+  );
+  const londraBr = Place(
+    name: 'Londra',
+    detail: 'Brazil',
+    position: GeoPoint(-26.0, -49.0),
+  );
 
   testWidgets('nome vuoto: errore e nessun salvataggio', (tester) async {
     await openForm(tester);
@@ -247,6 +294,229 @@ void main() {
     expect(save.onPressed, isNotNull);
     await closeDatabase(tester, db.close);
   });
+
+  testWidgets('scrivendo compaiono i suggerimenti e sceglierne uno imposta '
+      'nome e posizione', (tester) async {
+    photon = _FakeSearch((_) async => const [sendai]);
+    await openForm(tester);
+
+    await typeName(tester, 'Send');
+    expect(photon.calls, ['Send']);
+    expect(find.text('Miyagi Prefecture, Japan'), findsOneWidget);
+    await tester.tap(suggestion('Miyagi Prefecture, Japan'));
+    await tester.pump();
+
+    // Il nome scritto dal codice non fa partire un'altra ricerca.
+    await tester.pump(const Duration(seconds: 2));
+    expect(photon.calls, ['Send']);
+    expect(find.text('Miyagi Prefecture, Japan'), findsNothing);
+    expect(find.text('38.2677554,140.8691498'), findsOneWidget);
+
+    await tester.tap(saveButton());
+    await settle(tester);
+
+    final stop = (await savedStops(tester)).single;
+    expect(stop.name, 'Sendai');
+    expect(stop.lat, 38.2677554);
+    expect(stop.lng, 140.8691498);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('correggere il nome dopo la scelta non toglie la posizione', (
+    tester,
+  ) async {
+    photon = _FakeSearch((_) async => const [sendai]);
+    await openForm(tester);
+
+    await typeName(tester, 'Sendai');
+    await tester.tap(suggestion('Miyagi Prefecture, Japan'));
+    await tester.pump();
+    await tester.enterText(nameField(), 'Sendai centro');
+    await tester.tap(saveButton());
+    await settle(tester);
+
+    final stop = (await savedStops(tester)).single;
+    expect(stop.name, 'Sendai centro');
+    expect(stop.position, sendai.position);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('senza rete: messaggio discreto e salvataggio senza posizione', (
+    tester,
+  ) async {
+    photon = _FakeSearch(
+      (_) async => throw const PlaceSearchException('offline'),
+    );
+    await openForm(tester);
+
+    await typeName(tester, 'Sendai');
+    expect(
+      find.text(
+        'Ricerca non disponibile: puoi salvare la tappa e aggiungere la '
+        'posizione più tardi',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(saveButton());
+    await settle(tester);
+
+    final stop = (await savedStops(tester)).single;
+    expect(stop.name, 'Sendai');
+    expect(stop.lat, isNull);
+    expect(stop.lng, isNull);
+    expect(find.byType(StopFormScreen), findsNothing);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('nessun risultato', (tester) async {
+    await openForm(tester);
+
+    await typeName(tester, 'Londra');
+
+    expect(find.text('Nessun luogo trovato'), findsOneWidget);
+    expect(find.text('Cerca «Londra»'), findsOneWidget);
+    expect(find.text('Scegli sulla mappa'), findsOneWidget);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('Cerca «…» usa Nominatim e il risultato si sceglie', (
+    tester,
+  ) async {
+    photon = _FakeSearch((_) async => const [londraBr]);
+    nominatim = _FakeSearch((_) async => const [londraUk]);
+    await openForm(tester);
+
+    await typeName(tester, 'Londra');
+    expect(find.text('Brazil'), findsOneWidget);
+    expect(nominatim.calls, isEmpty);
+    await tester.tap(find.text('Cerca «Londra»'));
+    await tester.pump();
+
+    expect(nominatim.calls, ['Londra']);
+    expect(find.text('Brazil'), findsNothing);
+    await tester.tap(suggestion('Inghilterra, Regno Unito'));
+    await tester.pump();
+    await tester.tap(saveButton());
+    await settle(tester);
+
+    final stop = (await savedStops(tester)).single;
+    expect(stop.name, 'Londra');
+    expect(stop.lat, 51.5074);
+    expect(stop.lng, -0.1278);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('Cerca «…» in corso: riga disattivata, un secondo tocco non '
+      'fa un\'altra richiesta', (tester) async {
+    final answer = Completer<List<Place>>();
+    nominatim = _FakeSearch((_) => answer.future);
+    await openForm(tester);
+
+    await typeName(tester, 'Londra');
+    await tester.tap(find.text('Cerca «Londra»'));
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Cerca «Londra»'),
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cerca «Londra»'));
+    // Anche passato il secondo minimo, il tocco sulla riga disattivata
+    // non ha messo in coda nessuna richiesta.
+    await tester.pump(const Duration(milliseconds: 1100));
+    expect(nominatim.calls, ['Londra']);
+
+    answer.complete(const [londraUk]);
+    await tester.pump();
+    expect(find.text('Inghilterra, Regno Unito'), findsOneWidget);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('Cerca «…» due volte di fila: la seconda richiesta parte '
+      'dopo un secondo dalla prima', (tester) async {
+    nominatim = _FakeSearch((_) async => const [londraUk]);
+    await openForm(tester);
+
+    await typeName(tester, 'Londra');
+    await tester.tap(find.text('Cerca «Londra»'));
+    await tester.pump();
+    expect(nominatim.calls, hasLength(1));
+
+    await tester.tap(find.text('Cerca «Londra»'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(nominatim.calls, hasLength(1));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(nominatim.calls, hasLength(2));
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('dopo Cerca «…» un nuovo tasto torna ai suggerimenti', (
+    tester,
+  ) async {
+    photon = _FakeSearch((_) async => const [londraBr]);
+    nominatim = _FakeSearch((_) async => const [londraUk]);
+    await openForm(tester);
+
+    await typeName(tester, 'Londra');
+    await tester.tap(find.text('Cerca «Londra»'));
+    await tester.pump();
+    expect(find.text('Inghilterra, Regno Unito'), findsOneWidget);
+
+    await typeName(tester, 'Londrin');
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Inghilterra, Regno Unito'), findsNothing);
+    expect(find.text('Brazil'), findsOneWidget);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('Scegli sulla mappa imposta la posizione', (tester) async {
+    await openForm(tester);
+
+    expect(find.text('Posizione da aggiungere'), findsOneWidget);
+    await tester.tap(find.text('Scegli sulla mappa'));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('fake-map-tap')));
+    await tester.pump();
+    await tester.tap(find.text('Usa questo punto'));
+    await settle(tester);
+
+    expect(find.text('38.0,140.0'), findsOneWidget);
+    expect(find.text('Posizione da aggiungere'), findsNothing);
+    await tester.enterText(nameField(), 'Zao');
+    await tester.tap(saveButton());
+    await settle(tester);
+
+    final stop = (await savedStops(tester)).single;
+    expect(stop.position, const GeoPoint(38.0, 140.0));
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('in modifica: anteprima della posizione e Rimuovi posizione', (
+    tester,
+  ) async {
+    await openForm(
+      tester,
+      stops: [('Sendai', 13, 15)],
+      edit: 0,
+      firstPosition: sendai.position,
+    );
+
+    expect(find.text('38.2677554,140.8691498'), findsOneWidget);
+    await tester.tap(find.text('Rimuovi posizione'));
+    await tester.pump();
+    expect(find.text('38.2677554,140.8691498'), findsNothing);
+    expect(find.text('Posizione da aggiungere'), findsOneWidget);
+    await tester.tap(saveButton());
+    await settle(tester);
+
+    final stop = (await savedStops(tester)).single;
+    expect(stop.lat, isNull);
+    expect(stop.lng, isNull);
+    expect(photon.calls, isEmpty);
+    await closeDatabase(tester, db.close);
+  });
 }
 
 /// Repository che rifiuta ogni scrittura, per provare la gestione degli
@@ -263,4 +533,19 @@ class _FailingRepository extends ItineraryRepository {
     String notes = '',
     GeoPoint? position,
   }) => Future.error(Exception('disco pieno'));
+}
+
+/// Ricerca di luoghi finta: risponde con [respond] e ricorda i testi
+/// cercati, così il test può contare le richieste.
+class _FakeSearch implements PlaceSearch {
+  _FakeSearch(this.respond);
+
+  final Future<List<Place>> Function(String text) respond;
+  final calls = <String>[];
+
+  @override
+  Future<List<Place>> search(String text) {
+    calls.add(text);
+    return respond(text);
+  }
 }
