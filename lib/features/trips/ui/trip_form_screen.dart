@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/core/utils/date_input.dart';
 
 import 'package:tplanner/core/utils/reference_data.dart';
@@ -79,19 +80,9 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context).tripFormSaveError(e.toString()),
-          ),
-        ),
-      );
+      showSaveError(context, e);
     }
   }
-
-  String? _required(String? value) => (value == null || value.trim().isEmpty)
-      ? AppLocalizations.of(context).tripFormRequired
-      : null;
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +114,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
               ),
               textCapitalization: TextCapitalization.sentences,
               maxLength: 100,
-              validator: _required,
+              validator: textValidator(context, max: 100),
             ),
             const SizedBox(height: 8),
             TextFormField(
@@ -134,6 +125,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
               ),
               textCapitalization: TextCapitalization.words,
               maxLength: 200,
+              validator: textValidator(context, max: 200, required: false),
             ),
             const SizedBox(height: 8),
             InkWell(

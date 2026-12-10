@@ -421,6 +421,12 @@ abstract class AppLocalizations {
   /// **'Annulla'**
   String get formCancel;
 
+  /// No description provided for @formTextTooLong.
+  ///
+  /// In it, this message translates to:
+  /// **'Testo troppo lungo'**
+  String get formTextTooLong;
+
   /// No description provided for @itemFormNewTitle.
   ///
   /// In it, this message translates to:

@@ -5,6 +5,7 @@ import 'package:tplanner/core/utils/date_input.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/dates.dart';
+import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/ui/itinerary_item_tile.dart';
@@ -149,29 +150,41 @@ class _ItemFormScreenState extends ConsumerState<ItemFormScreen> {
 
     setState(() => _saving = true);
     final repo = ref.read(itineraryRepositoryProvider);
-    if (_isEdit) {
-      await repo.updateItem(
-        widget.itemId!,
-        date: _date,
-        startMinutes: _minutes,
-        kind: _kind,
-        title: _titleController.text,
-        place: _placeController.text,
-        notes: _notesController.text,
-      );
-    } else {
-      await repo.createItem(
-        tripId: widget.tripId,
-        date: _date,
-        startMinutes: _minutes,
-        kind: _kind,
-        title: _titleController.text,
-        place: _placeController.text,
-        notes: _notesController.text,
-      );
+    try {
+      if (_isEdit) {
+        await repo.updateItem(
+          widget.itemId!,
+          date: _date,
+          startMinutes: _minutes,
+          kind: _kind,
+          title: _titleController.text,
+          place: _placeController.text,
+          notes: _notesController.text,
+        );
+      } else {
+        await repo.createItem(
+          tripId: widget.tripId,
+          date: _date,
+          startMinutes: _minutes,
+          kind: _kind,
+          title: _titleController.text,
+          place: _placeController.text,
+          notes: _notesController.text,
+        );
+      }
+      // Navigator.pop funziona sia con go_router sia nei test.
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      _failed(e);
     }
-    // Navigator.pop funziona sia con go_router sia nei test.
-    if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Un salvataggio o un'eliminazione non è riuscito: riattivo i pulsanti
+  /// e lo dico all'utente, invece di restare bloccato.
+  void _failed(Object error) {
+    if (!mounted) return;
+    setState(() => _saving = false);
+    showSaveError(context, error);
   }
 
   Future<void> _delete() async {
@@ -194,13 +207,14 @@ class _ItemFormScreenState extends ConsumerState<ItemFormScreen> {
     );
     if (confirmed != true) return;
 
-    await ref.read(itineraryRepositoryProvider).deleteItem(widget.itemId!);
-    if (mounted) Navigator.of(context).pop();
+    setState(() => _saving = true);
+    try {
+      await ref.read(itineraryRepositoryProvider).deleteItem(widget.itemId!);
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      _failed(e);
+    }
   }
-
-  String? _required(String? value) => (value == null || value.trim().isEmpty)
-      ? AppLocalizations.of(context).tripFormRequired
-      : null;
 
   @override
   Widget build(BuildContext context) {
@@ -232,7 +246,7 @@ class _ItemFormScreenState extends ConsumerState<ItemFormScreen> {
                     decoration: InputDecoration(labelText: l10n.itemFormTitle),
                     textCapitalization: TextCapitalization.sentences,
                     maxLength: 200,
-                    validator: _required,
+                    validator: textValidator(context, max: 200),
                   ),
                   const SizedBox(height: 8),
                   Text(

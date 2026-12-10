@@ -224,6 +224,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get formCancel => 'Annulla';
 
   @override
+  String get formTextTooLong => 'Testo troppo lungo';
+
+  @override
   String get itemFormNewTitle => 'Nuova voce';
 
   @override

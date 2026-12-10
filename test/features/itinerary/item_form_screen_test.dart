@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
+import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
 import 'package:tplanner/features/itinerary/ui/item_form_screen.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
@@ -25,6 +26,7 @@ void main() {
     WidgetTester tester, {
     String? itemId,
     DateTime? initialDate,
+    bool failingWrites = false,
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
@@ -42,7 +44,13 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          if (failingWrites)
+            itineraryRepositoryProvider.overrideWithValue(
+              _FailingRepository(db),
+            ),
+        ],
         child: localizedApp(const Scaffold(body: Text('Pagina sotto'))),
       ),
     );
@@ -227,4 +235,65 @@ void main() {
     expect(find.text('14/05/2027'), findsOneWidget);
     await closeDb(tester);
   });
+
+  testWidgets('titolo troppo lungo per il database: errore e nessun '
+      'salvataggio', (tester) async {
+    await openForm(tester, initialDate: DateTime.utc(2027, 5, 14));
+
+    // 30 emoji "famiglia": per il campo sono 30 caratteri, per il
+    // database 240 (ognuna occupa 8 unità UTF-16), oltre il limite di 200.
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Titolo'),
+      '👨‍👩‍👧' * 30,
+    );
+    await tester.tap(saveButton());
+    await settle(tester);
+
+    expect(find.text('Testo troppo lungo'), findsOneWidget);
+    expect(await savedItems(tester), isEmpty);
+    expect(find.byType(ItemFormScreen), findsOneWidget);
+    await closeDb(tester);
+  });
+
+  testWidgets('se il salvataggio fallisce: messaggio e Salva di nuovo attivo', (
+    tester,
+  ) async {
+    await openForm(
+      tester,
+      initialDate: DateTime.utc(2027, 5, 14),
+      failingWrites: true,
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Titolo'),
+      'Uffizi',
+    );
+    await tester.tap(saveButton());
+    await settle(tester);
+
+    expect(find.textContaining('Salvataggio non riuscito'), findsOneWidget);
+    expect(find.byType(ItemFormScreen), findsOneWidget);
+    final save = tester.widget<TextButton>(
+      find.ancestor(of: saveButton(), matching: find.byType(TextButton)),
+    );
+    expect(save.onPressed, isNotNull);
+    await closeDb(tester);
+  });
+}
+
+/// Repository che rifiuta ogni scrittura, per provare la gestione degli
+/// errori del modulo.
+class _FailingRepository extends ItineraryRepository {
+  _FailingRepository(super.db);
+
+  @override
+  Future<String> createItem({
+    required String tripId,
+    required DateTime date,
+    int? startMinutes,
+    required ItemKind kind,
+    required String title,
+    String place = '',
+    String notes = '',
+  }) => Future.error(Exception('disco pieno'));
 }

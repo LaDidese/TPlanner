@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tplanner/core/utils/date_input.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
 import 'package:tplanner/features/itinerary/data/stop_dates.dart';
@@ -158,15 +159,26 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
     final repo = ref.read(itineraryRepositoryProvider);
     try {
       await _write(repo);
+      if (mounted) Navigator.of(context).pop();
     } on StopOverlapException catch (e) {
       // Un'altra tappa occupa già quelle date: lo dico sul campo delle date.
+      if (!mounted) return;
       setState(() {
         _saving = false;
         _overlapWith = e.other.name;
       });
-      return;
+    } catch (e) {
+      // Qualsiasi altro errore: messaggio in basso e pulsanti riattivati.
+      _failed(e);
     }
-    if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Un salvataggio o un'eliminazione non è riuscito: riattivo i pulsanti
+  /// e lo dico all'utente, invece di restare bloccato.
+  void _failed(Object error) {
+    if (!mounted) return;
+    setState(() => _saving = false);
+    showSaveError(context, error);
   }
 
   Future<void> _write(ItineraryRepository repo) async {
@@ -209,13 +221,14 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
     );
     if (confirmed != true) return;
 
-    await ref.read(itineraryRepositoryProvider).deleteStop(widget.stopId!);
-    if (mounted) Navigator.of(context).pop();
+    setState(() => _saving = true);
+    try {
+      await ref.read(itineraryRepositoryProvider).deleteStop(widget.stopId!);
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      _failed(e);
+    }
   }
-
-  String? _required(String? value) => (value == null || value.trim().isEmpty)
-      ? AppLocalizations.of(context).tripFormRequired
-      : null;
 
   @override
   Widget build(BuildContext context) {
@@ -250,7 +263,7 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
                     ),
                     textCapitalization: TextCapitalization.words,
                     maxLength: 100,
-                    validator: _required,
+                    validator: textValidator(context, max: 100),
                   ),
                   const SizedBox(height: 8),
                   InkWell(

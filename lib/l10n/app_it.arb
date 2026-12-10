@@ -107,6 +107,7 @@
   "formSave": "Salva",
   "formDelete": "Elimina",
   "formCancel": "Annulla",
+  "formTextTooLong": "Testo troppo lungo",
 
   "itemFormNewTitle": "Nuova voce",
   "itemFormEditTitle": "Modifica voce",
