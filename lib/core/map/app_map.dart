@@ -70,6 +70,9 @@ class _MapLibreViewState extends State<_MapLibreView> {
   bool _timedOut = false;
   Timer? _timer;
 
+  /// Ultimo aggiornamento del segnaposto messo in coda.
+  Future<void> _pending = Future.value();
+
   @override
   void initState() {
     super.initState();
@@ -90,25 +93,41 @@ class _MapLibreViewState extends State<_MapLibreView> {
     super.dispose();
   }
 
+  /// Accoda l'aggiornamento del segnaposto dopo quelli già in corso.
+  ///
+  /// Le chiamate a MapLibre sono asincrone: se due partissero insieme
+  /// potrebbero aggiungere due cerchi. Con la coda ne gira una alla volta,
+  /// e ogni giro legge il segnaposto *attuale*, quindi vince sempre l'ultimo.
+  void _syncMarker() {
+    _pending = _pending.then((_) => _doSyncMarker());
+  }
+
   /// Disegna il segnaposto come cerchio: tolgo il vecchio, aggiungo il nuovo.
-  Future<void> _syncMarker() async {
-    final controller = _controller;
-    if (controller == null || !_styleLoaded) return;
-    final old = _circle;
-    _circle = null;
-    if (old != null) await controller.removeCircle(old);
-    final marker = widget.spec.marker;
-    if (marker == null || !mounted) return;
-    final primary = Theme.of(context).colorScheme.primary;
-    _circle = await controller.addCircle(
-      ml.CircleOptions(
-        geometry: ml.LatLng(marker.lat, marker.lng),
-        circleRadius: 8,
-        circleColor: _hex(primary),
-        circleStrokeWidth: 2,
-        circleStrokeColor: '#FFFFFF',
-      ),
-    );
+  /// Non lancia mai eccezioni: la mappa può sparire (MAP_DISPOSED) o lo
+  /// stile non essere pronto, e il segnaposto non vale un errore non gestito.
+  Future<void> _doSyncMarker() async {
+    try {
+      final controller = _controller;
+      if (!mounted || controller == null || !_styleLoaded) return;
+      final old = _circle;
+      _circle = null;
+      if (old != null) await controller.removeCircle(old);
+      final marker = widget.spec.marker;
+      if (marker == null || !mounted) return;
+      final primary = Theme.of(context).colorScheme.primary;
+      final circle = await controller.addCircle(
+        ml.CircleOptions(
+          geometry: ml.LatLng(marker.lat, marker.lng),
+          circleRadius: 8,
+          circleColor: _hex(primary),
+          circleStrokeWidth: 2,
+          circleStrokeColor: '#FFFFFF',
+        ),
+      );
+      _circle = circle;
+    } catch (_) {
+      // Ignoro: al prossimo cambio di segnaposto si riprova.
+    }
   }
 
   /// Colore Flutter -> stringa "#RRGGBB" come la vuole MapLibre.
@@ -121,7 +140,6 @@ class _MapLibreViewState extends State<_MapLibreView> {
   @override
   Widget build(BuildContext context) {
     final spec = widget.spec;
-    final onTap = spec.onTap;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -134,14 +152,18 @@ class _MapLibreViewState extends State<_MapLibreView> {
           onMapCreated: (controller) => _controller = controller,
           onStyleLoadedCallback: () {
             _styleLoaded = true;
+            // Dopo un (ri)caricamento dello stile i vecchi cerchi non esistono più.
+            _circle = null;
             _timer?.cancel();
             if (mounted) setState(() => _timedOut = false);
             _syncMarker();
           },
-          onMapClick: onTap == null
+          // Leggo onTap al momento del tocco: la spec può essere cambiata.
+          onMapClick: spec.onTap == null
               ? null
-              : (point, latLng) =>
-                    onTap(GeoPoint(latLng.latitude, latLng.longitude)),
+              : (point, latLng) => widget.spec.onTap?.call(
+                  GeoPoint(latLng.latitude, latLng.longitude),
+                ),
           scrollGesturesEnabled: spec.interactive,
           zoomGesturesEnabled: spec.interactive,
           rotateGesturesEnabled: spec.interactive,
