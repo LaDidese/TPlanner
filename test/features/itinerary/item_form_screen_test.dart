@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
@@ -27,6 +28,7 @@ void main() {
     String? itemId,
     DateTime? initialDate,
     bool failingWrites = false,
+    DateTime? today,
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
@@ -46,6 +48,7 @@ void main() {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
+          if (today != null) clockProvider.overrideWithValue(() => today),
           if (failingWrites)
             itineraryRepositoryProvider.overrideWithValue(
               _FailingRepository(db),
@@ -233,6 +236,15 @@ void main() {
     await tester.pump();
 
     expect(find.text('14/05/2027'), findsOneWidget);
+    await closeDb(tester);
+  });
+
+  testWidgets('nuova voce senza giorno: propone oggi (orologio dell\'app)', (
+    tester,
+  ) async {
+    await openForm(tester, today: DateTime(2027, 5, 14, 10));
+
+    expect(find.text('venerdì 14 maggio 2027'), findsOneWidget);
     await closeDb(tester);
   });
 

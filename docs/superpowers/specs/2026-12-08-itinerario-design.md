@@ -73,6 +73,17 @@ Itinerario                           [📅] [📍]
 - Tocca una voce = modifica la voce. Tocca l'iconcina 🎫 = apre il documento (in futuro).
 - All'apertura, se oggi cade dentro il viaggio, l'elenco si posiziona su oggi.
 
+### Aggiornamento: design v1 (8–10 dicembre 2026)
+Lo schema qui sopra è la prima versione. Con il design v1
+(`docs/design/linee-guida.md`) l'elenco è cambiato così:
+- ogni giorno è una **card** con l'anteprima delle prime 2 voci; toccandola si
+  apre il **dettaglio del giorno**, dove si passa da un giorno all'altro con
+  uno swipe o con le frecce;
+- il `[+]` sul giorno è passato nel dettaglio ("Nuova voce" con il giorno già
+  scelto); le voci si modificano dal dettaglio;
+- in cima: "Vai a oggi" (solo durante il viaggio), l'icona `[📅]` **Vai al
+  giorno** (sempre) e **Tappe**.
+
 ## Dati
 
 ### Tabella `Stops` (tappe)

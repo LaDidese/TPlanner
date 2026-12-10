@@ -60,7 +60,12 @@ class _ItineraryDayScreenState extends ConsumerState<ItineraryDayScreen> {
     if (view == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: viewAsync.isLoading
+        // Tre casi diversi: si sta ancora leggendo, la lettura è fallita
+        // (mostro l'errore, come la pagina Itinerario), oppure il viaggio
+        // non c'è davvero.
+        body: viewAsync.hasError
+            ? Center(child: Text(viewAsync.error.toString()))
+            : viewAsync.isLoading
             ? const Center(child: CircularProgressIndicator())
             : Center(child: Text(l10n.tripNotFound)),
       );

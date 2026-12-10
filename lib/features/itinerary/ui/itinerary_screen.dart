@@ -93,12 +93,9 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
         if (view == null) return const SizedBox.shrink();
         final todayInTrip = view.days.any((day) => day.date == today);
         _scrollToTodayOnce(todayInTrip, today);
-        // Le tappe nell'ordine in cui compaiono: decide il loro colore.
-        final stopOrder = <String>[];
-        for (final s in view.sections) {
-          final id = s.stop?.id;
-          if (id != null && !stopOrder.contains(id)) stopOrder.add(id);
-        }
+        // Tutte le tappe, anche quelle fuori dalle date: decidono i
+        // colori, come nella pagina Tappe.
+        final stops = ref.watch(stopsProvider(widget.tripId)).value ?? [];
         final colors = Theme.of(context).colorScheme;
 
         // Uno Scaffold interno solo per il pulsante "Nuova voce": la barra
@@ -136,15 +133,13 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
                       for (final section in view.sections) ...[
                         _StopHeader(
                           stop: section.stop,
-                          color: stopColor(
-                            colors,
-                            section.stop == null
-                                ? null
-                                : stopOrder.indexOf(section.stop!.id),
-                          ),
+                          color: stopColorIn(colors, section.stop, stops),
+                          // push e non go: il modulo si apre sopra
+                          // l'Itinerario, e chiudendolo si torna qui
+                          // (con go si passerebbe dall'elenco Tappe).
                           onTap: section.stop == null
                               ? null
-                              : () => context.go(
+                              : () => context.push(
                                   '$_base/stops/${section.stop!.id}',
                                 ),
                         ),

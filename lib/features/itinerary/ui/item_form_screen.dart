@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tplanner/core/utils/date_input.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
@@ -96,10 +97,10 @@ class _ItemFormScreenState extends ConsumerState<ItemFormScreen> {
     });
   }
 
-  /// Giorno proposto per una nuova voce: oggi (data del telefono) se cade
-  /// nel viaggio, altrimenti il primo giorno.
+  /// Giorno proposto per una nuova voce: oggi (orologio dell'app, cioè la
+  /// data del telefono) se cade nel viaggio, altrimenti il primo giorno.
   DateTime _defaultDay(Trip trip) {
-    final today = calendarDateUtc(DateTime.now());
+    final today = calendarDateUtc(ref.read(clockProvider)());
     final inTrip =
         !today.isBefore(trip.startDate) && !today.isAfter(trip.endDate);
     return inTrip ? today : trip.startDate;

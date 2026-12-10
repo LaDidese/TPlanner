@@ -9,6 +9,7 @@ import 'package:tplanner/app/app.dart';
 import 'package:tplanner/app/router.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
+import 'package:tplanner/features/itinerary/ui/stop_form_screen.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
 import 'package:tplanner/features/itinerary/ui/item_form_screen.dart';
@@ -345,6 +346,67 @@ void main() {
     await tester.tap(find.text('Giorno 1'));
     await settle(tester);
     expectOneLine(find.text('09:00').hitTestable());
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('una tappa fuori dalle date non sposta i colori delle altre', (
+    tester,
+  ) async {
+    await openItinerary(
+      tester,
+      prepare: (repo) async {
+        // Pisa è prima del viaggio: non ha giorni nell'Itinerario, ma
+        // in Tappe è la prima. Firenze deve avere il secondo colore
+        // in tutte e due le pagine.
+        await repo.createStop(
+          tripId: tripId,
+          name: 'Pisa',
+          arrivalDate: DateTime(2027, 5, 10),
+          departureDate: DateTime(2027, 5, 11),
+        );
+        await repo.createStop(
+          tripId: tripId,
+          name: 'Firenze',
+          arrivalDate: DateTime(2027, 5, 13),
+          departureDate: DateTime(2027, 5, 15),
+        );
+      },
+    );
+
+    final header = find.ancestor(
+      of: find.text('Firenze'),
+      matching: find.byType(Row),
+    );
+    final dot = tester.widget<Container>(
+      find.descendant(of: header.first, matching: find.byType(Container)).first,
+    );
+    final colors = Theme.of(tester.element(header.first)).colorScheme;
+    expect((dot.decoration! as BoxDecoration).color, colors.secondary);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('dalla tappa nell\'Itinerario, chiudendo il modulo si torna '
+      'all\'Itinerario', (tester) async {
+    await openItinerary(
+      tester,
+      prepare: (repo) => repo.createStop(
+        tripId: tripId,
+        name: 'Firenze',
+        arrivalDate: DateTime(2027, 5, 13),
+        departureDate: DateTime(2027, 5, 15),
+      ),
+    );
+
+    await tester.tap(find.text('Firenze'));
+    await settle(tester);
+    expect(find.byType(StopFormScreen), findsOneWidget);
+
+    await tester.tap(find.byType(CloseButton));
+    await settle(tester);
+    expect(
+      appRouter.routerDelegate.currentConfiguration.uri.path,
+      '/trips/$tripId/itinerary',
+    );
     await closeDatabase(tester, db.close);
   });
 }

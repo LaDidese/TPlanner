@@ -79,10 +79,10 @@ class _CoverageCard extends StatelessWidget {
     final missing = view.sections
         .where((s) => s.stop == null)
         .fold(0, (sum, s) => sum + s.days.length);
-    // Ogni tappa ha il colore della sua posizione nell'elenco.
-    Color colorFor(Stop? stop) => stop == null
-        ? colors.surfaceContainerHighest
-        : stopColor(colors, stops.indexWhere((s) => s.id == stop.id));
+    // Ogni tappa ha il colore della sua posizione nell'elenco; i giorni
+    // senza tappa sono grigi, come il pallino "Senza tappa"
+    // dell'Itinerario.
+    Color colorFor(Stop? stop) => stopColorIn(colors, stop, stops);
 
     final small = theme.textTheme.bodySmall?.copyWith(
       color: colors.onSurfaceVariant,
