@@ -355,6 +355,12 @@ abstract class AppLocalizations {
   /// **'Vai a oggi'**
   String get itineraryGoToToday;
 
+  /// No description provided for @itineraryGoToDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Vai al giorno'**
+  String get itineraryGoToDay;
+
   /// No description provided for @itineraryDayTitle.
   ///
   /// In it, this message translates to:

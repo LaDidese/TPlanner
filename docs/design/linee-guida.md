@@ -122,7 +122,11 @@ Etichette sempre visibili.
   su una riga) e "+N altre" in `primary`. Senza voci: "Nessun programma".
 - **Oggi:** bordo `primary` da 2 px, riquadro data pieno `primary`, etichetta
   "Oggi". All'apertura la pagina scorre fino a oggi; il pulsante "Vai a oggi"
-  compare solo durante il viaggio.
+  compare solo durante il viaggio. L'icona calendario **Vai al giorno** c'è
+  sempre: apre un calendario limitato alle date del viaggio e scorre fino al
+  giorno scelto.
+- **Orari:** cifre a larghezza fissa; la colonna è larga quanto "00:00" misurato
+  con il carattere e la dimensione del testo del telefono, mai un numero fisso.
 
 ### Itinerario: dettaglio del giorno
 - Barra in alto: "Lun 27 dic" e, sotto, "Giorno 3 di 14 · Tokyo"; a destra

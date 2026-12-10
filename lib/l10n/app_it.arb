@@ -80,6 +80,7 @@
   "itineraryDayEmpty": "Nessun programma",
   "itineraryToday": "Oggi",
   "itineraryGoToToday": "Vai a oggi",
+  "itineraryGoToDay": "Vai al giorno",
   "itineraryDayTitle": "Giorno {number}",
   "@itineraryDayTitle": {
     "placeholders": { "number": { "type": "int" } }

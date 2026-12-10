@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
+import 'package:tplanner/core/utils/date_input.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_view.dart';
@@ -48,6 +49,24 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
         duration: const Duration(milliseconds: 300),
       );
     }
+  }
+
+  /// "Vai al giorno": un calendario limitato alle date del viaggio
+  /// ([days], dal primo all'ultimo); scelto un giorno, l'elenco scorre
+  /// fin lì. Il calendario parte da oggi, se è nel viaggio.
+  Future<void> _pickDay(List<DateTime> days, DateTime today) async {
+    // Il calendario lavora con date locali, il database con la
+    // mezzanotte UTC: converto in tutti e due i sensi.
+    DateTime local(DateTime utcDay) =>
+        DateTime(utcDay.year, utcDay.month, utcDay.day);
+    final picked = await showDatePicker(
+      context: context,
+      calendarDelegate: const AppCalendarDelegate(),
+      initialDate: local(days.contains(today) ? today : days.first),
+      firstDate: local(days.first),
+      lastDate: local(days.last),
+    );
+    if (picked != null) _scrollTo(calendarDateUtc(picked));
   }
 
   /// All'apertura, se oggi cade nel viaggio, porta l'elenco su oggi.
@@ -94,6 +113,11 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
             children: [
               _Toolbar(
                 onGoToToday: todayInTrip ? () => _scrollTo(today) : null,
+                onGoToDay: view.days.isEmpty
+                    ? null
+                    : () => _pickDay([
+                        for (final day in view.days) day.date,
+                      ], today),
                 onStops: () => context.go('$_base/stops'),
               ),
               Expanded(
@@ -157,12 +181,17 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
   }
 }
 
-/// I due pulsanti in cima alla pagina. "Vai a oggi" c'è solo durante
-/// il viaggio ([onGoToToday] non null).
+/// I pulsanti in cima alla pagina. "Vai a oggi" c'è solo durante il
+/// viaggio ([onGoToToday] non null); "Vai al giorno" sempre.
 class _Toolbar extends StatelessWidget {
-  const _Toolbar({required this.onGoToToday, required this.onStops});
+  const _Toolbar({
+    required this.onGoToToday,
+    required this.onGoToDay,
+    required this.onStops,
+  });
 
   final VoidCallback? onGoToToday;
+  final VoidCallback? onGoToDay;
   final VoidCallback onStops;
 
   @override
@@ -179,6 +208,14 @@ class _Toolbar extends StatelessWidget {
               label: Text(l10n.itineraryGoToToday),
             ),
           const Spacer(),
+          // Solo l'icona (come nel disegno della specifica): con tre
+          // pulsanti di testo la riga non starebbe su un telefono.
+          if (onGoToDay != null)
+            IconButton(
+              onPressed: onGoToDay,
+              icon: const Icon(Icons.calendar_month_outlined),
+              tooltip: l10n.itineraryGoToDay,
+            ),
           TextButton.icon(
             onPressed: onStops,
             icon: const Icon(Icons.place_outlined),
@@ -341,16 +378,12 @@ class DayCard extends StatelessWidget {
                         spacing: 8,
                         children: [
                           SizedBox(
-                            width: 40,
+                            width: timeColumnWidth(context),
                             child: Text(
                               item.startMinutes == null
                                   ? '·'
                                   : formatMinutes(item.startMinutes!),
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
+                              style: timeTextStyle(context),
                             ),
                           ),
                           Expanded(

@@ -170,6 +170,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get itineraryGoToToday => 'Vai a oggi';
 
   @override
+  String get itineraryGoToDay => 'Vai al giorno';
+
+  @override
   String itineraryDayTitle(int number) {
     return 'Giorno $number';
   }

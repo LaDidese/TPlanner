@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/app/app.dart';
@@ -27,6 +28,7 @@ void main() {
     WidgetTester tester, {
     Future<void> Function(ItineraryRepository repo)? prepare,
     DateTime? today,
+    int lastDay = 15,
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
@@ -35,7 +37,7 @@ void main() {
         title: 'Toscana',
         destination: 'Italia',
         startDate: DateTime(2027, 5, 13),
-        endDate: DateTime(2027, 5, 15),
+        endDate: DateTime(2027, 5, lastDay),
         timeZone: 'Europe/Rome',
         baseCurrency: 'EUR',
       ),
@@ -74,6 +76,8 @@ void main() {
     expect(find.text('Nessun programma'), findsNWidgets(3));
     // Oggi (data vera del computer) non è nel viaggio: niente "Vai a oggi".
     expect(find.text('Vai a oggi'), findsNothing);
+    // "Vai al giorno" invece c'è sempre, anche prima di partire.
+    expect(find.byTooltip('Vai al giorno'), findsOneWidget);
     expect(find.text('Tappe'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await closeDatabase(tester, db.close);
@@ -94,7 +98,9 @@ void main() {
     );
 
     expect(find.textContaining('2 notti'), findsOneWidget);
+    // Durante il viaggio ci sono tutti e due.
     expect(find.text('Vai a oggi'), findsOneWidget);
+    expect(find.byTooltip('Vai al giorno'), findsOneWidget);
     // L'etichetta "Oggi" sta nella riga del Giorno 2.
     final today = find.descendant(
       of: find.byType(ItineraryScreen),
@@ -276,6 +282,69 @@ void main() {
       find.text('Nessuna tappa.\nAggiungi le città o le zone del viaggio.'),
       findsOneWidget,
     );
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('Vai al giorno: calendario limitato al viaggio, scorre fin lì', (
+    tester,
+  ) async {
+    // Viaggio dal 13 al 31 maggio: 19 giorni, non stanno in una pagina.
+    await openItinerary(tester, lastDay: 31);
+    expect(find.text('Giorno 18').hitTestable(), findsNothing);
+
+    await tester.tap(find.byTooltip('Vai al giorno'));
+    await tester.pumpAndSettle();
+
+    // Il calendario va solo dal primo all'ultimo giorno del viaggio.
+    final picker = tester.widget<DatePickerDialog>(
+      find.byType(DatePickerDialog),
+    );
+    expect(picker.firstDate, DateTime(2027, 5, 13));
+    expect(picker.lastDate, DateTime(2027, 5, 31));
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(DatePickerDialog),
+        matching: find.text('30'),
+      ),
+    );
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+
+    expect(find.text('Giorno 18').hitTestable(), findsOneWidget);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('l\'orario sta su una riga, nella card e nel dettaglio', (
+    tester,
+  ) async {
+    await openItinerary(
+      tester,
+      prepare: (repo) => repo.createItem(
+        tripId: tripId,
+        date: DateTime(2027, 5, 13),
+        startMinutes: 540,
+        kind: ItemKind.activity,
+        title: 'Duomo',
+      ),
+    );
+
+    /// Il testo sta su una riga se la larghezza che ha avuto basta per
+    /// scriverlo tutto di seguito.
+    void expectOneLine(Finder text) {
+      final paragraph = tester.renderObject<RenderParagraph>(text);
+      expect(
+        paragraph.size.width,
+        greaterThanOrEqualTo(
+          paragraph.getMaxIntrinsicWidth(double.infinity) - 0.01,
+        ),
+      );
+    }
+
+    expectOneLine(find.text('09:00'));
+    await tester.tap(find.text('Giorno 1'));
+    await settle(tester);
+    expectOneLine(find.text('09:00').hitTestable());
     await closeDatabase(tester, db.close);
   });
 }

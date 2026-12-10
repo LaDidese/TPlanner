@@ -12,6 +12,31 @@ IconData itemKindIcon(ItemKind kind) => switch (kind) {
   ItemKind.stay => Icons.hotel_outlined,
 };
 
+/// Stile degli orari ("09:30"): cifre tutte della stessa larghezza, così
+/// gli orari uno sotto l'altro restano allineati.
+TextStyle? timeTextStyle(BuildContext context) =>
+    Theme.of(context).textTheme.labelLarge
+        ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
+/// Larghezza della colonna degli orari: quella di "00:00" scritto con
+/// [timeTextStyle], misurata davvero.
+///
+/// Una larghezza fissa non basta: il carattere cambia da iOS ad Android,
+/// e chi ingrandisce il testo nelle impostazioni del telefono avrebbe
+/// l'ultima cifra a capo. `TextPainter` impagina il testo senza
+/// disegnarlo, solo per sapere quanto spazio occupa.
+double timeColumnWidth(BuildContext context) {
+  final painter = TextPainter(
+    text: TextSpan(text: '00:00', style: timeTextStyle(context)),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width.ceilToDouble();
+  painter.dispose();
+  return width;
+}
+
 /// Una riga dell'itinerario: orario, icona del tipo, titolo e luogo.
 ///
 /// A destra c'è lo spazio per l'iconcina del biglietto: compare solo se
@@ -40,15 +65,10 @@ class ItineraryItemTile extends StatelessWidget {
       // Orario a sinistra; senza orario, un cerchietto vuoto
       // (le voci "da fare in giornata").
       leading: SizedBox(
-        width: 48,
+        width: timeColumnWidth(context),
         child: Center(
           child: minutes != null
-              ? Text(
-                  formatMinutes(minutes),
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                )
+              ? Text(formatMinutes(minutes), style: timeTextStyle(context))
               : Icon(
                   Icons.circle_outlined,
                   size: 16,
