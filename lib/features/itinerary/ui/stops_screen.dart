@@ -203,9 +203,14 @@ class _StopRow extends StatelessWidget {
                   size: 16,
                   color: colors.onSurfaceVariant,
                 ),
-                Text(
-                  l10n.stopLocationMissing,
-                  style: TextStyle(color: colors.onSurfaceVariant),
+                // Flexible: con testo grande va a capo o si accorcia
+                // invece di uscire dalla riga.
+                Flexible(
+                  child: Text(
+                    l10n.stopLocationMissing,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
                 ),
               ],
             ),

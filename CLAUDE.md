@@ -27,7 +27,7 @@ Obiettivo: pubblicarla sull'App Store. Prima iOS, poi Android con lo stesso codi
 | Database locale | `drift` (SQLite) | offline first, relazioni tra tabelle, migrazioni |
 | Cloud (più avanti) | Firebase: Auth con Apple, Firestore, Cloud Messaging, Storage | sincronizzazione e funzioni di gruppo |
 | Lingue | `flutter_localizations` + file ARB, prima italiano poi inglese | serve per l'App Store |
-| Mappe (più avanti) | da decidere: `flutter_map` (OpenStreetMap) o `google_maps_flutter` | — |
+| Mappe | `maplibre_gl` + stile OpenFreeMap Liberty (ricerca luoghi: Photon mentre si scrive, Nominatim con un tocco), iOS minimo 15.5 | tile gratuite, nessuna chiave API |
 
 ## Regole sui dati (servono per la sincronizzazione futura)
 - Ogni ID è una **stringa UUID v4** generata sul telefono. Mai ID numerici autoincrementali.
@@ -95,3 +95,4 @@ Ogni funzionalità ha due sottocartelle:
 - Esegui `flutter analyze` e `dart format .` prima di dire che un passo è finito.
 - Aggiungi test per la logica: calcolo dei saldi, conversione di valuta, date.
 - Non aggiungere pacchetti senza spiegare perché servono e chiedere conferma.
+- Se il primo build iOS dopo un checkout pulito fallisce con 'requires minimum platform version 15.5', rilancia il build: Flutter rigenera il pacchetto dei plugin con 15.0 e lo corregge al secondo giro.

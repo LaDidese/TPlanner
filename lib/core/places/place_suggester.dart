@@ -75,6 +75,8 @@ class PlaceSuggester extends ValueNotifier<Suggestions> {
     // Il testo è cambiato: la richiesta in volo (se c'è) non è più attuale,
     // la sua risposta verrà scartata. Lo stato resta com'è (es. Loading).
     _generation++;
+    // Durante l'attesa non si mostrano risultati del testo precedente.
+    if (value is SuggestionsFound) value = const SuggestionsLoading();
     _timer = Timer(debounce, () => _afterDebounce(trimmed));
   }
 

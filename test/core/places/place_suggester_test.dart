@@ -74,6 +74,21 @@ void main() {
     expect(search.texts, ['Sendai', 'Tokyo']);
   });
 
+  testWidgets('un nuovo tasto toglie subito i risultati vecchi', (
+    tester,
+  ) async {
+    setUpSuggester(tester);
+    suggester.query('Sendai');
+    await tester.pump(const Duration(milliseconds: 500));
+    search.completers[0].complete([place('Sendai')]);
+    await tester.pump();
+    expect(suggester.value, isA<SuggestionsFound>());
+
+    suggester.query('Sendai-');
+    // Subito, senza aspettare il debounce: niente lista vecchia da toccare.
+    expect(suggester.value, isA<SuggestionsLoading>());
+  });
+
   testWidgets('la risposta vecchia non sovrascrive la nuova', (tester) async {
     setUpSuggester(tester);
     suggester.query('Sendai');

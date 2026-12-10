@@ -13,6 +13,7 @@ import 'package:tplanner/core/map/geo_point.dart';
 import 'package:tplanner/core/places/place_search.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
+import 'package:tplanner/features/itinerary/ui/map_picker_screen.dart';
 import 'package:tplanner/features/itinerary/ui/stop_form_screen.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
@@ -46,6 +47,7 @@ void main() {
     int? edit,
     GeoPoint? firstPosition,
     bool failingWrites = false,
+    AppMapBuilder mapBuilder = fakeMapBuilder,
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
@@ -81,7 +83,7 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           placeSearchProvider.overrideWithValue(photon),
           explicitPlaceSearchProvider.overrideWithValue(nominatim),
-          appMapProvider.overrideWithValue(fakeMapBuilder),
+          appMapProvider.overrideWithValue(mapBuilder),
           if (failingWrites)
             itineraryRepositoryProvider.overrideWithValue(
               _FailingRepository(db),
@@ -493,6 +495,53 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
+  testWidgets('toccare l\'anteprima apre la mappa; chiusa con la X e salvando '
+      'la posizione non cambia', (tester) async {
+    await openForm(
+      tester,
+      stops: [('Sendai', 13, 15)],
+      edit: 0,
+      firstPosition: sendai.position,
+    );
+
+    // Tocco al centro della mappa: lo strato trasparente sopra di lei lo
+    // intercetta (se non ci fosse, il tocco andrebbe al pulsante finto).
+    await tester.tap(find.byKey(const Key('fake-map')));
+    await settle(tester);
+    expect(find.byType(MapPickerScreen), findsOneWidget);
+
+    await tester.tap(find.byType(CloseButton));
+    await settle(tester);
+    expect(find.byType(MapPickerScreen), findsNothing);
+
+    await tester.tap(saveButton());
+    await settle(tester);
+    final stop = (await savedStops(tester)).single;
+    expect(stop.lat, sendai.position.lat);
+    expect(stop.lng, sendai.position.lng);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('aprire i suggerimenti non ricrea la mappa di anteprima', (
+    tester,
+  ) async {
+    _probeInits = 0;
+    await openForm(
+      tester,
+      stops: [('Sendai', 13, 15)],
+      edit: 0,
+      firstPosition: sendai.position,
+      mapBuilder: (context, spec) => const _MapProbe(),
+    );
+    expect(_probeInits, 1);
+
+    photon.respond = (_) async => [sendai];
+    await typeName(tester, 'Sendaix');
+    expect(suggestion('Sendai'), findsOneWidget); // pannello aperto
+    expect(_probeInits, 1, reason: 'la mappa non deve essere ricreata');
+    await closeDatabase(tester, db.close);
+  });
+
   testWidgets('in modifica: anteprima della posizione e Rimuovi posizione', (
     tester,
   ) async {
@@ -540,7 +589,7 @@ class _FailingRepository extends ItineraryRepository {
 class _FakeSearch implements PlaceSearch {
   _FakeSearch(this.respond);
 
-  final Future<List<Place>> Function(String text) respond;
+  Future<List<Place>> Function(String text) respond;
   final calls = <String>[];
 
   @override
@@ -548,4 +597,27 @@ class _FakeSearch implements PlaceSearch {
     calls.add(text);
     return respond(text);
   }
+}
+
+/// Quante volte è stato creato lo State della mappa di prova.
+int _probeInits = 0;
+
+/// Mappa finta che conta le creazioni: se Flutter la ricrea (come farebbe
+/// con la vera mappa nativa) il contatore sale.
+class _MapProbe extends StatefulWidget {
+  const _MapProbe();
+
+  @override
+  State<_MapProbe> createState() => _MapProbeState();
+}
+
+class _MapProbeState extends State<_MapProbe> {
+  @override
+  void initState() {
+    super.initState();
+    _probeInits++;
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
 }

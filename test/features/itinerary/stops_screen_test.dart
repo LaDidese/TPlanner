@@ -121,6 +121,13 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(
+      find.descendant(
+        of: siena,
+        matching: find.byIcon(Icons.location_off_outlined),
+      ),
+      findsOneWidget,
+    );
     await closeDatabase(tester, db.close);
   });
 }

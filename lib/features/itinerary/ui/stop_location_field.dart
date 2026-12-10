@@ -228,6 +228,9 @@ class _StopLocationFieldState extends ConsumerState<StopLocationField> {
     );
 
     return Column(
+      // Chiave fissa: senza, Flutter potrebbe scambiare pannello e anteprima
+      // e ricreare la mappa ogni volta che il pannello si apre o si chiude.
+      key: const ValueKey('stop-location-panel'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // `switch` su una classe sealed: il compilatore controlla che
@@ -280,6 +283,7 @@ class _StopLocationFieldState extends ConsumerState<StopLocationField> {
     final l10n = AppLocalizations.of(context);
     final buildMap = ref.watch(appMapProvider);
     return Column(
+      key: const ValueKey('stop-location-preview'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(

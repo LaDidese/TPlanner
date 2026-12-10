@@ -11,6 +11,11 @@ import 'geo_point.dart';
 /// Stile della mappa: tile vettoriali gratuite di OpenFreeMap.
 const openFreeMapStyle = 'https://tiles.openfreemap.org/styles/liberty';
 
+/// Riporta una longitudine in [-180, 180): 190 -> -170, 180 -> -180.
+/// MapLibre può dare valori fuori range se la mappa è stata scorsa
+/// oltre l'antimeridiano.
+double normalizeLongitude(double lng) => ((lng + 180) % 360 + 360) % 360 - 180;
+
 /// Tutto ciò che serve a disegnare la mappa, senza tipi di MapLibre.
 ///
 /// Il resto dell'app parla solo con questa classe: così MapLibre resta
@@ -85,6 +90,28 @@ class _MapLibreViewState extends State<_MapLibreView> {
   void didUpdateWidget(_MapLibreView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.spec.marker != widget.spec.marker) _syncMarker();
+    if (oldWidget.spec.center != widget.spec.center ||
+        oldWidget.spec.zoom != widget.spec.zoom) {
+      _moveCamera();
+    }
+  }
+
+  /// Sposta la camera sul nuovo centro: `initialCameraPosition` vale solo
+  /// alla creazione. Non lancia mai eccezioni (mappa già distrutta).
+  Future<void> _moveCamera() async {
+    try {
+      final controller = _controller;
+      if (!mounted || controller == null) return;
+      final spec = widget.spec;
+      await controller.moveCamera(
+        ml.CameraUpdate.newLatLngZoom(
+          ml.LatLng(spec.center.lat, spec.center.lng),
+          spec.zoom,
+        ),
+      );
+    } catch (_) {
+      // Ignoro: la camera resta dov'è.
+    }
   }
 
   @override
@@ -162,7 +189,10 @@ class _MapLibreViewState extends State<_MapLibreView> {
           onMapClick: spec.onTap == null
               ? null
               : (point, latLng) => widget.spec.onTap?.call(
-                  GeoPoint(latLng.latitude, latLng.longitude),
+                  GeoPoint(
+                    latLng.latitude,
+                    normalizeLongitude(latLng.longitude),
+                  ),
                 ),
           scrollGesturesEnabled: spec.interactive,
           zoomGesturesEnabled: spec.interactive,
