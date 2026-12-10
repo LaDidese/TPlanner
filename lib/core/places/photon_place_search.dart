@@ -10,14 +10,20 @@ import 'place_search.dart';
 /// Adatto al "cerca mentre scrivi": risponde veloce, ma capisce solo
 /// alcune lingue.
 class PhotonPlaceSearch implements PlaceSearch {
-  PhotonPlaceSearch(this._client, {required String language})
-    : _lang = _supportedLanguages.contains(language) ? language : 'en';
+  PhotonPlaceSearch(
+    this._client, {
+    required String language,
+    this.timeout = placeSearchTimeout,
+  }) : _lang = _supportedLanguages.contains(language) ? language : 'en';
 
   /// Il server pubblico risponde 400 per le altre lingue (es. `it`).
   static const _supportedLanguages = {'en', 'de', 'fr'};
 
   final http.Client _client;
   final String _lang;
+
+  /// Tempo massimo di attesa (iniettabile per i test).
+  final Duration timeout;
 
   @override
   Future<List<Place>> search(String text) async {
@@ -29,7 +35,7 @@ class PhotonPlaceSearch implements PlaceSearch {
       'layer': ['city', 'locality', 'district', 'county', 'state'],
     });
 
-    try {
+    return runPlaceRequest(timeout, () async {
       final response = await _client.get(
         uri,
         headers: {'User-Agent': appUserAgent},
@@ -44,12 +50,7 @@ class PhotonPlaceSearch implements PlaceSearch {
         for (final feature in features)
           ?_toPlace(feature as Map<String, dynamic>),
       ];
-    } on PlaceSearchException {
-      rethrow;
-    } catch (e) {
-      // ClientException, SocketException, FormatException, errori di tipo...
-      throw PlaceSearchException('$e');
-    }
+    });
   }
 
   /// Converte una "feature" GeoJSON in [Place]; null se manca il nome.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -130,5 +131,20 @@ void main() {
     expect(places, hasLength(1));
     expect(places.single.name, 'Roma');
     expect(places.single.detail, 'Italy');
+  });
+
+  test('risposta troppo lenta → PlaceSearchException', () async {
+    // Questa risposta non arriva mai: scatta il timeout (breve, per il test).
+    final client = MockClient((request) => Completer<http.Response>().future);
+    final search = PhotonPlaceSearch(
+      client,
+      language: 'en',
+      timeout: const Duration(milliseconds: 50),
+    );
+
+    await expectLater(
+      search.search('Send'),
+      throwsA(isA<PlaceSearchException>()),
+    );
   });
 }
