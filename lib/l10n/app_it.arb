@@ -149,5 +149,9 @@
       "name": { "type": "String" }
     }
   },
-  "stopDeleteConfirm": "Eliminare questa tappa? Le voci dell'itinerario restano."
+  "stopDeleteConfirm": "Eliminare questa tappa? Le voci dell'itinerario restano.",
+  "mapPickerTitle": "Scegli sulla mappa",
+  "mapPickerHint": "Tocca la mappa per mettere il segnaposto",
+  "mapPickerConfirm": "Usa questo punto",
+  "mapUnavailableOffline": "Mappa non disponibile offline"
 }

@@ -618,6 +618,30 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Eliminare questa tappa? Le voci dell\'itinerario restano.'**
   String get stopDeleteConfirm;
+
+  /// No description provided for @mapPickerTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli sulla mappa'**
+  String get mapPickerTitle;
+
+  /// No description provided for @mapPickerHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Tocca la mappa per mettere il segnaposto'**
+  String get mapPickerHint;
+
+  /// No description provided for @mapPickerConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'Usa questo punto'**
+  String get mapPickerConfirm;
+
+  /// No description provided for @mapUnavailableOffline.
+  ///
+  /// In it, this message translates to:
+  /// **'Mappa non disponibile offline'**
+  String get mapUnavailableOffline;
 }
 
 class _AppLocalizationsDelegate

@@ -334,4 +334,16 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get stopDeleteConfirm =>
       'Eliminare questa tappa? Le voci dell\'itinerario restano.';
+
+  @override
+  String get mapPickerTitle => 'Scegli sulla mappa';
+
+  @override
+  String get mapPickerHint => 'Tocca la mappa per mettere il segnaposto';
+
+  @override
+  String get mapPickerConfirm => 'Usa questo punto';
+
+  @override
+  String get mapUnavailableOffline => 'Mappa non disponibile offline';
 }
