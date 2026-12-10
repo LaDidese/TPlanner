@@ -22,10 +22,16 @@ e regole" e "Passo 1").
 - Pacchetti nuovi approvati: solo `maplibre_gl` e `http`. Nessun altro.
 - Stile mappa: `https://tiles.openfreemap.org/styles/liberty`. Attribuzione di MapLibre
   lasciata visibile.
-- Photon: `https://photon.komoot.io/api/`, `limit=5`, `lang=en` (scelta di Claude: il
-  server pubblico non supporta `it` — risponde 400 — e `default` dà nomi in scrittura
-  locale, es. 仙台市), `layer=city&layer=locality&layer=district&layer=county&layer=state`.
+- Photon (suggerimenti): `https://photon.komoot.io/api/`, `limit=5`,
+  `lang=<lingua del telefono se en|de|fr, altrimenti en>` (il server pubblico non
+  supporta `it` — risponde 400 — e `default` dà nomi in scrittura locale, es. 仙台市),
+  `layer=city&layer=locality&layer=district&layer=county&layer=state`.
   Coordinate GeoJSON in ordine `[lon, lat]`.
+- Nominatim (solo al tocco di "Cerca «…»"): `https://nominatim.openstreetmap.org/search`,
+  `format=jsonv2`, `limit=5`, `addressdetails=1`, `accept-language=<lingua del telefono>`.
+  Mai mentre si scrive; al massimo una richiesta al secondo.
+- Lingua del telefono: `deviceLanguageProvider` (codice ISO a due lettere, es. `it`),
+  letto da `PlatformDispatcher.instance.locale.languageCode`; nei test si sovrascrive.
 - User-Agent di ogni richiesta: `TPlanner/0.1 (app di viaggio)` (costante, allineata a
   `version` di `pubspec.yaml`).
 - Ricerca: almeno 3 caratteri, 500 ms dopo l'ultimo tasto, al massimo 1 richiesta al
@@ -87,25 +93,58 @@ e regole" e "Passo 1").
 **Interfaces:**
 - Produces:
   ```dart
+  final deviceLanguageProvider = Provider<String>((ref) => PlatformDispatcher.instance.locale.languageCode);
   class Place { const Place({required this.name, required this.detail, required this.position});
     final String name;      // "Sendai"
     final String detail;    // "Miyagi Prefecture, Japan" (state, country non vuoti, uniti da ", ")
     final GeoPoint position; }
   abstract interface class PlaceSearch { Future<List<Place>> search(String text); }
   class PlaceSearchException implements Exception { ... }   // rete, HTTP ≠ 200, JSON inatteso
-  final placeSearchProvider = Provider<PlaceSearch>((ref) => PhotonPlaceSearch(http.Client()));
-  class PhotonPlaceSearch implements PlaceSearch { PhotonPlaceSearch(http.Client client); }
+  final placeSearchProvider = Provider<PlaceSearch>((ref) =>
+      PhotonPlaceSearch(http.Client(), language: ref.watch(deviceLanguageProvider)));
+  class PhotonPlaceSearch implements PlaceSearch {
+    PhotonPlaceSearch(http.Client client, {required String language}); }  // lang = language se en|de|fr, altrimenti en
   ```
 
 - [ ] **Step 1: Test che falliscono** (con `MockClient` di `package:http/testing.dart`):
   - `'legge la risposta di Photon'`: il client risponde con la fixture → 5 `Place`; il primo è `name: 'Sendai'`, `detail: 'Miyagi Prefecture, Japan'`, `position: GeoPoint(38.2677554, 140.8691498)` (attenzione all'ordine `[lon, lat]`); l'ultimo ha `detail: 'Auvergne-Rhône-Alpes, France'`.
-  - `'manda la richiesta giusta'`: l'URL ricevuto ha host `photon.komoot.io`, path `/api/`, `q=Send`, `limit=5`, `lang=en`, i cinque `layer` dei Global Constraints; header `User-Agent == appUserAgent`.
+  - `'manda la richiesta giusta'`: con `language: 'it'` l'URL ricevuto ha host `photon.komoot.io`, path `/api/`, `q=Send`, `limit=5`, `lang=en`, i cinque `layer` dei Global Constraints; header `User-Agent == appUserAgent`.
+  - `'usa la lingua del telefono se Photon la supporta'`: `language: 'de'` → `lang=de`.
   - `'HTTP 500 → PlaceSearchException'`, `'eccezione di rete → PlaceSearchException'`, `'JSON senza features → PlaceSearchException'`.
   - `'risultato senza nome viene scartato'`.
 - [ ] **Step 2:** `flutter test test/core/places` → FAIL.
 - [ ] **Step 3:** implementa. Ogni errore (`ClientException`, `SocketException`, `FormatException`, tipi inattesi) diventa `PlaceSearchException`.
 - [ ] **Step 4:** `flutter test test/core/places` → PASS.
 - [ ] **Step 5:** commit `Ricerca luoghi: Photon dietro l'interfaccia PlaceSearch`.
+
+### Task 2b: ricerca con un tocco su Nominatim
+
+**Files:**
+- Create: `lib/core/places/nominatim_place_search.dart`
+- Modify: `lib/core/places/place_search.dart` (`explicitPlaceSearchProvider`)
+- Test: `test/core/places/nominatim_place_search_test.dart`, fixture già salvata `test/fixtures/nominatim_monaco.json` (risposta vera per "Monaco di Baviera", `accept-language=it`, 1 risultato)
+
+**Interfaces:**
+- Consumes: `Place`, `PlaceSearch`, `PlaceSearchException`, `deviceLanguageProvider`, `appUserAgent` (Task 2).
+- Produces:
+  ```dart
+  class NominatimPlaceSearch implements PlaceSearch {
+    NominatimPlaceSearch(http.Client client, {required String language}); }
+  final explicitPlaceSearchProvider = Provider<PlaceSearch>((ref) =>
+      NominatimPlaceSearch(http.Client(), language: ref.watch(deviceLanguageProvider)));
+  ```
+  `Place.name` = `name` (se vuoto, la prima parte di `display_name`); `detail` =
+  `address.state` e `address.country` non vuoti uniti da ", "; `position` da `lat`/`lon`
+  (stringhe nel JSON).
+
+- [ ] **Step 1: Test che falliscono** (con `MockClient`):
+  - `'legge la risposta di Nominatim'`: fixture → un `Place(name: 'Monaco di Baviera', detail: 'Baviera, Germania', position: GeoPoint(48.1371079, 11.5753822))`.
+  - `'manda la richiesta giusta'`: host `nominatim.openstreetmap.org`, path `/search`, `q=Monaco di Baviera`, `format=jsonv2`, `limit=5`, `addressdetails=1`, `accept-language=it`; header `User-Agent == appUserAgent`.
+  - `'HTTP 429 → PlaceSearchException'`, `'eccezione di rete → PlaceSearchException'`, `'JSON non lista → PlaceSearchException'`.
+- [ ] **Step 2:** `flutter test test/core/places/nominatim_place_search_test.dart` → FAIL.
+- [ ] **Step 3:** implementa.
+- [ ] **Step 4:** → PASS.
+- [ ] **Step 5:** commit `Ricerca luoghi: ricerca con un tocco su Nominatim nella lingua del telefono`.
 
 ### Task 3: suggerimenti con debounce e limite di frequenza
 
@@ -208,7 +247,7 @@ e regole" e "Passo 1").
 - Test: `test/features/itinerary/stop_form_screen_test.dart`
 
 **Interfaces:**
-- Consumes: `PlaceSuggester`, `Suggestions*`, `placeSearchProvider` (Task 2–3); `appMapProvider`, `AppMapSpec`, `MapPickerScreen` (Task 4); `GeoPoint`, `createStop/updateStop(position:)` (Task 1).
+- Consumes: `PlaceSuggester`, `Suggestions*`, `placeSearchProvider`, `explicitPlaceSearchProvider` (Task 2, 2b, 3); `appMapProvider`, `AppMapSpec`, `MapPickerScreen` (Task 4); `GeoPoint`, `createStop/updateStop(position:)` (Task 1).
 - Produces:
   ```dart
   class StopLocationField extends ConsumerStatefulWidget {
@@ -227,15 +266,20 @@ e regole" e "Passo 1").
     Toccandolo: `nameController.text = place.name`, `onPositionChanged(place.position)`,
     `suggester.clear()`. Impostare il testo dal codice **non** deve far ripartire la
     ricerca (ignora la modifica che coincide con il nome appena scelto).
-  - In fondo ai suggerimenti (stati `Found` e `Unavailable`) sempre la riga
-    "Scegli sulla mappa".
+  - In fondo ai suggerimenti (stati `Loading`, `Found` e `Unavailable`) sempre le righe
+    **"Cerca «testo»"** (icona lente) e "Scegli sulla mappa". "Cerca «testo»" fa **una**
+    chiamata a `explicitPlaceSearchProvider.search(testo)`; mentre aspetta, la riga è
+    disattivata con un indicatore; i risultati sostituiscono i suggerimenti e si
+    scelgono come quelli di Photon; errore → `placeSearchUnavailable`; lista vuota →
+    `placeSearchNoResults`. Un nuovo tasto nel campo torna ai suggerimenti Photon.
   - Anteprima con posizione: `AppMapSpec(center: position, zoom: 11, marker: position,
     interactive: false)` alta 140, toccabile → picker; accanto "Rimuovi posizione".
     Senza posizione: riga "Posizione da aggiungere" + "Scegli sulla mappa".
 - Testi nuovi: `stopLocationMissing` "Posizione da aggiungere", `stopLocationPickOnMap`
   "Scegli sulla mappa", `stopLocationRemove` "Rimuovi posizione",
   `placeSearchUnavailable` "Ricerca non disponibile: puoi salvare la tappa e aggiungere
-  la posizione più tardi", `placeSearchNoResults` "Nessun luogo trovato".
+  la posizione più tardi", `placeSearchNoResults` "Nessun luogo trovato",
+  `placeSearchExplicit` "Cerca «{text}»" (placeholder `text` String).
 
 - [ ] **Step 1: Test che falliscono** (`placeSearchProvider` con un finto che risponde
   "Sendai / Miyagi Prefecture, Japan / GeoPoint(38.2677554, 140.8691498)"; `appMapProvider`
@@ -243,7 +287,8 @@ e regole" e "Passo 1").
   - `'scrivendo compaiono i suggerimenti e sceglierne uno imposta nome e posizione'` → salvata con `lat 38.2677554`, `lng 140.8691498`, nome "Sendai".
   - `'correggere il nome dopo la scelta non toglie la posizione'` (Review Focus 2): scelgo, scrivo "Sendai centro", salvo → nome "Sendai centro", posizione presente.
   - `'senza rete: messaggio discreto e salvataggio senza posizione'` (Review Focus 3): ricerca finta che lancia `PlaceSearchException` → testo `placeSearchUnavailable`; salvo → `lat`/`lng` null, modulo chiuso.
-  - `'nessun risultato'` → "Nessun luogo trovato" e "Scegli sulla mappa".
+  - `'nessun risultato'` → "Nessun luogo trovato", "Cerca «Londra»" e "Scegli sulla mappa".
+  - `'Cerca «…» usa Nominatim e il risultato si sceglie'`: Photon finto trova "Londra, Brazil"; tocco "Cerca «Londra»" → `explicitPlaceSearchProvider` finto chiamato **una volta** con "Londra" e risponde "Londra / Inghilterra, Regno Unito / GeoPoint(51.5074, -0.1278)"; lo scelgo e salvo → posizione `51.5074, -0.1278`.
   - `'Scegli sulla mappa imposta la posizione'`: apre il picker, `fake-map-tap`, "Usa questo punto" → l'anteprima mostra `38.0,140.0`; salvo → posizione salvata.
   - `'in modifica: anteprima della posizione e Rimuovi posizione'` → dopo il salvataggio `lat`/`lng` null.
   - I test esistenti del modulo restano verdi (overlap, nome vuoto, emoji, errori).
@@ -267,5 +312,5 @@ e regole" e "Passo 1").
   `Icons.location_off_outlined` (16) e `stopLocationMissing` in `onSurfaceVariant`,
   solo se `stop.position == null`.
 - [ ] **Step 4:** `flutter test` → PASS; `flutter analyze`, `dart format .` puliti.
-- [ ] **Step 5:** prova sul simulatore (iPhone 18 Pro): nuova tappa scrivendo "Sendai" → suggerimenti in inglese, scelta, anteprima Liberty con il segnaposto; "Scegli sulla mappa" con tocco e conferma; modalità aereo → riga "Ricerca non disponibile…" e salvataggio riuscito; elenco Tappe con "Posizione da aggiungere".
+- [ ] **Step 5:** prova sul simulatore (iPhone 18 Pro): "Monaco di Baviera" → "Cerca «Monaco di Baviera»" → risultato in italiano; nuova tappa scrivendo "Sendai" → suggerimenti in inglese, scelta, anteprima Liberty con il segnaposto; "Scegli sulla mappa" con tocco e conferma; modalità aereo → riga "Ricerca non disponibile…" e salvataggio riuscito; elenco Tappe con "Posizione da aggiungere".
 - [ ] **Step 6:** commit `Tappe: segno Posizione da aggiungere`.

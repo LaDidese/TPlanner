@@ -43,7 +43,8 @@ Il lavoro è diviso in **tre passi**, ognuno provato sul simulatore prima del su
   non trova nulla: la posizione è facoltativa e si può aggiungere dopo.
 - **Mai una richiesta di ricerca a ogni tasto** premuto (vedi "Ricerca").
 - Non usare Nominatim (il server di ricerca di OpenStreetMap) per i suggerimenti
-  mentre si scrive: le sue regole lo vietano.
+  mentre si scrive: le sue regole lo vietano. Nominatim si usa **solo** quando l'utente
+  tocca "Cerca «…»", una richiesta per tocco.
 - Non perdere i dati esistenti: le tappe già salvate restano, senza posizione.
 
 ## Approcci considerati
@@ -57,7 +58,8 @@ OpenFreeMap fornisce solo la mappa, non la ricerca: serve un *geocoder*.
 | B | Nominatim, pulsante "Cerca" | Più stabile | Vieta i suggerimenti mentre si scrive: un passaggio in più |
 | **C (scelto, in aggiunta)** | Toccare il punto sulla mappa | Funziona sempre, anche quando la ricerca sbaglia | Più lento della ricerca |
 
-Davide ha scelto **A + C**.
+Davide ha scelto **A + C**, poi (10 dicembre) ha aggiunto la **ricerca con un tocco su
+Nominatim** per i nomi nella lingua del telefono (vedi "Lingua della ricerca").
 
 ### Pacchetto per disegnare la mappa
 | | Pacchetto | Pro | Contro |
@@ -76,6 +78,9 @@ Davide ha scelto **1**.
   al massimo **4 richieste in parallelo**, con uno **User-Agent** proprio dell'app.
 - **Ricerca:** Photon, `https://photon.komoot.io/api/`. Uso moderato: al massimo una
   richiesta al secondo, con lo stesso User-Agent dell'app.
+- **Ricerca con un tocco:** Nominatim, `https://nominatim.openstreetmap.org/search`,
+  `format=jsonv2`, `limit=5`, `addressdetails=1`, `accept-language=<lingua del
+  telefono>`. Solo su richiesta esplicita, al massimo una al secondo, stesso User-Agent.
 - **User-Agent:** `TPlanner/<versione> (app di viaggio)`, senza dati personali. La
   versione è una costante nel codice, da tenere allineata a `pubspec.yaml` (scelta di
   Claude: evita un pacchetto in più).
@@ -106,6 +111,7 @@ Nome della tappa
   │    Miyagi, Giappone           │
   │ 📍 Sendai-shi                 │
   │    Kagoshima, Giappone        │
+  │ 🔍 Cerca «Send»                │
   │ 🗺 Scegli sulla mappa          │
   └──────────────────────────────┘
 ```
@@ -117,14 +123,24 @@ Nome della tappa
 - Si cercano luoghi di tipo città, paese, quartiere o zona (non vie o numeri civici):
   le tappe sono città o zone. Se Photon non permette di filtrare così, si accettano
   tutti i risultati.
-- Lingua dei risultati: italiano se Photon la supporta, altrimenti quella predefinita.
+- **Lingua della ricerca** (prove del 10 dicembre): il server pubblico di Photon
+  supporta solo `default`, `en`, `de`, `fr`. Trova i nomi locali ("Firenze" → Florence)
+  ma non i nomi italiani di città straniere ("Londra" → Londra, Brasile). Quindi:
+  - suggerimenti Photon nella lingua del telefono se è `en`, `de` o `fr`, altrimenti `en`
+    (`default` darebbe nomi in scrittura locale, es. 仙台市);
+  - in fondo ai suggerimenti la riga **"Cerca «testo»"**: un tocco fa **una** ricerca
+    Nominatim nella lingua del telefono, che conosce i nomi in tutte le lingue
+    ("Monaco di Baviera" → Monaco di Baviera, Baviera, Germania). I suoi risultati
+    sostituiscono i suggerimenti e si scelgono allo stesso modo.
+  - Prima dell'App Store (fuori da questi passi): un server Photon nostro con
+    l'italiano, così anche i suggerimenti capiranno i nomi italiani.
 - **Scegliendo un suggerimento:** il nome della tappa diventa il nome del luogo
   (modificabile subito dopo) e vengono impostate le coordinate. Modificare il nome
   dopo **non** cancella la posizione.
 - **Senza connessione o con errore del servizio:** al posto dei suggerimenti una riga
   discreta "Ricerca non disponibile: puoi salvare la tappa e aggiungere la posizione
   più tardi". Nessun messaggio di errore invadente.
-- **Nessun risultato:** "Nessun luogo trovato" + "Scegli sulla mappa".
+- **Nessun risultato:** "Nessun luogo trovato" + "Cerca «testo»" + "Scegli sulla mappa".
 
 ### Anteprima della posizione nel modulo
 Sotto il campo del nome:
