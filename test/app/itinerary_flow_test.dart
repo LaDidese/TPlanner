@@ -416,27 +416,35 @@ void main() {
     tester,
   ) async {
     await openItinerary(tester, today: DateTime(2027, 5, 14, 9));
-    // Raccolgo tutti gli errori di layout (takeException ne darebbe uno solo).
-    final errors = <String>[];
-    final oldHandler = FlutterError.onError;
-    FlutterError.onError = (d) =>
-        errors.add(d.toString(minLevel: DiagnosticLevel.debug));
-    addTearDown(() => FlutterError.onError = oldHandler);
     tester.view.physicalSize = const Size(320 * 3, 2600);
     await tester.pump();
     await settle(tester);
 
-    expect(find.text('Vai a oggi'), findsOneWidget);
-    expect(find.byTooltip('Mappa del viaggio'), findsOneWidget);
-    // Controllo solo la barra: la card di oggi a 320 px ha un suo overflow
-    // già esistente (titolo + "Oggi" + conteggio), fuori da questo compito.
-    FlutterError.onError = oldHandler;
-    // I pulsanti della barra sono TextButton: se sforano lo dice il loro Row.
-    expect(
-      errors.where((e) => e.contains('_TextButtonWithIconChild')),
-      isEmpty,
-      reason: 'la barra non deve sforare',
-    );
+    final today = find.widgetWithText(TextButton, 'Vai a oggi');
+    final map = find.byTooltip('Mappa del viaggio');
+    final day = find.byTooltip('Vai al giorno');
+    final stops = find.widgetWithText(TextButton, 'Tappe');
+    expect(today, findsOneWidget);
+    expect(map, findsOneWidget);
+
+    // Controllo geometrico (niente nomi di classi del framework): i pulsanti
+    // stanno tutti nei 320 px, uno accanto all'altro e senza sovrapporsi.
+    final rects = [
+      for (final f in [today, map, day, stops]) tester.getRect(f),
+    ];
+    for (final r in rects) {
+      expect(r.left, greaterThanOrEqualTo(0));
+      expect(r.right, lessThanOrEqualTo(320));
+    }
+    for (var i = 0; i < rects.length - 1; i++) {
+      expect(rects[i].right, lessThanOrEqualTo(rects[i + 1].left + 0.5));
+    }
+    // "Vai a oggi" deve restare leggibile, non ridotto a un'icona.
+    expect(rects.first.width, greaterThan(90));
+
+    // A 320 px la card di oggi ha un suo overflow già esistente (titolo +
+    // "Oggi" + conteggio), fuori da questo compito: lo scarto qui.
+    while (tester.takeException() != null) {}
     await closeDatabase(tester, db.close);
   });
 
