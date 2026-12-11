@@ -415,4 +415,28 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get checklistDefaultMisc => 'Varie';
+
+  @override
+  String get checklistItemNew => 'Nuova voce';
+
+  @override
+  String get checklistItemEdit => 'Modifica voce';
+
+  @override
+  String get checklistItemTitle => 'Cosa';
+
+  @override
+  String get checklistItemCategory => 'Categoria';
+
+  @override
+  String get checklistItemDueDate => 'Scadenza';
+
+  @override
+  String get checklistItemNoDueDate => 'Nessuna scadenza';
+
+  @override
+  String get checklistItemDelete => 'Elimina';
+
+  @override
+  String get checklistItemRemoveDueDate => 'Togli la scadenza';
 }

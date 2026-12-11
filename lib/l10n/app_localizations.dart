@@ -756,6 +756,54 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Varie'**
   String get checklistDefaultMisc;
+
+  /// No description provided for @checklistItemNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova voce'**
+  String get checklistItemNew;
+
+  /// No description provided for @checklistItemEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica voce'**
+  String get checklistItemEdit;
+
+  /// No description provided for @checklistItemTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Cosa'**
+  String get checklistItemTitle;
+
+  /// No description provided for @checklistItemCategory.
+  ///
+  /// In it, this message translates to:
+  /// **'Categoria'**
+  String get checklistItemCategory;
+
+  /// No description provided for @checklistItemDueDate.
+  ///
+  /// In it, this message translates to:
+  /// **'Scadenza'**
+  String get checklistItemDueDate;
+
+  /// No description provided for @checklistItemNoDueDate.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna scadenza'**
+  String get checklistItemNoDueDate;
+
+  /// No description provided for @checklistItemDelete.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina'**
+  String get checklistItemDelete;
+
+  /// No description provided for @checklistItemRemoveDueDate.
+  ///
+  /// In it, this message translates to:
+  /// **'Togli la scadenza'**
+  String get checklistItemRemoveDueDate;
 }
 
 class _AppLocalizationsDelegate

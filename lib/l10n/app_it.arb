@@ -182,5 +182,13 @@
   "checklistDefaultClothes": "Vestiti",
   "checklistDefaultToiletries": "Igiene",
   "checklistDefaultElectronics": "Elettronica",
-  "checklistDefaultMisc": "Varie"
+  "checklistDefaultMisc": "Varie",
+  "checklistItemNew": "Nuova voce",
+  "checklistItemEdit": "Modifica voce",
+  "checklistItemTitle": "Cosa",
+  "checklistItemCategory": "Categoria",
+  "checklistItemDueDate": "Scadenza",
+  "checklistItemNoDueDate": "Nessuna scadenza",
+  "checklistItemDelete": "Elimina",
+  "checklistItemRemoveDueDate": "Togli la scadenza"
 }
