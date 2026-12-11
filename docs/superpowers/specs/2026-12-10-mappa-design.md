@@ -21,8 +21,9 @@ Il lavoro è diviso in **tre passi**, ognuno provato sul simulatore prima del su
      sceglierne uno imposta nome e coordinate;
    - si può scegliere o correggere il punto toccando una mappa;
    - una tappa senza coordinate mostra il segno "posizione da aggiungere".
-2. **Mappa nell'Itinerario**
-   - interruttore **Elenco | Mappa** in cima alla scheda Itinerario;
+2. **Mappa del viaggio**
+   - pulsante col mappamondo nella barra dell'Itinerario, che apre la mappa a tutto
+     schermo;
    - tappe numerate in ordine di arrivo, con il loro colore, collegate da un percorso
      tratteggiato;
    - toccando una tappa compare una scheda con nome, date e notti, e il pulsante
@@ -163,11 +164,17 @@ Sotto il campo del nome:
 - Nell'elenco **Tappe**, una tappa senza posizione mostra sotto le date
   "Posizione da aggiungere" (colore secondario, con l'icona del segnaposto barrato).
 
-## Passo 2 — Mappa nell'Itinerario
+## Passo 2 — Mappa del viaggio
+
+> Cambiato l'11 dicembre 2026 dopo la prova sul simulatore (ramo `prova-mappa-viaggio`):
+> al posto dell'interruttore "Elenco | Mappa" c'è un pulsante col mappamondo che apre
+> la mappa a tutto schermo. Davide l'ha provata e approvata.
 
 ```
- Tohoku
- [ Elenco | ✓ Mappa ]
+ Itinerario            [☀ Vai a oggi]  🌐 📅 [Tappe]
+                                       │
+                                       ▼
+ ✕  Mappa del viaggio               [⌖]
  ┌──────────────────────────────┐
  │        (3)                    │
  │          ╲  ┄┄┄(1)            │
@@ -180,30 +187,31 @@ Sotto il campo del nome:
  │ └──────────────────────────┘  │
  └──────────────────────────────┘
 ```
-(il mock con lo stile vero, schermata "OpenFreeMap · Liberty", è nel canvas
-https://claude.ai/artifact/BwG33A4dyT8ufMgEFPAVDQ; è un'illustrazione: dimensioni e
-dettagli seguono il tema dell'app)
 
-- **Elenco | Mappa:** un interruttore a due segmenti in cima alla scheda Itinerario.
-  La scelta vale finché l'app resta aperta (non si salva).
+- **Pulsante:** icona mappamondo (`Icons.public`, descrizione "Mappa del viaggio") nella
+  barra dell'Itinerario, prima di "Vai al giorno". Apre la pagina "Mappa del viaggio"
+  a tutto schermo; la X la chiude e si torna all'Itinerario com'era.
 - **Tappe:** solo quelle con posizione; segnaposto rotondo con il **numero d'ordine di
-  arrivo** (lo stesso ordine dell'elenco Tappe) e il **colore della tappa**
-  (`stopColorIn`, come in Tappe e Itinerario).
+  arrivo** (la posizione nell'elenco Tappe completo, anche se alcune tappe non hanno
+  posizione) e il **colore della tappa** (`stopColorIn`, come in Tappe e Itinerario).
 - **Percorso:** linea tratteggiata che unisce le tappe in ordine di arrivo, nel colore
-  primario. Una tappa senza posizione viene saltata (la linea unisce la precedente e la
-  successiva che ce l'hanno).
+  primario, sotto i segnaposto. Una tappa senza posizione viene saltata (la linea unisce
+  la precedente e la successiva che ce l'hanno).
 - **Inquadratura iniziale:** tutte le tappe con posizione, con un margine; con una sola
   tappa, zoom da città; con nessuna, il mondo e il messaggio "Aggiungi la posizione
   alle tappe per vederle sulla mappa".
-- **Tappe senza posizione:** un avviso "N tappe senza posizione ›" che apre l'elenco
-  Tappe.
+- **Tappe senza posizione:** un avviso "N tappe senza posizione ›" che chiude la mappa e
+  apre l'elenco Tappe.
 - **Tocco su una tappa:** scheda in basso con numero, nome, "date · N notti" e il
-  pulsante **Giorni**, che passa a Elenco e scorre al primo giorno di quella tappa.
-  Toccando la mappa fuori dalle tappe la scheda si chiude.
-- Pulsante **Centra sulle tappe** per tornare all'inquadratura iniziale.
+  pulsante **Giorni**, che chiude la mappa e scorre l'Itinerario al primo giorno di
+  quella tappa. Toccando la mappa fuori dalle tappe la scheda si chiude.
+- Pulsante **Centra sulle tappe** (in alto a destra) per tornare all'inquadratura
+  iniziale.
+- **Senza rete:** come l'anteprima del passo 1, dopo 8 secondi senza stile compare
+  "Mappa non disponibile offline".
 
 ## Passo 3 — Mappa offline
-- Comando **"Scarica per l'offline"** nella vista Mappa (menu o pulsante).
+- Comando **"Scarica per l'offline"** nella pagina "Mappa del viaggio" (menu o pulsante).
 - Si scarica, per ogni tappa con posizione, un riquadro di circa **10 km per lato**
   intorno alla tappa, dallo zoom basso fino al dettaglio da strada (circa zoom 14), e una
   **panoramica** di tutto il viaggio fino a circa zoom 8. Ogni riquadro è un download
@@ -213,7 +221,7 @@ dettagli seguono il tema dell'app)
 - Si mostra l'avanzamento ("Scaricate 2 zone su 4") e, alla fine, lo spazio occupato.
 - Le zone già scaricate non si riscaricano. Il riscaricamento è **manuale** (scelta di
   Claude): per ogni zona si ricorda per quale posizione di tappa è stata scaricata; se
-  una tappa viene spostata, aggiunta o cancellata, la vista Mappa mostra "Mappe offline
+  una tappa viene spostata, aggiunta o cancellata, la pagina "Mappa del viaggio" mostra "Mappe offline
   da aggiornare" e il comando "Scarica per l'offline" scarica solo le zone cambiate
   (e rifà la panoramica), cancellando quelle che non servono più.
 - Comando per **eliminare** le mappe offline del viaggio.
@@ -225,7 +233,7 @@ lib/core/map/               # stile, attribuzione, User-Agent, widget mappa comu
 lib/features/itinerary/ui/
   stop_location_field.dart  # nome con suggerimenti + anteprima posizione
   map_picker_screen.dart    # "Scegli sulla mappa"
-  itinerary_map_view.dart   # vista Mappa dell'Itinerario
+  trip_map_screen.dart      # pagina "Mappa del viaggio"
 lib/features/itinerary/data/
   offline_maps.dart         # calcolo zone e download (passo 3)
 ```
@@ -238,7 +246,7 @@ lib/features/itinerary/data/
   limiti.
 - **Widget test:** suggerimenti con un `PlaceSearch` finto (successo, nessun risultato,
   errore di rete), salvataggio con e senza posizione, "Rimuovi posizione", segno
-  "Posizione da aggiungere", interruttore Elenco | Mappa. Il widget della mappa vera
+  "Posizione da aggiungere", pulsante mappamondo e pagina "Mappa del viaggio". Il widget della mappa vera
   è sostituito nei test da un segnaposto (MapLibre non si disegna nei test).
 - **Repository:** `lat`/`lng` salvate, aggiornate e cancellate insieme.
 - **Simulatore:** aspetto della mappa, tocchi sulla mappa, download offline in modalità
@@ -259,8 +267,6 @@ Nessun altro senza chiedere.
 
 ## Lasciato a chi costruisce
 - Il formato esatto della richiesta a Photon (parametri per tipo di luogo e lingua).
-- Dove sta il comando "Scarica per l'offline" nella vista Mappa.
+- Dove sta il comando "Scarica per l'offline" nella pagina "Mappa del viaggio".
 - I nomi esatti di file, classi e provider, nel rispetto della struttura del progetto.
 - Le versioni minime di iOS e Android richieste da `maplibre_gl`.
-- Se la scelta Elenco | Mappa vale per viaggio o per tutta l'app (sempre solo finché
-  l'app resta aperta), e cosa mostra la barra in cima in modalità Mappa.
