@@ -174,11 +174,27 @@ destra, 16 px sopra la barra in basso.
 - In cima una riga con "Checklist", il totale "fatte/totali" (cifre tabulari) e
   il menu ⋮ con **Nuova categoria** e **Ordina categorie** (pagina con le
   categorie trascinabili dalla maniglia).
-- Una sezione per categoria: nome in `titleSmall` `primary`, "fatte/totali" in
-  `labelMedium` e menu ⋮ (**Aggiungi voce qui**, **Rinomina**, **Cancella**).
+- Una sezione per categoria: freccia (▾ aperta, ▸ chiusa) e nome in
+  `titleSmall` `primary`, "fatte/totali" in `labelMedium` e menu ⋮
+  (**Aggiungi voce qui**, **Rinomina**, **Cancella**, con conferma se ha voci).
+  Un tocco sul nome chiude o apre la categoria; da chiusa i conteggi restano.
   Una categoria vuota mostra "Nessuna voce".
-- Voce: casella a sinistra, titolo (grigio e barrato se fatta), sotto
+- Voce: **cerchio** a sinistra (`radio_button_unchecked` / `check_circle`, in
+  `primary`, breve animazione e vibrazione leggera), titolo, sotto
   "entro 10 gen". Scadenza passata: data in `error` con `warning_amber`.
+- Le voci fatte stanno in fondo alla categoria nel gruppo **"Completate (N)"**
+  (`labelLarge`, `onSurfaceVariant`), chiuso all'inizio; dentro, titolo grigio
+  (`onSurfaceVariant`) e barrato.
+- **Swipe** su una voce: verso destra spunta o toglie la spunta (sfondo
+  `primary`, icona `onPrimary`), verso sinistra elimina subito (sfondo `error`,
+  cestino `onError`). Niente conferma: c'è Annulla.
+- Lo stato aperto/chiuso di categorie e "Completate" non si salva.
+
+### Barra con Annulla
+Dopo un'azione che si può annullare (voce spuntata, voce eliminata) compare in
+basso una `SnackBar` "«titolo» completata" / "«titolo» eliminata" con l'azione
+**Annulla**, per 4 secondi (`persist: false`: con un'azione altrimenti
+resterebbe). Una barra nuova sostituisce la precedente (`hideCurrentSnackBar`).
 - FAB "Nuova voce". Senza categorie: stato vuoto con il pulsante
   "Nuova categoria", e il FAB chiede prima il nome di una categoria.
 
@@ -223,3 +239,4 @@ Icona grande (64) in `primary`, una frase in `bodyLarge` che dice cosa fare
 | Card del giorno, riquadro data, etichetta Oggi | `lib/features/itinerary/ui/itinerary_screen.dart` |
 | Colore di una tappa | `lib/features/itinerary/ui/stop_colors.dart` |
 | Icona per tipo di voce, riga di voce | `lib/features/itinerary/ui/itinerary_item_tile.dart` |
+| Riga della checklist (cerchio, swipe), sezione richiudibile | `lib/features/checklist/ui/checklist_item_row.dart`, `checklist_section_view.dart` |

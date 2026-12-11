@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/app/theme.dart';
@@ -10,55 +9,130 @@ import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
 import 'package:tplanner/features/checklist/ui/category_name_dialog.dart';
+import 'package:tplanner/features/checklist/ui/checklist_item_row.dart';
+import 'package:tplanner/features/checklist/ui/checklist_section_view.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
-/// Le azioni dei menu ⋮ della pagina.
+/// Le azioni del menu ⋮ in cima alla pagina.
 enum _TopAction { newCategory, reorder }
-
-enum _CategoryAction { addItem, rename, delete }
 
 /// La scheda Checklist: una sezione per categoria (nell'ordine scelto),
 /// ognuna con le sue voci da spuntare. In cima il totale "fatte/totali"
 /// e il menu con Nuova categoria e Ordina categorie.
-class ChecklistScreen extends ConsumerWidget {
+///
+/// Quali categorie sono chiuse e quali gruppi "Completate" sono aperti
+/// vale finché la pagina resta aperta: non si salva nel database.
+class ChecklistScreen extends ConsumerStatefulWidget {
   const ChecklistScreen({super.key, required this.tripId});
 
   final String tripId;
 
-  String get _base => '/trips/$tripId/checklist';
+  @override
+  ConsumerState<ChecklistScreen> createState() => _ChecklistScreenState();
+}
+
+class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
+  /// Durata della barra in basso con Annulla.
+  static const _undoDuration = Duration(seconds: 4);
+
+  /// ID delle categorie chiuse.
+  final _collapsed = <String>{};
+
+  /// ID delle categorie con il gruppo "Completate" aperto.
+  final _completedOpen = <String>{};
+
+  /// Voci appena eliminate con lo swipe: le nascondo subito, perché la
+  /// riga (Dismissible) deve sparire prima che il database risponda.
+  final _hidden = <String>{};
+
+  String get _tripId => widget.tripId;
+
+  String get _base => '/trips/$_tripId/checklist';
 
   /// Esegue una scrittura sul database; se non riesce lo dice in basso.
-  Future<void> _write(BuildContext context, Future<void> Function() action) =>
+  Future<void> _write(Future<void> Function() action) =>
       action().catchError((Object e) {
-        if (context.mounted) showSaveError(context, e);
+        if (mounted) showSaveError(context, e);
       });
+
+  /// Mostra in basso [message] con Annulla, al posto della barra di prima.
+  void _showUndo(String message, Future<void> Function() undo) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: _undoDuration,
+          // Con un'azione la barra resterebbe finché non la si tocca.
+          persist: false,
+          action: SnackBarAction(
+            label: AppLocalizations.of(context).formCancel,
+            onPressed: () => _write(undo),
+          ),
+        ),
+      );
+  }
+
+  /// Spunta o toglie la spunta; dopo una spunta, la barra con Annulla.
+  Future<void> _setDone(ChecklistItem item, bool done) async {
+    final repo = ref.read(checklistRepositoryProvider);
+    final l10n = AppLocalizations.of(context);
+    try {
+      await repo.setDone(item.id, done);
+    } catch (e) {
+      if (mounted) showSaveError(context, e);
+      return;
+    }
+    if (!done || !mounted) return;
+    _showUndo(
+      l10n.checklistItemCompletedSnack(item.title),
+      () => repo.setDone(item.id, false),
+    );
+  }
+
+  /// Elimina subito (niente conferma) e offre Annulla.
+  Future<void> _delete(ChecklistItem item) async {
+    final repo = ref.read(checklistRepositoryProvider);
+    final l10n = AppLocalizations.of(context);
+    setState(() => _hidden.add(item.id));
+    try {
+      await repo.deleteItem(item.id);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _hidden.remove(item.id));
+        showSaveError(context, e);
+      }
+      return;
+    }
+    if (!mounted) return;
+    _showUndo(l10n.checklistItemDeletedSnack(item.title), () async {
+      await repo.restoreItem(item.id);
+      if (mounted) setState(() => _hidden.remove(item.id));
+    });
+  }
 
   /// Chiede il nome e crea una categoria in fondo. Restituisce il suo ID,
   /// o null se l'utente annulla o il salvataggio non riesce.
-  Future<String?> _newCategory(BuildContext context, WidgetRef ref) async {
+  Future<String?> _newCategory() async {
     // Il repository si legge prima dell'attesa: dopo, la pagina potrebbe
     // non esserci più.
     final repo = ref.read(checklistRepositoryProvider);
     final name = await showCategoryNameDialog(context);
     if (name == null) return null;
     try {
-      return await repo.createCategory(tripId: tripId, name: name);
+      return await repo.createCategory(tripId: _tripId, name: name);
     } catch (e) {
-      if (context.mounted) showSaveError(context, e);
+      if (mounted) showSaveError(context, e);
       return null;
     }
   }
 
   /// Il pulsante +: senza categorie, prima se ne crea una e poi si apre
   /// il modulo della voce già su quella.
-  Future<void> _newItem(
-    BuildContext context,
-    WidgetRef ref,
-    ChecklistView? view,
-  ) async {
+  Future<void> _newItem(ChecklistView? view) async {
     if (view != null && view.sections.isEmpty) {
-      final id = await _newCategory(context, ref);
-      if (id != null && context.mounted) {
+      final id = await _newCategory();
+      if (id != null && mounted) {
         context.go('$_base/items/new?category=$id');
       }
       return;
@@ -66,48 +140,42 @@ class ChecklistScreen extends ConsumerWidget {
     context.go('$_base/items/new');
   }
 
-  Future<void> _onTopAction(
-    BuildContext context,
-    WidgetRef ref,
-    _TopAction action,
-  ) async {
+  Future<void> _onTopAction(_TopAction action) async {
     switch (action) {
       case _TopAction.newCategory:
-        await _newCategory(context, ref);
+        await _newCategory();
       case _TopAction.reorder:
         context.go('$_base/categories');
     }
   }
 
   Future<void> _onCategoryAction(
-    BuildContext context,
-    WidgetRef ref,
     ChecklistSection section,
-    _CategoryAction action,
+    ChecklistCategoryAction action,
   ) async {
     final category = section.category;
     final repo = ref.read(checklistRepositoryProvider);
     switch (action) {
-      case _CategoryAction.addItem:
+      case ChecklistCategoryAction.addItem:
         context.go('$_base/items/new?category=${category.id}');
-      case _CategoryAction.rename:
+      case ChecklistCategoryAction.rename:
         final name = await showCategoryNameDialog(
           context,
           initialName: category.name,
         );
-        if (name == null || !context.mounted) return;
-        await _write(context, () => repo.renameCategory(category.id, name));
-      case _CategoryAction.delete:
+        if (name == null || !mounted) return;
+        await _write(() => repo.renameCategory(category.id, name));
+      case ChecklistCategoryAction.delete:
         // Si chiede conferma solo se ci sono voci da perdere.
         if (section.totalCount > 0) {
-          final confirmed = await _confirmDelete(context, section);
-          if (confirmed != true || !context.mounted) return;
+          final confirmed = await _confirmDelete(section);
+          if (confirmed != true || !mounted) return;
         }
-        await _write(context, () => repo.deleteCategory(category.id));
+        await _write(() => repo.deleteCategory(category.id));
     }
   }
 
-  Future<bool?> _confirmDelete(BuildContext context, ChecklistSection section) {
+  Future<bool?> _confirmDelete(ChecklistSection section) {
     final l10n = AppLocalizations.of(context);
     return showDialog<bool>(
       context: context,
@@ -135,10 +203,25 @@ class ChecklistScreen extends ConsumerWidget {
     );
   }
 
+  /// La sezione senza le voci appena eliminate con lo swipe.
+  ChecklistSection _visible(ChecklistSection section) {
+    if (_hidden.isEmpty) return section;
+    bool shown(ChecklistItem i) => !_hidden.contains(i.id);
+    return ChecklistSection(
+      category: section.category,
+      active: section.active.where(shown).toList(),
+      completed: section.completed.where(shown).toList(),
+    );
+  }
+
+  void _toggle(Set<String> set, String id) => setState(() {
+    if (!set.remove(id)) set.add(id);
+  });
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final viewAsync = ref.watch(checklistViewProvider(tripId));
+    final viewAsync = ref.watch(checklistViewProvider(_tripId));
     // "Adesso" serve per le scadenze passate; la vista non lo conosce.
     final now = ref.watch(clockProvider)();
     final view = viewAsync.value;
@@ -149,7 +232,7 @@ class ChecklistScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         // Finché la vista non è caricata non so se esistono categorie:
         // meglio non fare nulla che aprire il modulo sbagliato.
-        onPressed: view == null ? null : () => _newItem(context, ref, view),
+        onPressed: view == null ? null : () => _newItem(view),
         icon: const Icon(Icons.add),
         label: Text(l10n.checklistItemNew),
       ),
@@ -161,42 +244,38 @@ class ChecklistScreen extends ConsumerWidget {
             _Toolbar(
               done: view.doneCount,
               total: view.totalCount,
-              onAction: (a) => _onTopAction(context, ref, a),
+              onAction: _onTopAction,
             ),
             Expanded(
               child: view.sections.isEmpty
-                  ? _NoCategories(onNew: () => _newCategory(context, ref))
+                  ? _NoCategories(onNew: _newCategory)
                   : ListView(
                       padding: const EdgeInsets.only(
                         bottom: AppSpacing.fabClearance,
                       ),
                       children: [
-                        for (final section in view.sections) ...[
-                          _SectionHeader(
-                            section: section,
-                            onAction: (a) =>
-                                _onCategoryAction(context, ref, section, a),
+                        for (final section in view.sections)
+                          ChecklistSectionView(
+                            key: ValueKey(section.category.id),
+                            section: _visible(section),
+                            collapsed: _collapsed.contains(section.category.id),
+                            completedOpen: _completedOpen.contains(
+                              section.category.id,
+                            ),
+                            onToggleCollapsed: () =>
+                                _toggle(_collapsed, section.category.id),
+                            onToggleCompleted: () =>
+                                _toggle(_completedOpen, section.category.id),
+                            onAction: (a) => _onCategoryAction(section, a),
+                            itemBuilder: (item) => ChecklistItemRow(
+                              item: item,
+                              overdue: isOverdue(item, now),
+                              onToggle: (done) => _setDone(item, done),
+                              onDelete: () => _delete(item),
+                              onTap: () =>
+                                  context.go('$_base/items/${item.id}'),
+                            ),
                           ),
-                          if (section.totalCount == 0)
-                            const _EmptySection()
-                          else
-                            for (final item in [
-                              ...section.active,
-                              ...section.completed,
-                            ])
-                              _ItemRow(
-                                item: item,
-                                overdue: isOverdue(item, now),
-                                onToggle: (done) => _write(
-                                  context,
-                                  () => ref
-                                      .read(checklistRepositoryProvider)
-                                      .setDone(item.id, done),
-                                ),
-                                onTap: () =>
-                                    context.go('$_base/items/${item.id}'),
-                              ),
-                        ],
                       ],
                     ),
             ),
@@ -257,150 +336,6 @@ class _Toolbar extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Intestazione di una categoria: nome, "fatte/totali" e menu ⋮.
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.section, required this.onAction});
-
-  final ChecklistSection section;
-  final ValueChanged<_CategoryAction> onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(left: AppSpacing.page, right: 4, top: 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              section.category.name,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: colors.primary,
-              ),
-            ),
-          ),
-          Text(
-            l10n.checklistProgress(section.doneCount, section.totalCount),
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          PopupMenuButton<_CategoryAction>(
-            icon: const Icon(Icons.more_vert),
-            onSelected: onAction,
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: _CategoryAction.addItem,
-                child: Text(l10n.checklistAddItemHere),
-              ),
-              PopupMenuItem(
-                value: _CategoryAction.rename,
-                child: Text(l10n.checklistRenameCategory),
-              ),
-              PopupMenuItem(
-                value: _CategoryAction.delete,
-                child: Text(l10n.checklistDeleteCategory),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "Nessuna voce" sotto una categoria vuota.
-class _EmptySection extends StatelessWidget {
-  const _EmptySection();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        4,
-        AppSpacing.page,
-        12,
-      ),
-      child: Text(
-        AppLocalizations.of(context).checklistCategoryEmpty,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-}
-
-/// Una voce: casella da spuntare, titolo (grigio e barrato se fatta) e,
-/// sotto, la scadenza; se è passata, in rosso con il triangolo d'avviso.
-class _ItemRow extends StatelessWidget {
-  const _ItemRow({
-    required this.item,
-    required this.overdue,
-    required this.onToggle,
-    required this.onTap,
-  });
-
-  final ChecklistItem item;
-  final bool overdue;
-  final ValueChanged<bool> onToggle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final locale = Localizations.localeOf(context).toString();
-    final due = item.dueDate;
-    // La scadenza è la mezzanotte UTC del giorno: DateFormat legge i campi
-    // della data così come sono, quindi mostra il giorno giusto.
-    final dueColor = overdue ? colors.error : colors.onSurfaceVariant;
-
-    return ListTile(
-      // ListTile non unisce le etichette dei figli: senza semanticLabel
-      // VoiceOver direbbe solo "casella" senza dire quale voce.
-      leading: Checkbox(
-        value: item.done,
-        semanticLabel: item.title,
-        onChanged: (value) => onToggle(value ?? false),
-      ),
-      title: Text(
-        item.title,
-        style: theme.textTheme.bodyLarge?.copyWith(
-          color: item.done ? colors.onSurfaceVariant : null,
-          decoration: item.done ? TextDecoration.lineThrough : null,
-        ),
-      ),
-      subtitle: due == null
-          ? null
-          : Row(
-              spacing: 4,
-              children: [
-                if (overdue)
-                  Icon(Icons.warning_amber, size: 16, color: colors.error),
-                // Flexible: con testo grande va a capo invece di sforare.
-                Flexible(
-                  child: Text(
-                    l10n.checklistDueDate(DateFormat.MMMd(locale).format(due)),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: dueColor,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-      onTap: onTap,
     );
   }
 }

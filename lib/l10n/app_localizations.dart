@@ -876,6 +876,36 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'entro {date}'**
   String checklistDueDate(String date);
+
+  /// No description provided for @checklistCompletedGroup.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Completata (1)} other{Completate ({count})}}'**
+  String checklistCompletedGroup(int count);
+
+  /// No description provided for @checklistItemCompletedSnack.
+  ///
+  /// In it, this message translates to:
+  /// **'«{title}» completata'**
+  String checklistItemCompletedSnack(String title);
+
+  /// No description provided for @checklistItemDeletedSnack.
+  ///
+  /// In it, this message translates to:
+  /// **'«{title}» eliminata'**
+  String checklistItemDeletedSnack(String title);
+
+  /// No description provided for @checklistCollapse.
+  ///
+  /// In it, this message translates to:
+  /// **'Chiudi la categoria'**
+  String get checklistCollapse;
+
+  /// No description provided for @checklistExpand.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri la categoria'**
+  String get checklistExpand;
 }
 
 class _AppLocalizationsDelegate

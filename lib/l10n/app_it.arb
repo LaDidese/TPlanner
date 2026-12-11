@@ -219,5 +219,25 @@
     "placeholders": {
       "date": { "type": "String" }
     }
-  }
+  },
+  "checklistCompletedGroup": "{count, plural, =1{Completata (1)} other{Completate ({count})}}",
+  "@checklistCompletedGroup": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "checklistItemCompletedSnack": "«{title}» completata",
+  "@checklistItemCompletedSnack": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "checklistItemDeletedSnack": "«{title}» eliminata",
+  "@checklistItemDeletedSnack": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "checklistCollapse": "Chiudi la categoria",
+  "checklistExpand": "Apri la categoria"
 }

@@ -488,4 +488,31 @@ class AppLocalizationsIt extends AppLocalizations {
   String checklistDueDate(String date) {
     return 'entro $date';
   }
+
+  @override
+  String checklistCompletedGroup(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Completate ($count)',
+      one: 'Completata (1)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checklistItemCompletedSnack(String title) {
+    return '«$title» completata';
+  }
+
+  @override
+  String checklistItemDeletedSnack(String title) {
+    return '«$title» eliminata';
+  }
+
+  @override
+  String get checklistCollapse => 'Chiudi la categoria';
+
+  @override
+  String get checklistExpand => 'Apri la categoria';
 }

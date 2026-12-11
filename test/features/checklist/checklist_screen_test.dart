@@ -12,7 +12,9 @@ import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
+import 'package:tplanner/features/checklist/ui/checklist_item_row.dart';
 import 'package:tplanner/features/checklist/ui/checklist_screen.dart';
+import 'package:tplanner/features/checklist/ui/checklist_section_view.dart';
 import 'package:tplanner/features/checklist/ui/reorder_categories_screen.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
@@ -98,10 +100,33 @@ void main() {
   Future<List<ChecklistItem>> savedItems(WidgetTester tester) async =>
       (await tester.runAsync(() => repo.watchItems(tripId).first))!;
 
+  /// La voce salvata con titolo [title].
+  Future<ChecklistItem> savedItem(WidgetTester tester, String title) async =>
+      (await savedItems(tester)).firstWhere((i) => i.title == title);
+
+  /// Spunta la voce [title] direttamente nel database.
+  Future<void> completeItem(WidgetTester tester, String title) async {
+    final id = (await savedItem(tester, title)).id;
+    await tester.runAsync(() => repo.setDone(id, true));
+    await settle(tester);
+  }
+
   /// Il pulsante ⋮ nell'intestazione della categoria [name].
   Finder categoryMenu(String name) => find.descendant(
-    of: find.ancestor(of: find.text(name), matching: find.byType(Row)).first,
+    of: find.ancestor(
+      of: find.text(name),
+      matching: find.byType(ChecklistSectionHeader),
+    ),
     matching: find.byIcon(Icons.more_vert),
+  );
+
+  /// Il cerchio da spuntare della voce [title].
+  Finder circleOf(String title) => find.descendant(
+    of: find.ancestor(
+      of: find.text(title),
+      matching: find.byType(ChecklistItemRow),
+    ),
+    matching: find.byType(ChecklistCircle),
   );
 
   Future<void> openCategoryMenu(WidgetTester tester, String name) async {
@@ -145,9 +170,8 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('tocco sulla casella: voce fatta e barrata, totale 1/2', (
-    tester,
-  ) async {
+  testWidgets('tocco sul cerchio: voce tra le Completate (chiuse) e SnackBar; '
+      'Annulla la rimette tra le attive', (tester) async {
     await openChecklist(
       tester,
       items: [
@@ -156,54 +180,189 @@ void main() {
       ],
     );
 
-    final checkbox = find.descendant(
-      of: find.ancestor(
-        of: find.text('Hotel'),
-        matching: find.byType(ListTile),
-      ),
-      matching: find.byType(Checkbox),
-    );
-    await tester.tap(checkbox);
+    await tester.tap(circleOf('Hotel'));
     await settle(tester);
 
-    final hotel = (await savedItems(tester))
-        .firstWhere((i) => i.title == 'Hotel');
-    expect(hotel.done, isTrue);
+    expect((await savedItem(tester, 'Hotel')).done, isTrue);
+    // Il gruppo Completate è chiuso: la voce non si vede, il conteggio sì.
+    expect(find.text('Hotel'), findsNothing);
+    expect(find.text('Completata (1)'), findsOneWidget);
+    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('1/1'), findsOneWidget);
+    expect(find.text('«Hotel» completata'), findsOneWidget);
+
+    await tester.tap(find.text('Annulla'));
+    await settle(tester);
+
+    expect((await savedItem(tester, 'Hotel')).done, isFalse);
+    expect(find.text('Hotel'), findsOneWidget);
+    expect(find.text('Completata (1)'), findsNothing);
+    expect(find.text('0/2'), findsOneWidget);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('swipe a sinistra: voce eliminata senza conferma; Annulla la '
+      'rimette nella stessa categoria e posizione', (tester) async {
+    await openChecklist(
+      tester,
+      items: [('Hotel', 'Da prenotare', null), ('Treno', 'Da prenotare', null)],
+    );
+    final before = await savedItem(tester, 'Hotel');
+
+    await tester.drag(find.text('Hotel'), const Offset(-600, 0));
+    await settle(tester);
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Hotel'), findsNothing);
+    expect([
+      for (final i in await savedItems(tester)) i.title,
+    ], isNot(contains('Hotel')));
+    expect(find.text('«Hotel» eliminata'), findsOneWidget);
+
+    await tester.tap(find.text('Annulla'));
+    await settle(tester);
+
+    expect(find.text('Hotel'), findsOneWidget);
+    final after = await savedItem(tester, 'Hotel');
+    expect(after.categoryId, before.categoryId);
+    expect(after.position, before.position);
+    expect(
+      tester.getTopLeft(find.text('Hotel')).dy,
+      lessThan(tester.getTopLeft(find.text('Treno')).dy),
+    );
+    expect(tester.takeException(), isNull);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('swipe a destra: voce completata', (tester) async {
+    await openChecklist(tester, items: [('Hotel', 'Da prenotare', null)]);
+
+    await tester.drag(find.text('Hotel'), const Offset(600, 0));
+    await settle(tester);
+
+    expect((await savedItem(tester, 'Hotel')).done, isTrue);
+    expect(find.text('Completata (1)'), findsOneWidget);
+    expect(find.text('«Hotel» completata'), findsOneWidget);
+    // La barra con Annulla se ne va da sola dopo circa 4 secondi.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('«Hotel» completata'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('swipe a destra su una voce fatta: torna tra le attive', (
+    tester,
+  ) async {
+    await openChecklist(tester, items: [('Hotel', 'Da prenotare', null)]);
+    await completeItem(tester, 'Hotel');
+    await tester.tap(find.text('Completata (1)'));
+    await settle(tester);
+
+    await tester.drag(find.text('Hotel'), const Offset(600, 0));
+    await settle(tester);
+
+    expect((await savedItem(tester, 'Hotel')).done, isFalse);
+    expect(find.text('Completata (1)'), findsNothing);
+    expect(find.text('Hotel'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('il gruppo Completate si apre (voce barrata) e si richiude', (
+    tester,
+  ) async {
+    await openChecklist(
+      tester,
+      items: [('Hotel', 'Da prenotare', null), ('Treno', 'Da prenotare', null)],
+    );
+    await completeItem(tester, 'Hotel');
+    expect(find.text('Hotel'), findsNothing);
+
+    await tester.tap(find.text('Completata (1)'));
+    await settle(tester);
     expect(
       tester.widget<Text>(find.text('Hotel')).style?.decoration,
       TextDecoration.lineThrough,
     );
-    expect(find.text('1/2'), findsOneWidget);
-    expect(find.text('1/1'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Hotel')).dy,
+      greaterThan(tester.getTopLeft(find.text('Treno')).dy),
+    );
+
+    await tester.tap(find.text('Completata (1)'));
+    await settle(tester);
+    expect(find.text('Hotel'), findsNothing);
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('la casella ha come etichetta il titolo della voce', (
+  testWidgets('tocco sul nome della categoria: la chiude e la riapre', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await openChecklist(
+      tester,
+      items: [
+        ('Hotel', 'Da prenotare', null),
+        ('Passaporto', 'Documenti', null),
+      ],
+    );
+    // Il nodo dell'intestazione dice cosa fa il tocco.
+    String? headerHint() => tester.getSemantics(find.text('Documenti')).hint;
+    expect(headerHint(), 'Chiudi la categoria');
+
+    await tester.tap(find.text('Documenti'));
+    await settle(tester);
+    expect(find.text('Passaporto'), findsNothing);
+    expect(find.text('Hotel'), findsOneWidget);
+    expect(find.text('0/1'), findsNWidgets(2)); // il conteggio resta
+    expect(headerHint(), 'Apri la categoria');
+
+    await tester.tap(find.text('Documenti'));
+    await settle(tester);
+    expect(find.text('Passaporto'), findsOneWidget);
+    expect(headerHint(), 'Chiudi la categoria');
+    semantics.dispose();
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets(
+    'spuntare l\'ultima voce attiva: restano "Completata (1)" e 1/1',
+    (tester) async {
+      await openChecklist(
+        tester,
+        items: [
+          ('Hotel', 'Da prenotare', null),
+          ('Passaporto', 'Documenti', null),
+        ],
+      );
+
+      await tester.tap(circleOf('Hotel'));
+      await settle(tester);
+
+      expect(find.text('Completata (1)'), findsOneWidget);
+      expect(find.text('1/1'), findsOneWidget);
+      // La categoria non sembra vuota: "Nessuna voce" solo nelle 4 vuote.
+      expect(find.text('Nessuna voce'), findsNWidgets(4));
+      await closeDatabase(tester, db.close);
+    },
+  );
+
+  testWidgets('il cerchio ha come etichetta il titolo della voce', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
     await openChecklist(tester, items: [('Hotel', 'Da prenotare', null)]);
 
-    // Il nodo della casella (non quello della riga) porta il titolo.
-    final checkbox = find.byType(Checkbox);
-    expect(find.bySemanticsLabel('Hotel'), findsWidgets);
     expect(
-      tester.getSemantics(checkbox),
+      tester.getSemantics(circleOf('Hotel')),
       matchesSemantics(
         label: 'Hotel',
         hasCheckedState: true,
         isChecked: false,
-        hasEnabledState: true,
-        isEnabled: true,
-        isFocusable: true,
         hasTapAction: true,
-        hasFocusAction: true,
       ),
     );
-    await tester.tap(checkbox);
-    await settle(tester);
-
-    expect((await savedItems(tester)).single.done, isTrue);
     semantics.dispose();
     await closeDatabase(tester, db.close);
   });
@@ -222,7 +381,10 @@ void main() {
     expect(find.text('entro 9 mag'), findsOneWidget);
     expect(find.text('entro 10 mag'), findsOneWidget);
     Finder warningIn(String title) => find.descendant(
-      of: find.ancestor(of: find.text(title), matching: find.byType(ListTile)),
+      of: find.ancestor(
+        of: find.text(title),
+        matching: find.byType(ChecklistItemRow),
+      ),
       matching: find.byIcon(Icons.warning_amber),
     );
     expect(warningIn('Hotel'), findsOneWidget);
