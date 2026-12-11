@@ -442,9 +442,56 @@ void main() {
     // "Vai a oggi" deve restare leggibile, non ridotto a un'icona.
     expect(rects.first.width, greaterThan(90));
 
-    // A 320 px la card di oggi ha un suo overflow già esistente (titolo +
-    // "Oggi" + conteggio), fuori da questo compito: lo scarto qui.
-    while (tester.takeException() != null) {}
+    // Anche le card dei giorni (titolo + "Oggi" + conteggio) stanno nei 320 px.
+    expect(tester.takeException(), isNull);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('card di oggi: "N voci" a destra se c\'è spazio, sotto se no', (
+    tester,
+  ) async {
+    Future<void> prepare(ItineraryRepository repo) async {
+      for (final title in ['Duomo', 'Uffizi', 'Cena']) {
+        await repo.createItem(
+          tripId: tripId,
+          date: DateTime(2027, 5, 14),
+          kind: ItemKind.activity,
+          title: title,
+        );
+      }
+    }
+
+    // Schermo largo: titolo, "Oggi" e conteggio sulla stessa riga.
+    // (500 px e non 400: il carattere dei test è più largo di quello vero.)
+    await openItinerary(
+      tester,
+      today: DateTime(2027, 5, 14, 9),
+      prepare: prepare,
+    );
+    tester.view.physicalSize = const Size(500 * 3, 2600);
+    await tester.pump();
+    await settle(tester);
+    final title = find.text('Giorno 2');
+    final count = find.text('3 voci');
+    expect(
+      tester.getCenter(count).dy,
+      moreOrLessEquals(tester.getCenter(title).dy, epsilon: 4),
+    );
+    expect(
+      tester.getRect(count).left,
+      greaterThan(tester.getRect(title).right),
+    );
+
+    // Telefono stretto: il conteggio scende sotto il titolo e niente sfora.
+    tester.view.physicalSize = const Size(320 * 3, 2600);
+    await tester.pump();
+    await settle(tester);
+    expect(
+      tester.getRect(count).top,
+      greaterThanOrEqualTo(tester.getRect(title).bottom),
+    );
+    expect(tester.getRect(count).right, lessThanOrEqualTo(320));
+    expect(tester.takeException(), isNull);
     await closeDatabase(tester, db.close);
   });
 

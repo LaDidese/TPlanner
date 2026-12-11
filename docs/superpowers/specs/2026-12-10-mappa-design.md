@@ -210,7 +210,12 @@ Sotto il campo del nome:
 - **Senza rete:** come l'anteprima del passo 1, dopo 8 secondi senza stile compare
   "Mappa non disponibile offline".
 
-## Passo 3 — Mappa offline
+## Passo 3 — Mappa offline (rimandato)
+
+> Deciso da Davide l'11 dicembre 2026: per ora l'app si usa con internet, quindi
+> questo passo è rimandato. Senza rete resta il messaggio "Mappa non disponibile
+> offline". Quello che segue è il progetto per quando lo riprenderemo.
+
 - Comando **"Scarica per l'offline"** nella pagina "Mappa del viaggio" (menu o pulsante).
 - Si scarica, per ogni tappa con posizione, un riquadro di circa **10 km per lato**
   intorno alla tappa, dallo zoom basso fino al dettaglio da strada (circa zoom 14), e una

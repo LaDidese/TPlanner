@@ -86,7 +86,8 @@ Ogni funzionalità ha due sottocartelle:
    - router con l'elenco viaggi e la barra in basso con schermate segnaposto;
    - database Drift con la tabella `Trip`;
    - creare un viaggio e vederlo nell'elenco anche dopo il riavvio dell'app.
-2. Itinerario: tappe e giorni, poi la mappa.
+2. Itinerario: tappe e giorni, poi la mappa (fatti). Mappa offline rimandata a più avanti:
+   per ora l'app si usa con internet (progetto nella specifica della mappa, passo 3).
 3. Checklist, documenti offline, schermata "Oggi".
 4. Spese in più valute e saldi.
 5. Firebase: accesso con Apple, inviti, sincronizzazione, proposte e voti, attività, notifiche.

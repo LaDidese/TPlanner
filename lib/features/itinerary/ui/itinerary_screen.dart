@@ -403,15 +403,28 @@ class DayCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 2,
                   children: [
-                    Row(
+                    // Wrap = una riga che va a capo da sola: se "N voci" non
+                    // ci sta accanto a titolo e "Oggi" (telefono stretto o
+                    // testo ingrandito), scende sotto invece di sforare.
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       spacing: 8,
+                      runSpacing: 2,
                       children: [
-                        Text(
-                          l10n.itineraryDayTitle(day.dayNumber),
-                          style: theme.textTheme.titleMedium,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 8,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                l10n.itineraryDayTitle(day.dayNumber),
+                                style: theme.textTheme.titleMedium,
+                              ),
+                            ),
+                            if (isToday) TodayLabel(text: l10n.itineraryToday),
+                          ],
                         ),
-                        if (isToday) TodayLabel(text: l10n.itineraryToday),
-                        const Spacer(),
                         if (items.isNotEmpty)
                           Text(
                             l10n.itineraryItemsCount(items.length),
