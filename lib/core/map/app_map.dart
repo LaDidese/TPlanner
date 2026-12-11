@@ -7,9 +7,27 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
 import 'geo_point.dart';
+import 'map_colors.dart';
 
 /// Stile della mappa: tile vettoriali gratuite di OpenFreeMap.
 const openFreeMapStyle = 'https://tiles.openfreemap.org/styles/liberty';
+
+/// Dopo quanto tempo senza stile si considera la mappa non disponibile.
+const mapStyleTimeout = Duration(seconds: 8);
+
+/// Avviso mostrato sopra la mappa quando lo stile non si carica (offline).
+class MapOfflineNotice extends StatelessWidget {
+  const MapOfflineNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: Theme.of(context).colorScheme.surface,
+      alignment: Alignment.center,
+      child: Text(AppLocalizations.of(context).mapUnavailableOffline),
+    );
+  }
+}
 
 /// Riporta una longitudine in [-180, 180): 190 -> -170, 180 -> -180.
 /// MapLibre può dare valori fuori range se la mappa è stata scorsa
@@ -66,9 +84,6 @@ class _MapLibreView extends StatefulWidget {
 }
 
 class _MapLibreViewState extends State<_MapLibreView> {
-  /// Dopo quanto tempo senza stile si considera la mappa non disponibile.
-  static const _styleTimeout = Duration(seconds: 8);
-
   ml.MapLibreMapController? _controller;
   ml.Circle? _circle;
   bool _styleLoaded = false;
@@ -81,7 +96,7 @@ class _MapLibreViewState extends State<_MapLibreView> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer(_styleTimeout, () {
+    _timer = Timer(mapStyleTimeout, () {
       if (mounted && !_styleLoaded) setState(() => _timedOut = true);
     });
   }
@@ -146,7 +161,7 @@ class _MapLibreViewState extends State<_MapLibreView> {
         ml.CircleOptions(
           geometry: ml.LatLng(marker.lat, marker.lng),
           circleRadius: 8,
-          circleColor: _hex(primary),
+          circleColor: hexColor(primary),
           circleStrokeWidth: 2,
           circleStrokeColor: '#FFFFFF',
         ),
@@ -155,13 +170,6 @@ class _MapLibreViewState extends State<_MapLibreView> {
     } catch (_) {
       // Ignoro: al prossimo cambio di segnaposto si riprova.
     }
-  }
-
-  /// Colore Flutter -> stringa "#RRGGBB" come la vuole MapLibre.
-  String _hex(Color c) {
-    int channel(double v) => (v * 255).round() & 0xFF;
-    final rgb = (channel(c.r) << 16) | (channel(c.g) << 8) | channel(c.b);
-    return '#${rgb.toRadixString(16).padLeft(6, '0')}';
   }
 
   @override
@@ -201,12 +209,7 @@ class _MapLibreViewState extends State<_MapLibreView> {
           // L'attribuzione di MapLibre/OpenFreeMap resta visibile.
           attributionButtonPosition: ml.AttributionButtonPosition.bottomRight,
         ),
-        if (_timedOut)
-          Container(
-            color: Theme.of(context).colorScheme.surface,
-            alignment: Alignment.center,
-            child: Text(AppLocalizations.of(context).mapUnavailableOffline),
-          ),
+        if (_timedOut) const MapOfflineNotice(),
       ],
     );
   }
