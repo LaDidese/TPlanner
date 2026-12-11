@@ -173,6 +173,36 @@ class AppLocalizationsIt extends AppLocalizations {
   String get itineraryGoToDay => 'Vai al giorno';
 
   @override
+  String get itineraryMap => 'Mappa del viaggio';
+
+  @override
+  String get tripMapTitle => 'Mappa del viaggio';
+
+  @override
+  String get tripMapCenter => 'Centra sulle tappe';
+
+  @override
+  String get tripMapDays => 'Giorni';
+
+  @override
+  String get tripMapEmpty =>
+      'Aggiungi la posizione alle tappe per vederle sulla mappa';
+
+  @override
+  String tripMapMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tappe senza posizione',
+      one: '1 tappa senza posizione',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripMapLoadError => 'Impossibile caricare le tappe';
+
+  @override
   String itineraryDayTitle(int number) {
     return 'Giorno $number';
   }

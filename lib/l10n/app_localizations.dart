@@ -361,6 +361,48 @@ abstract class AppLocalizations {
   /// **'Vai al giorno'**
   String get itineraryGoToDay;
 
+  /// No description provided for @itineraryMap.
+  ///
+  /// In it, this message translates to:
+  /// **'Mappa del viaggio'**
+  String get itineraryMap;
+
+  /// No description provided for @tripMapTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Mappa del viaggio'**
+  String get tripMapTitle;
+
+  /// No description provided for @tripMapCenter.
+  ///
+  /// In it, this message translates to:
+  /// **'Centra sulle tappe'**
+  String get tripMapCenter;
+
+  /// No description provided for @tripMapDays.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorni'**
+  String get tripMapDays;
+
+  /// No description provided for @tripMapEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi la posizione alle tappe per vederle sulla mappa'**
+  String get tripMapEmpty;
+
+  /// No description provided for @tripMapMissing.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 tappa senza posizione} other{{count} tappe senza posizione}}'**
+  String tripMapMissing(int count);
+
+  /// No description provided for @tripMapLoadError.
+  ///
+  /// In it, this message translates to:
+  /// **'Impossibile caricare le tappe'**
+  String get tripMapLoadError;
+
   /// No description provided for @itineraryDayTitle.
   ///
   /// In it, this message translates to:

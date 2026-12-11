@@ -81,6 +81,18 @@
   "itineraryToday": "Oggi",
   "itineraryGoToToday": "Vai a oggi",
   "itineraryGoToDay": "Vai al giorno",
+  "itineraryMap": "Mappa del viaggio",
+  "tripMapTitle": "Mappa del viaggio",
+  "tripMapCenter": "Centra sulle tappe",
+  "tripMapDays": "Giorni",
+  "tripMapEmpty": "Aggiungi la posizione alle tappe per vederle sulla mappa",
+  "tripMapMissing": "{count, plural, =1{1 tappa senza posizione} other{{count} tappe senza posizione}}",
+  "@tripMapMissing": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "tripMapLoadError": "Impossibile caricare le tappe",
   "itineraryDayTitle": "Giorno {number}",
   "@itineraryDayTitle": {
     "placeholders": { "number": { "type": "int" } }
