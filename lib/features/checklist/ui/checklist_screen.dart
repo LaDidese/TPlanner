@@ -99,7 +99,7 @@ class ChecklistScreen extends ConsumerWidget {
         await _write(context, () => repo.renameCategory(category.id, name));
       case _CategoryAction.delete:
         // Si chiede conferma solo se ci sono voci da perdere.
-        if (section.items.isNotEmpty) {
+        if (section.totalCount > 0) {
           final confirmed = await _confirmDelete(context, section);
           if (confirmed != true || !context.mounted) return;
         }
@@ -114,7 +114,7 @@ class ChecklistScreen extends ConsumerWidget {
       builder: (context) => AlertDialog(
         content: Text(
           l10n.checklistDeleteCategoryConfirm(
-            section.items.length,
+            section.totalCount,
             section.category.name,
           ),
         ),
@@ -177,10 +177,13 @@ class ChecklistScreen extends ConsumerWidget {
                             onAction: (a) =>
                                 _onCategoryAction(context, ref, section, a),
                           ),
-                          if (section.items.isEmpty)
+                          if (section.totalCount == 0)
                             const _EmptySection()
                           else
-                            for (final item in section.items)
+                            for (final item in [
+                              ...section.active,
+                              ...section.completed,
+                            ])
                               _ItemRow(
                                 item: item,
                                 overdue: isOverdue(item, now),
@@ -284,7 +287,7 @@ class _SectionHeader extends StatelessWidget {
             ),
           ),
           Text(
-            l10n.checklistProgress(section.doneCount, section.items.length),
+            l10n.checklistProgress(section.doneCount, section.totalCount),
             style: theme.textTheme.labelMedium?.copyWith(
               color: colors.onSurfaceVariant,
               fontFeatures: const [FontFeature.tabularFigures()],

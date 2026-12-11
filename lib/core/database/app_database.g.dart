@@ -2106,6 +2106,18 @@ class $ChecklistCategoriesTable extends ChecklistCategories
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _sortModeMeta = const VerificationMeta(
+    'sortMode',
+  );
+  @override
+  late final GeneratedColumn<String> sortMode = GeneratedColumn<String>(
+    'sort_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('due'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2115,6 +2127,7 @@ class $ChecklistCategoriesTable extends ChecklistCategories
     tripId,
     name,
     position,
+    sortMode,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2173,6 +2186,12 @@ class $ChecklistCategoriesTable extends ChecklistCategories
     } else if (isInserting) {
       context.missing(_positionMeta);
     }
+    if (data.containsKey('sort_mode')) {
+      context.handle(
+        _sortModeMeta,
+        sortMode.isAcceptableOrUnknown(data['sort_mode']!, _sortModeMeta),
+      );
+    }
     return context;
   }
 
@@ -2210,6 +2229,10 @@ class $ChecklistCategoriesTable extends ChecklistCategories
         DriftSqlType.int,
         data['${effectivePrefix}position'],
       )!,
+      sortMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sort_mode'],
+      )!,
     );
   }
 
@@ -2239,6 +2262,10 @@ class ChecklistCategory extends DataClass
 
   /// Ordine di visualizzazione, da 0 in su.
   final int position;
+
+  /// Modo di ordinare le voci: `'due'` o `'manual'` (vedi
+  /// [ChecklistSortMode]). Si legge con `sortModeValue`.
+  final String sortMode;
   const ChecklistCategory({
     required this.id,
     required this.createdAt,
@@ -2247,6 +2274,7 @@ class ChecklistCategory extends DataClass
     required this.tripId,
     required this.name,
     required this.position,
+    required this.sortMode,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2260,6 +2288,7 @@ class ChecklistCategory extends DataClass
     map['trip_id'] = Variable<String>(tripId);
     map['name'] = Variable<String>(name);
     map['position'] = Variable<int>(position);
+    map['sort_mode'] = Variable<String>(sortMode);
     return map;
   }
 
@@ -2274,6 +2303,7 @@ class ChecklistCategory extends DataClass
       tripId: Value(tripId),
       name: Value(name),
       position: Value(position),
+      sortMode: Value(sortMode),
     );
   }
 
@@ -2290,6 +2320,7 @@ class ChecklistCategory extends DataClass
       tripId: serializer.fromJson<String>(json['tripId']),
       name: serializer.fromJson<String>(json['name']),
       position: serializer.fromJson<int>(json['position']),
+      sortMode: serializer.fromJson<String>(json['sortMode']),
     );
   }
   @override
@@ -2303,6 +2334,7 @@ class ChecklistCategory extends DataClass
       'tripId': serializer.toJson<String>(tripId),
       'name': serializer.toJson<String>(name),
       'position': serializer.toJson<int>(position),
+      'sortMode': serializer.toJson<String>(sortMode),
     };
   }
 
@@ -2314,6 +2346,7 @@ class ChecklistCategory extends DataClass
     String? tripId,
     String? name,
     int? position,
+    String? sortMode,
   }) => ChecklistCategory(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -2322,6 +2355,7 @@ class ChecklistCategory extends DataClass
     tripId: tripId ?? this.tripId,
     name: name ?? this.name,
     position: position ?? this.position,
+    sortMode: sortMode ?? this.sortMode,
   );
   ChecklistCategory copyWithCompanion(ChecklistCategoriesCompanion data) {
     return ChecklistCategory(
@@ -2332,6 +2366,7 @@ class ChecklistCategory extends DataClass
       tripId: data.tripId.present ? data.tripId.value : this.tripId,
       name: data.name.present ? data.name.value : this.name,
       position: data.position.present ? data.position.value : this.position,
+      sortMode: data.sortMode.present ? data.sortMode.value : this.sortMode,
     );
   }
 
@@ -2344,14 +2379,23 @@ class ChecklistCategory extends DataClass
           ..write('deletedAt: $deletedAt, ')
           ..write('tripId: $tripId, ')
           ..write('name: $name, ')
-          ..write('position: $position')
+          ..write('position: $position, ')
+          ..write('sortMode: $sortMode')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, createdAt, updatedAt, deletedAt, tripId, name, position);
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    tripId,
+    name,
+    position,
+    sortMode,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2362,7 +2406,8 @@ class ChecklistCategory extends DataClass
           other.deletedAt == this.deletedAt &&
           other.tripId == this.tripId &&
           other.name == this.name &&
-          other.position == this.position);
+          other.position == this.position &&
+          other.sortMode == this.sortMode);
 }
 
 class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
@@ -2373,6 +2418,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
   final Value<String> tripId;
   final Value<String> name;
   final Value<int> position;
+  final Value<String> sortMode;
   final Value<int> rowid;
   const ChecklistCategoriesCompanion({
     this.id = const Value.absent(),
@@ -2382,6 +2428,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
     this.tripId = const Value.absent(),
     this.name = const Value.absent(),
     this.position = const Value.absent(),
+    this.sortMode = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ChecklistCategoriesCompanion.insert({
@@ -2392,6 +2439,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
     required String tripId,
     required String name,
     required int position,
+    this.sortMode = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : tripId = Value(tripId),
        name = Value(name),
@@ -2404,6 +2452,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
     Expression<String>? tripId,
     Expression<String>? name,
     Expression<int>? position,
+    Expression<String>? sortMode,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2414,6 +2463,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
       if (tripId != null) 'trip_id': tripId,
       if (name != null) 'name': name,
       if (position != null) 'position': position,
+      if (sortMode != null) 'sort_mode': sortMode,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2426,6 +2476,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
     Value<String>? tripId,
     Value<String>? name,
     Value<int>? position,
+    Value<String>? sortMode,
     Value<int>? rowid,
   }) {
     return ChecklistCategoriesCompanion(
@@ -2436,6 +2487,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
       tripId: tripId ?? this.tripId,
       name: name ?? this.name,
       position: position ?? this.position,
+      sortMode: sortMode ?? this.sortMode,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2464,6 +2516,9 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
     if (position.present) {
       map['position'] = Variable<int>(position.value);
     }
+    if (sortMode.present) {
+      map['sort_mode'] = Variable<String>(sortMode.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2480,6 +2535,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
           ..write('tripId: $tripId, ')
           ..write('name: $name, ')
           ..write('position: $position, ')
+          ..write('sortMode: $sortMode, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2616,6 +2672,18 @@ class $ChecklistItemsTable extends ChecklistItems
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2629,6 +2697,7 @@ class $ChecklistItemsTable extends ChecklistItems
     assigneeId,
     done,
     completedAt,
+    position,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2714,6 +2783,12 @@ class $ChecklistItemsTable extends ChecklistItems
         ),
       );
     }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
     return context;
   }
 
@@ -2767,6 +2842,10 @@ class $ChecklistItemsTable extends ChecklistItems
         DriftSqlType.dateTime,
         data['${effectivePrefix}completed_at'],
       ),
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
     );
   }
 
@@ -2803,6 +2882,9 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
 
   /// Quando è stata spuntata (UTC), se è fatta.
   final DateTime? completedAt;
+
+  /// Posizione nell'ordine manuale della categoria, da 0 in su.
+  final int position;
   const ChecklistItem({
     required this.id,
     required this.createdAt,
@@ -2815,6 +2897,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
     this.assigneeId,
     required this.done,
     this.completedAt,
+    required this.position,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2838,6 +2921,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
     if (!nullToAbsent || completedAt != null) {
       map['completed_at'] = Variable<DateTime>(completedAt);
     }
+    map['position'] = Variable<int>(position);
     return map;
   }
 
@@ -2862,6 +2946,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
       completedAt: completedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(completedAt),
+      position: Value(position),
     );
   }
 
@@ -2882,6 +2967,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
       assigneeId: serializer.fromJson<String?>(json['assigneeId']),
       done: serializer.fromJson<bool>(json['done']),
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
+      position: serializer.fromJson<int>(json['position']),
     );
   }
   @override
@@ -2899,6 +2985,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
       'assigneeId': serializer.toJson<String?>(assigneeId),
       'done': serializer.toJson<bool>(done),
       'completedAt': serializer.toJson<DateTime?>(completedAt),
+      'position': serializer.toJson<int>(position),
     };
   }
 
@@ -2914,6 +3001,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
     Value<String?> assigneeId = const Value.absent(),
     bool? done,
     Value<DateTime?> completedAt = const Value.absent(),
+    int? position,
   }) => ChecklistItem(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -2926,6 +3014,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
     assigneeId: assigneeId.present ? assigneeId.value : this.assigneeId,
     done: done ?? this.done,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
+    position: position ?? this.position,
   );
   ChecklistItem copyWithCompanion(ChecklistItemsCompanion data) {
     return ChecklistItem(
@@ -2946,6 +3035,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
       completedAt: data.completedAt.present
           ? data.completedAt.value
           : this.completedAt,
+      position: data.position.present ? data.position.value : this.position,
     );
   }
 
@@ -2962,7 +3052,8 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
           ..write('dueDate: $dueDate, ')
           ..write('assigneeId: $assigneeId, ')
           ..write('done: $done, ')
-          ..write('completedAt: $completedAt')
+          ..write('completedAt: $completedAt, ')
+          ..write('position: $position')
           ..write(')'))
         .toString();
   }
@@ -2980,6 +3071,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
     assigneeId,
     done,
     completedAt,
+    position,
   );
   @override
   bool operator ==(Object other) =>
@@ -2995,7 +3087,8 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
           other.dueDate == this.dueDate &&
           other.assigneeId == this.assigneeId &&
           other.done == this.done &&
-          other.completedAt == this.completedAt);
+          other.completedAt == this.completedAt &&
+          other.position == this.position);
 }
 
 class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
@@ -3010,6 +3103,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
   final Value<String?> assigneeId;
   final Value<bool> done;
   final Value<DateTime?> completedAt;
+  final Value<int> position;
   final Value<int> rowid;
   const ChecklistItemsCompanion({
     this.id = const Value.absent(),
@@ -3023,6 +3117,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
     this.assigneeId = const Value.absent(),
     this.done = const Value.absent(),
     this.completedAt = const Value.absent(),
+    this.position = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ChecklistItemsCompanion.insert({
@@ -3037,6 +3132,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
     this.assigneeId = const Value.absent(),
     this.done = const Value.absent(),
     this.completedAt = const Value.absent(),
+    this.position = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : tripId = Value(tripId),
        categoryId = Value(categoryId),
@@ -3053,6 +3149,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
     Expression<String>? assigneeId,
     Expression<bool>? done,
     Expression<DateTime>? completedAt,
+    Expression<int>? position,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3067,6 +3164,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
       if (assigneeId != null) 'assignee_id': assigneeId,
       if (done != null) 'done': done,
       if (completedAt != null) 'completed_at': completedAt,
+      if (position != null) 'position': position,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3083,6 +3181,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
     Value<String?>? assigneeId,
     Value<bool>? done,
     Value<DateTime?>? completedAt,
+    Value<int>? position,
     Value<int>? rowid,
   }) {
     return ChecklistItemsCompanion(
@@ -3097,6 +3196,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
       assigneeId: assigneeId ?? this.assigneeId,
       done: done ?? this.done,
       completedAt: completedAt ?? this.completedAt,
+      position: position ?? this.position,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3137,6 +3237,9 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
     if (completedAt.present) {
       map['completed_at'] = Variable<DateTime>(completedAt.value);
     }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3157,6 +3260,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
           ..write('assigneeId: $assigneeId, ')
           ..write('done: $done, ')
           ..write('completedAt: $completedAt, ')
+          ..write('position: $position, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4163,6 +4267,7 @@ typedef $$ChecklistCategoriesTableCreateCompanionBuilder =
       required String tripId,
       required String name,
       required int position,
+      Value<String> sortMode,
       Value<int> rowid,
     });
 typedef $$ChecklistCategoriesTableUpdateCompanionBuilder =
@@ -4174,6 +4279,7 @@ typedef $$ChecklistCategoriesTableUpdateCompanionBuilder =
       Value<String> tripId,
       Value<String> name,
       Value<int> position,
+      Value<String> sortMode,
       Value<int> rowid,
     });
 
@@ -4218,6 +4324,11 @@ class $$ChecklistCategoriesTableFilterComposer
 
   ColumnFilters<int> get position => $composableBuilder(
     column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sortMode => $composableBuilder(
+    column: $table.sortMode,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4265,6 +4376,11 @@ class $$ChecklistCategoriesTableOrderingComposer
     column: $table.position,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get sortMode => $composableBuilder(
+    column: $table.sortMode,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ChecklistCategoriesTableAnnotationComposer
@@ -4296,6 +4412,9 @@ class $$ChecklistCategoriesTableAnnotationComposer
 
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get sortMode =>
+      $composableBuilder(column: $table.sortMode, builder: (column) => column);
 }
 
 class $$ChecklistCategoriesTableTableManager
@@ -4348,6 +4467,7 @@ class $$ChecklistCategoriesTableTableManager
                 Value<String> tripId = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> position = const Value.absent(),
+                Value<String> sortMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChecklistCategoriesCompanion(
                 id: id,
@@ -4357,6 +4477,7 @@ class $$ChecklistCategoriesTableTableManager
                 tripId: tripId,
                 name: name,
                 position: position,
+                sortMode: sortMode,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4368,6 +4489,7 @@ class $$ChecklistCategoriesTableTableManager
                 required String tripId,
                 required String name,
                 required int position,
+                Value<String> sortMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChecklistCategoriesCompanion.insert(
                 id: id,
@@ -4377,6 +4499,7 @@ class $$ChecklistCategoriesTableTableManager
                 tripId: tripId,
                 name: name,
                 position: position,
+                sortMode: sortMode,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4432,6 +4555,7 @@ typedef $$ChecklistItemsTableCreateCompanionBuilder =
       Value<String?> assigneeId,
       Value<bool> done,
       Value<DateTime?> completedAt,
+      Value<int> position,
       Value<int> rowid,
     });
 typedef $$ChecklistItemsTableUpdateCompanionBuilder =
@@ -4447,6 +4571,7 @@ typedef $$ChecklistItemsTableUpdateCompanionBuilder =
       Value<String?> assigneeId,
       Value<bool> done,
       Value<DateTime?> completedAt,
+      Value<int> position,
       Value<int> rowid,
     });
 
@@ -4511,6 +4636,11 @@ class $$ChecklistItemsTableFilterComposer
 
   ColumnFilters<DateTime> get completedAt => $composableBuilder(
     column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4578,6 +4708,11 @@ class $$ChecklistItemsTableOrderingComposer
     column: $table.completedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ChecklistItemsTableAnnotationComposer
@@ -4627,6 +4762,9 @@ class $$ChecklistItemsTableAnnotationComposer
     column: $table.completedAt,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
 }
 
 class $$ChecklistItemsTableTableManager
@@ -4673,6 +4811,7 @@ class $$ChecklistItemsTableTableManager
                 Value<String?> assigneeId = const Value.absent(),
                 Value<bool> done = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
+                Value<int> position = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChecklistItemsCompanion(
                 id: id,
@@ -4686,6 +4825,7 @@ class $$ChecklistItemsTableTableManager
                 assigneeId: assigneeId,
                 done: done,
                 completedAt: completedAt,
+                position: position,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4701,6 +4841,7 @@ class $$ChecklistItemsTableTableManager
                 Value<String?> assigneeId = const Value.absent(),
                 Value<bool> done = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
+                Value<int> position = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChecklistItemsCompanion.insert(
                 id: id,
@@ -4714,6 +4855,7 @@ class $$ChecklistItemsTableTableManager
                 assigneeId: assigneeId,
                 done: done,
                 completedAt: completedAt,
+                position: position,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

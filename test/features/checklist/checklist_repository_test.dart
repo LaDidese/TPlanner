@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
+import 'package:tplanner/features/checklist/data/checklist_tables.dart';
+import 'package:tplanner/features/checklist/data/checklist_view.dart';
 
 void main() {
   late AppDatabase db;
@@ -133,5 +135,187 @@ void main() {
       expect(await repo.watchItems('t').first, isEmpty);
       expect(await repo.watchItem(id).first, isNull);
     });
+  });
+
+  group('ordine e spostamenti', () {
+    Future<String> cat(String name) =>
+        repo.createCategory(tripId: 't', name: name);
+
+    Future<String> add(String category, String title, {DateTime? due}) =>
+        repo.createItem(
+          tripId: 't',
+          categoryId: category,
+          title: title,
+          dueDate: due,
+        );
+
+    Future<ChecklistSection> section(String categoryId) async {
+      final view = buildChecklistView(
+        categories: await repo.watchCategories('t').first,
+        items: await repo.watchItems('t').first,
+      );
+      return view.sections.firstWhere((s) => s.category.id == categoryId);
+    }
+
+    Future<List<String>> titles(String categoryId) async =>
+        (await section(categoryId)).active.map((i) => i.title).toList();
+
+    Future<ChecklistCategory> category(String id) async =>
+        (await repo.watchCategories('t').first).firstWhere((c) => c.id == id);
+
+    test('la categoria nuova è per scadenza', () async {
+      final a = await cat('A');
+      expect((await category(a)).sortModeValue, ChecklistSortMode.due);
+    });
+
+    test('createItem mette la voce in fondo (position = max + 1)', () async {
+      final a = await cat('A');
+      await add(a, '1');
+      await add(a, '2');
+      await add(a, '3');
+      final items = (await repo.watchItems('t').first)
+        ..sort((x, y) => x.position.compareTo(y.position));
+      expect(items.map((i) => i.title), ['1', '2', '3']);
+      expect(items.map((i) => i.position), [0, 1, 2]);
+    });
+
+    test(
+      'setSortMode(manual) conserva l\'ordine per scadenza visibile',
+      () async {
+        final a = await cat('A');
+        await add(a, 'senza');
+        await add(a, 'lontana', due: DateTime.utc(2027, 5, 1));
+        await add(a, 'vicina', due: DateTime.utc(2027, 2, 1));
+        expect(await titles(a), ['vicina', 'lontana', 'senza']);
+
+        await repo.setSortMode(a, ChecklistSortMode.manual);
+        expect((await category(a)).sortModeValue, ChecklistSortMode.manual);
+        final items = (await repo.watchItems('t').first)
+          ..sort((x, y) => x.position.compareTo(y.position));
+        expect(items.map((i) => i.title), ['vicina', 'lontana', 'senza']);
+        expect(items.map((i) => i.position), [0, 1, 2]);
+        expect(await titles(a), ['vicina', 'lontana', 'senza']);
+      },
+    );
+
+    test('setSortMode(due) ignora le posizioni', () async {
+      final a = await cat('A');
+      await add(a, 'senza');
+      await add(a, 'vicina', due: DateTime.utc(2027, 2, 1));
+      await repo.setSortMode(a, ChecklistSortMode.manual);
+      final senza = (await repo.watchItems('t').first).firstWhere(
+        (i) => i.title == 'senza',
+      );
+      await repo.moveItem(senza.id, toCategoryId: a, toIndex: 0);
+      expect(await titles(a), ['senza', 'vicina']);
+
+      await repo.setSortMode(a, ChecklistSortMode.due);
+      expect((await category(a)).sortModeValue, ChecklistSortMode.due);
+      expect(await titles(a), ['vicina', 'senza']);
+    });
+
+    test('moveItem nella stessa categoria manuale, da 0 a 2', () async {
+      final a = await cat('A');
+      final first = await add(a, '1');
+      await add(a, '2');
+      await add(a, '3');
+      await repo.setSortMode(a, ChecklistSortMode.manual);
+      await repo.moveItem(first, toCategoryId: a, toIndex: 2);
+      expect(await titles(a), ['2', '3', '1']);
+    });
+
+    test(
+      'moveItem verso un\'altra categoria manuale inserisce a toIndex',
+      () async {
+        final a = await cat('A');
+        final b = await cat('B');
+        final moved = await add(a, 'x');
+        await add(b, 'b1');
+        await add(b, 'b2');
+        await repo.setSortMode(b, ChecklistSortMode.manual);
+        await repo.moveItem(moved, toCategoryId: b, toIndex: 1);
+        expect(await titles(b), ['b1', 'x', 'b2']);
+        expect(await titles(a), isEmpty);
+      },
+    );
+
+    test('toIndex conta solo le voci attive', () async {
+      final a = await cat('A');
+      final b = await cat('B');
+      final moved = await add(a, 'x');
+      final done = await add(b, 'fatta');
+      await add(b, 'b1');
+      await add(b, 'b2');
+      await repo.setDone(done, true);
+      await repo.setSortMode(b, ChecklistSortMode.manual);
+      await repo.moveItem(moved, toCategoryId: b, toIndex: 1);
+      expect(await titles(b), ['b1', 'x', 'b2']);
+    });
+
+    test(
+      'moveItem verso una categoria per scadenza: va al posto suo',
+      () async {
+        final a = await cat('A');
+        final b = await cat('B');
+        final moved = await add(a, 'x', due: DateTime.utc(2027, 3, 1));
+        await add(b, 'presto', due: DateTime.utc(2027, 2, 1));
+        await add(b, 'tardi', due: DateTime.utc(2027, 4, 1));
+        await add(b, 'senza');
+        await repo.moveItem(moved, toCategoryId: b, toIndex: 0);
+        expect(await titles(b), ['presto', 'x', 'tardi', 'senza']);
+      },
+    );
+
+    test('moveItem verso una categoria vuota', () async {
+      final a = await cat('A');
+      final b = await cat('B');
+      final moved = await add(a, 'x');
+      await repo.setSortMode(b, ChecklistSortMode.manual);
+      await repo.moveItem(moved, toCategoryId: b, toIndex: 0);
+      expect(await titles(b), ['x']);
+    });
+
+    test('moveItem aggiorna updatedAt della voce spostata', () async {
+      final a = await cat('A');
+      final moved = await add(a, 'x');
+      final before = (await repo.watchItems('t').first).single;
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await repo.moveItem(moved, toCategoryId: a, toIndex: 0);
+      final after = (await repo.watchItems('t').first).single;
+      expect(after.updatedAt.isAfter(before.updatedAt), isTrue);
+    });
+
+    test('updateItem con cambio di categoria: in fondo alla nuova', () async {
+      final a = await cat('A');
+      final b = await cat('B');
+      final moved = await add(a, 'x');
+      await add(b, 'b1');
+      await repo.setSortMode(b, ChecklistSortMode.manual);
+      await repo.updateItem(moved, categoryId: b, title: 'x', dueDate: null);
+      expect(await titles(b), ['b1', 'x']);
+    });
+
+    test(
+      'restoreItem riporta la voce con la stessa categoria e posizione',
+      () async {
+        final a = await cat('A');
+        await add(a, '1');
+        final second = await add(a, '2');
+        final before = (await repo.watchItems('t').first).firstWhere(
+          (i) => i.id == second,
+        );
+        await repo.deleteItem(second);
+        expect(await repo.watchItems('t').first, hasLength(1));
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        await repo.restoreItem(second);
+        final after = (await repo.watchItems('t').first).firstWhere(
+          (i) => i.id == second,
+        );
+        expect(after.deletedAt, isNull);
+        expect(after.categoryId, a);
+        expect(after.position, before.position);
+        expect(after.updatedAt.isAfter(before.updatedAt), isTrue);
+      },
+    );
   });
 }
