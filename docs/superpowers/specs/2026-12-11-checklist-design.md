@@ -154,3 +154,71 @@ italiano): **Da prenotare, Documenti, Vestiti, Igiene, Elettronica, Varie**.
 - Se "Ordina categorie" è una pagina o un foglio dal basso.
 - Nomi esatti di file, classi, provider e chiavi ARB, nel rispetto della struttura del
   progetto.
+
+---
+
+## Aggiornamento dell'11 dicembre 2026 — meccaniche delle app ToDo
+
+Dopo un'analisi di Promemoria (Apple), Microsoft To Do, Todoist, Things 3, Google Tasks e
+TickTick, Davide ha scelto di portare nella Checklist tutte queste meccaniche. Questa
+sezione **sostituisce** le regole precedenti dove sono in contrasto.
+
+```
+ Checklist                              3/12  ⋮
+ ▾ Da prenotare   · per scadenza ─── 1/3  ⋮
+ ○ Ryokan Kyoto            entro 10 gen ⚠
+ ○ Cambiare yen            entro 20 gen
+   + Aggiungi voce
+   ▸ Completate (1)
+ ▾ Valigia        · manuale ──────── 0/2  ⋮
+ ≡ ○ Passaporto
+ ≡ ○ Adattatore prese
+   + Aggiungi voce▏          (scrivi, Invio, la successiva)
+ ▸ Elettronica ───────────────────── 0/4  ⋮      (chiusa)
+                                   [ + Nuova voce ]
+ ┌──────────────────────────────────────────┐
+ │ «Passaporto» completata        ANNULLA   │
+ └──────────────────────────────────────────┘
+```
+
+1. **Aggiunta veloce in linea.** In fondo a ogni categoria aperta c'è la riga
+   "+ Aggiungi voce". Toccandola diventa un campo di testo: Invio salva la voce e lascia il
+   campo aperto e vuoto per la successiva; Invio con il campo vuoto, o un tocco fuori, lo
+   chiude. Stesso limite di lunghezza del modulo. Il pulsante "+ Nuova voce" e il modulo
+   completo restano per scadenza e categoria.
+2. **Cerchio al posto della casella.** Tocco sul cerchio: piccola animazione di spunta e
+   una vibrazione leggera (`HapticFeedback`, nessun pacchetto). Dopo la spunta compare in
+   basso "«titolo» completata · Annulla" per circa 4 secondi.
+3. **Completate raccolte.** In ogni categoria le voci fatte stanno in un gruppo
+   "Completate (N)" in fondo, chiuso all'inizio, che si apre e si chiude con un tocco.
+4. **Swipe.** Verso sinistra: elimina subito (sfondo rosso, cestino) con
+   "«titolo» eliminata · Annulla". Verso destra: completa (o toglie la spunta a una voce già
+   fatta). **Eliminare una voce non chiede più conferma** (c'è Annulla); cancellare una
+   **categoria** con voci continua a chiederla.
+5. **Categorie richiudibili.** Tocco sul titolo della categoria: si chiude o si apre
+   (freccia ▾/▸). Lo stato vale finché l'app resta aperta (non si salva: scelta di Claude).
+6. **Date rapide nel modulo.** Sopra il calendario: "Oggi", "Domani", "Tra una settimana",
+   "Scegli…" e "Nessuna".
+7. **Ordine per categoria: "Per scadenza" o "Manuale"** (scelta di Davide), dal menu ⋮
+   della categoria. Le categorie nuove e quelle pronte partono **per scadenza** (la regola
+   di prima: prima le voci con scadenza dalla più vicina, poi le altre in ordine di
+   creazione). In **manuale** una voce nuova va in fondo e l'ordine è quello che decidi tu.
+   - **Trascinare:** tenendo premuta una voce la si sposta. Dentro una categoria manuale
+     cambia posizione; in una categoria per scadenza non si riordina (l'ordine è
+     automatico). Una voce si può trascinare anche in un'altra categoria: se quella è
+     manuale prende il punto in cui la lasci, se è per scadenza prende il posto che le
+     spetta.
+   - Passando da "Per scadenza" a "Manuale" l'ordine di partenza è quello che si vedeva.
+
+### Dati in più
+- `ChecklistCategories.sortMode`: `due` (per scadenza, predefinito) o `manual`.
+- `ChecklistItems.position`: intero, usato in modalità manuale.
+- Migrazione **3 → 4** (la versione 3 è già sul simulatore di Davide): aggiunge le due
+  colonne; `sortMode = due` per tutte, `position` delle voci esistenti nell'ordine di
+  creazione dentro ogni categoria.
+- Annulla dopo una cancellazione rimette `deletedAt` a null (e aggiorna `updatedAt`).
+
+### Scelte fatte da Claude (da verificare)
+- Lo stato aperto/chiuso di categorie e "Completate" non si salva.
+- Annulla dura circa 4 secondi; una nuova azione sostituisce la barra precedente.
+- Nella modalità "Per scadenza" il trascinamento serve solo a cambiare categoria.
