@@ -20,6 +20,7 @@ class TripMapStop {
     required this.number,
     required this.position,
     required this.color,
+    required this.textColor,
   });
 
   final String id;
@@ -27,16 +28,20 @@ class TripMapStop {
   final GeoPoint position;
   final Color color;
 
+  /// Colore del numero scritto sul segnaposto: deve contrastare con [color].
+  final Color textColor;
+
   @override
   bool operator ==(Object other) =>
       other is TripMapStop &&
       other.id == id &&
       other.number == number &&
       other.position == position &&
-      other.color == color;
+      other.color == color &&
+      other.textColor == textColor;
 
   @override
-  int get hashCode => Object.hash(id, number, position, color);
+  int get hashCode => Object.hash(id, number, position, color, textColor);
 }
 
 /// Cosa disegnare. [stops] sono già in ordine di arrivo: la linea li unisce
@@ -86,8 +91,72 @@ final tripMapProvider = Provider<TripMapBuilder>(
   );
 }
 
+/// Porta ogni longitudine entro 180° da quella del punto precedente (sommando
+/// o togliendo 360), così un percorso che attraversa l'antimeridiano resta
+/// continuo (es. Tokyo 139.7 -> Honolulu -157.9 diventa 202.1). Il primo
+/// punto non cambia.
+List<GeoPoint> unwrapLongitudes(List<GeoPoint> points) {
+  final result = <GeoPoint>[];
+  for (final p in points) {
+    if (result.isEmpty) {
+      result.add(p);
+      continue;
+    }
+    var lng = p.lng;
+    final prev = result.last.lng;
+    while (lng - prev > 180) {
+      lng -= 360;
+    }
+    while (lng - prev < -180) {
+      lng += 360;
+    }
+    result.add(lng == p.lng ? p : GeoPoint(p.lat, lng));
+  }
+  return result;
+}
+
+/// Dove puntare la camera.
+sealed class CameraTarget {
+  const CameraTarget();
+}
+
+/// Un punto con zoom da città (tappe uguali o quasi sovrapposte).
+class CameraOnPoint extends CameraTarget {
+  const CameraOnPoint(this.center, this.zoom);
+  final GeoPoint center;
+  final double zoom;
+}
+
+/// Un riquadro da inquadrare (longitudini già srotolate: può superare 180).
+class CameraOnBounds extends CameraTarget {
+  const CameraOnBounds(this.southWest, this.northEast);
+  final GeoPoint southWest;
+  final GeoPoint northEast;
+}
+
+/// Sotto questa estensione (in gradi, su entrambi gli assi) le tappe sono
+/// "vicinissime": inquadrarle con il riquadro zoomerebbe a 18-20.
+const _closeSpanDegrees = 0.02;
+
+/// Come inquadrare [points]: null se vuota; un punto con zoom 10 se sono
+/// tutti vicinissimi; altrimenti il riquadro (dopo [unwrapLongitudes]).
+CameraTarget? cameraTargetOf(List<GeoPoint> points) {
+  final bounds = boundsOf(unwrapLongitudes(points));
+  if (bounds == null) return null;
+  final sw = bounds.southWest, ne = bounds.northEast;
+  if (ne.lat - sw.lat < _closeSpanDegrees &&
+      ne.lng - sw.lng < _closeSpanDegrees) {
+    return CameraOnPoint(
+      GeoPoint((sw.lat + ne.lat) / 2, (sw.lng + ne.lng) / 2),
+      10,
+    );
+  }
+  return CameraOnBounds(sw, ne);
+}
+
 /// Le tappe come GeoJSON di punti: ogni feature ha come `id` quello della
-/// tappa e come proprietà id, numero (testo) e colore ("#rrggbb").
+/// tappa e come proprietà id, numero (testo), colore e colore del testo
+/// ("#rrggbb"). Le coordinate restano quelle vere: MapLibre ripete il mondo.
 Map<String, dynamic> stopsGeoJson(List<TripMapStop> stops) => {
   'type': 'FeatureCollection',
   'features': [
@@ -103,32 +172,38 @@ Map<String, dynamic> stopsGeoJson(List<TripMapStop> stops) => {
           'id': s.id,
           'number': '${s.number}',
           'color': hexColor(s.color),
+          'textColor': hexColor(s.textColor),
         },
       },
   ],
 };
 
-/// Il percorso come GeoJSON: una LineString `[lng, lat]` nell'ordine dato,
-/// oppure nessuna feature con meno di due tappe.
-Map<String, dynamic> routeGeoJson(List<TripMapStop> stops) => {
-  'type': 'FeatureCollection',
-  'features': [
-    if (stops.length >= 2)
-      {
-        'type': 'Feature',
-        'geometry': {
-          'type': 'LineString',
-          'coordinates': [
-            for (final s in stops) [s.position.lng, s.position.lat],
-          ],
+/// Il percorso come GeoJSON: una LineString `[lng, lat]` nell'ordine dato
+/// (longitudini srotolate, vedi [unwrapLongitudes]), oppure nessuna feature
+/// con meno di due tappe.
+Map<String, dynamic> routeGeoJson(List<TripMapStop> stops) {
+  final points = unwrapLongitudes([for (final s in stops) s.position]);
+  return {
+    'type': 'FeatureCollection',
+    'features': [
+      if (stops.length >= 2)
+        {
+          'type': 'Feature',
+          'geometry': {
+            'type': 'LineString',
+            'coordinates': [
+              for (final p in points) [p.lng, p.lat],
+            ],
+          },
+          'properties': <String, dynamic>{},
         },
-        'properties': <String, dynamic>{},
-      },
-  ],
-};
+    ],
+  };
+}
 
 const _routeSource = 'trip-route';
 const _stopsSource = 'trip-stops';
+const _routeCasingLayer = 'trip-route-casing';
 const _routeLayer = 'trip-route-line';
 const _circlesLayer = 'trip-stops-circles';
 const _numbersLayer = 'trip-stops-numbers';
@@ -147,6 +222,9 @@ class _TripMapViewState extends State<_TripMapView> {
   bool _styleLoaded = false;
   bool _timedOut = false;
   bool _fitted = false;
+
+  /// Sorgenti e layer creati con successo sullo stile attuale.
+  bool _layersReady = false;
   Timer? _timer;
 
   /// Ultima operazione su MapLibre messa in coda: ne gira una alla volta.
@@ -192,7 +270,20 @@ class _TripMapViewState extends State<_TripMapView> {
       final controller = _controller;
       if (!mounted || controller == null || !_styleLoaded) return;
       final spec = widget.spec;
+      _layersReady = false;
       await controller.addGeoJsonSource(_routeSource, routeGeoJson(spec.stops));
+      // Bordo bianco sotto la linea tratteggiata: si legge sulla base chiara
+      // anche con il tema scuro.
+      await controller.addLineLayer(
+        _routeSource,
+        _routeCasingLayer,
+        const ml.LineLayerProperties(
+          lineColor: '#FFFFFF',
+          lineWidth: 6,
+          lineCap: 'round',
+        ),
+        enableInteraction: false,
+      );
       await controller.addLineLayer(
         _routeSource,
         _routeLayer,
@@ -221,19 +312,21 @@ class _TripMapViewState extends State<_TripMapView> {
         const ml.SymbolLayerProperties(
           textField: ['get', 'number'],
           textSize: 13,
-          textColor: '#FFFFFF',
+          textColor: ['get', 'textColor'],
           textFont: ['Noto Sans Bold'],
           textAllowOverlap: true,
           textIgnorePlacement: true,
         ),
         enableInteraction: false,
       );
+      _layersReady = true;
       if (!_fitted) {
         _fitted = true;
         await _fitAll();
       }
     } catch (_) {
-      // Ignoro: al prossimo cambio di tappe si riprova ad aggiornare.
+      // Ignoro: se l'inizializzazione fallisce, il prossimo aggiornamento dei
+      // dati (vedi _updateData) riprova a creare sorgenti e layer.
     }
   }
 
@@ -242,6 +335,11 @@ class _TripMapViewState extends State<_TripMapView> {
     try {
       final controller = _controller;
       if (!mounted || controller == null || !_styleLoaded) return;
+      if (!_layersReady) {
+        // Sorgenti mai create (init fallita): le creo ora.
+        await _initLayers();
+        return;
+      }
       final stops = widget.spec.stops;
       await controller.setGeoJsonSource(_routeSource, routeGeoJson(stops));
       await controller.setGeoJsonSource(_stopsSource, stopsGeoJson(stops));
@@ -254,27 +352,33 @@ class _TripMapViewState extends State<_TripMapView> {
     try {
       final controller = _controller;
       if (!mounted || controller == null || !_styleLoaded) return;
-      final bounds = boundsOf([for (final s in widget.spec.stops) s.position]);
-      if (bounds == null) return;
-      final sw = bounds.southWest, ne = bounds.northEast;
-      if (sw == ne) {
-        await controller.moveCamera(
-          ml.CameraUpdate.newLatLngZoom(ml.LatLng(sw.lat, sw.lng), 10),
-        );
-      } else {
-        await controller.moveCamera(
-          ml.CameraUpdate.newLatLngBounds(
-            ml.LatLngBounds(
-              southwest: ml.LatLng(sw.lat, sw.lng),
-              northeast: ml.LatLng(ne.lat, ne.lng),
+      final target = cameraTargetOf([
+        for (final s in widget.spec.stops) s.position,
+      ]);
+      switch (target) {
+        case null:
+          return;
+        case CameraOnPoint(:final center, :final zoom):
+          await controller.moveCamera(
+            ml.CameraUpdate.newLatLngZoom(
+              ml.LatLng(center.lat, center.lng),
+              zoom,
             ),
-            left: 60,
-            top: 60,
-            right: 60,
-            // Spazio per le schede in basso.
-            bottom: 200,
-          ),
-        );
+          );
+        case CameraOnBounds(:final southWest, :final northEast):
+          await controller.moveCamera(
+            ml.CameraUpdate.newLatLngBounds(
+              ml.LatLngBounds(
+                southwest: ml.LatLng(southWest.lat, southWest.lng),
+                northeast: ml.LatLng(northEast.lat, northEast.lng),
+              ),
+              left: 60,
+              top: 60,
+              right: 60,
+              // Spazio per le schede in basso.
+              bottom: 200,
+            ),
+          );
       }
     } catch (_) {
       // Ignoro: la camera resta dov'è.
@@ -283,7 +387,7 @@ class _TripMapViewState extends State<_TripMapView> {
 
   /// Tocco su un segnaposto: la spec si legge al momento del tocco.
   void _onFeatureTapped(
-    dynamic point,
+    math.Point<double> point,
     ml.LatLng coordinates,
     String id,
     String layerId,

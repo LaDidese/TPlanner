@@ -36,6 +36,7 @@ class TripMapResult {
           number: i + 1,
           position: position,
           color: stopColorIn(colors, stop, stops),
+          textColor: textColorOn(stopColorIn(colors, stop, stops)),
         ),
   ];
   return (stops: mapStops, missing: stops.length - mapStops.length);
@@ -176,7 +177,7 @@ class _StopCard extends StatelessWidget {
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: color,
-          foregroundColor: Colors.white,
+          foregroundColor: textColorOn(color),
           child: Text('$number'),
         ),
         title: Text(stop.name),

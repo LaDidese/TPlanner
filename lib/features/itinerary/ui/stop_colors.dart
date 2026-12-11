@@ -21,3 +21,10 @@ Color stopColor(ColorScheme colors, int? index) {
 /// sposta i colori delle altre. [stop] null = senza tappa (grigio).
 Color stopColorIn(ColorScheme colors, Stop? stop, List<Stop> stops) =>
     stopColor(colors, stop == null ? null : stops.indexOf(stop));
+
+/// Colore del testo (bianco o nero) leggibile sopra [background]: in tema
+/// scuro i colori delle tappe sono chiari e il bianco non si leggerebbe.
+Color textColorOn(Color background) =>
+    ThemeData.estimateBrightnessForColor(background) == Brightness.dark
+    ? Colors.white
+    : Colors.black;

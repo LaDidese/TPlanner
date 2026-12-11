@@ -96,6 +96,25 @@ void main() {
     expect(r.stops[1].color, stopColorIn(colors, c, [a, b, c]));
   });
 
+  testWidgets('tripMapStopsOf: testo leggibile in tema scuro', (tester) async {
+    final dark = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF3366CC),
+      brightness: Brightness.dark,
+    );
+    final r = tripMapStopsOf([a, b, c], dark);
+    for (final s in r.stops) {
+      // Sfondo chiaro: il testo deve essere scuro, non bianco.
+      expect(s.textColor, isNot(Colors.white));
+      expect(ThemeData.estimateBrightnessForColor(s.color), Brightness.light);
+      expect(s.textColor, Colors.black);
+    }
+    // Tema chiaro con primario scuro: testo bianco.
+    final light = ColorScheme.fromSeed(seedColor: const Color(0xFF3366CC));
+    final lr = tripMapStopsOf([a, b, c], light);
+    expect(lr.stops.first.color, light.primary);
+    expect(lr.stops.first.textColor, Colors.white);
+  });
+
   testWidgets('avviso tappe senza posizione apre l\'elenco', (tester) async {
     final result = await pump(tester);
     await open(tester);
