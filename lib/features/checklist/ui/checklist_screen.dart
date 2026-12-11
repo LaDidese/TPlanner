@@ -36,12 +36,13 @@ class ChecklistScreen extends ConsumerWidget {
   /// Chiede il nome e crea una categoria in fondo. Restituisce il suo ID,
   /// o null se l'utente annulla o il salvataggio non riesce.
   Future<String?> _newCategory(BuildContext context, WidgetRef ref) async {
+    // Il repository si legge prima dell'attesa: dopo, la pagina potrebbe
+    // non esserci più.
+    final repo = ref.read(checklistRepositoryProvider);
     final name = await showCategoryNameDialog(context);
     if (name == null) return null;
     try {
-      return await ref
-          .read(checklistRepositoryProvider)
-          .createCategory(tripId: tripId, name: name);
+      return await repo.createCategory(tripId: tripId, name: name);
     } catch (e) {
       if (context.mounted) showSaveError(context, e);
       return null;
@@ -362,8 +363,11 @@ class _ItemRow extends StatelessWidget {
     final dueColor = overdue ? colors.error : colors.onSurfaceVariant;
 
     return ListTile(
+      // ListTile non unisce le etichette dei figli: senza semanticLabel
+      // VoiceOver direbbe solo "casella" senza dire quale voce.
       leading: Checkbox(
         value: item.done,
+        semanticLabel: item.title,
         onChanged: (value) => onToggle(value ?? false),
       ),
       title: Text(

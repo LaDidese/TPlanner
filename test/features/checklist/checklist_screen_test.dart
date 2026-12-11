@@ -176,6 +176,36 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
+  testWidgets('la casella ha come etichetta il titolo della voce', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await openChecklist(tester, items: [('Hotel', 'Da prenotare', null)]);
+
+    // Il nodo della casella (non quello della riga) porta il titolo.
+    final checkbox = find.byType(Checkbox);
+    expect(find.bySemanticsLabel('Hotel'), findsWidgets);
+    expect(
+      tester.getSemantics(checkbox),
+      matchesSemantics(
+        label: 'Hotel',
+        hasCheckedState: true,
+        isChecked: false,
+        hasEnabledState: true,
+        isEnabled: true,
+        isFocusable: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+      ),
+    );
+    await tester.tap(checkbox);
+    await settle(tester);
+
+    expect((await savedItems(tester)).single.done, isTrue);
+    semantics.dispose();
+    await closeDatabase(tester, db.close);
+  });
+
   testWidgets('scadenza passata: avviso; scadenza oggi: niente avviso', (
     tester,
   ) async {
