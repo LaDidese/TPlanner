@@ -176,5 +176,11 @@
     "placeholders": {
       "text": { "type": "String" }
     }
-  }
+  },
+  "checklistDefaultBooking": "Da prenotare",
+  "checklistDefaultDocuments": "Documenti",
+  "checklistDefaultClothes": "Vestiti",
+  "checklistDefaultToiletries": "Igiene",
+  "checklistDefaultElectronics": "Elettronica",
+  "checklistDefaultMisc": "Varie"
 }

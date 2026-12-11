@@ -35,6 +35,9 @@ class TripRepository {
   /// Crea un viaggio e restituisce il suo ID.
   ///
   /// Le date vengono convertite in giorni del calendario UTC.
+  /// Insieme al viaggio crea una categoria della checklist per ogni nome
+  /// in [defaultCategoryNames] (`position` 0..n-1), tutto in una
+  /// transazione: se una categoria fallisce non resta nemmeno il viaggio.
   /// Lancia [ArgumentError] se la fine è prima dell'inizio.
   Future<String> createTrip({
     required String title,
@@ -43,6 +46,7 @@ class TripRepository {
     required DateTime endDate,
     required String timeZone,
     required String baseCurrency,
+    required List<String> defaultCategoryNames,
   }) async {
     final start = calendarDateUtc(startDate);
     final end = calendarDateUtc(endDate);
@@ -50,19 +54,32 @@ class TripRepository {
       throw ArgumentError('La data di fine è prima della data di inizio');
     }
 
-    final row = await _db
-        .into(_db.trips)
-        .insertReturning(
-          TripsCompanion.insert(
-            title: title.trim(),
-            destination: destination.trim(),
-            startDate: start,
-            endDate: end,
-            timeZone: timeZone,
-            baseCurrency: baseCurrency.toUpperCase(),
-          ),
-        );
-    return row.id;
+    return _db.transaction(() async {
+      final row = await _db
+          .into(_db.trips)
+          .insertReturning(
+            TripsCompanion.insert(
+              title: title.trim(),
+              destination: destination.trim(),
+              startDate: start,
+              endDate: end,
+              timeZone: timeZone,
+              baseCurrency: baseCurrency.toUpperCase(),
+            ),
+          );
+      for (final (i, name) in defaultCategoryNames.indexed) {
+        await _db
+            .into(_db.checklistCategories)
+            .insert(
+              ChecklistCategoriesCompanion.insert(
+                tripId: row.id,
+                name: name,
+                position: i,
+              ),
+            );
+      }
+      return row.id;
+    });
   }
 
   /// Cancellazione morbida: segna il viaggio come cancellato.

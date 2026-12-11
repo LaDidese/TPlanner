@@ -9,6 +9,7 @@ import 'generated/schema.dart';
 
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -91,6 +92,59 @@ void main() {
         ]);
         expect(await newDb.select(newDb.stops).get(), isEmpty);
         expect(await newDb.select(newDb.itineraryItems).get(), isEmpty);
+      },
+    );
+  });
+
+  // Migrazione v2 -> v3: i viaggi esistenti (non cancellati) ricevono le
+  // sei categorie pronte; quelli cancellati no.
+  test('da v2 a v3 i viaggi attivi ricevono le categorie pronte', () async {
+    const liveId = '0b6f6f0e-3c1a-4d2e-9f3a-1a2b3c4d5e6f';
+    const deletedId = '1c7a7a1f-4d2b-4e3f-8a4b-2b3c4d5e6f70';
+
+    v2.TripsData trip(String id, {String? deletedAt}) => v2.TripsData(
+      id: id,
+      createdAt: '2026-12-01T10:00:00.000Z',
+      updatedAt: '2026-12-01T10:00:00.000Z',
+      deletedAt: deletedAt,
+      title: 'Giappone 2027',
+      destination: 'Tokyo',
+      startDate: '2027-04-01T00:00:00.000Z',
+      endDate: '2027-04-15T00:00:00.000Z',
+      timeZone: 'Asia/Tokyo',
+      baseCurrency: 'JPY',
+    );
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 2,
+      newVersion: 3,
+      createOld: v2.DatabaseAtV2.new,
+      createNew: v3.DatabaseAtV3.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(oldDb.trips, trip(liveId));
+        batch.insert(
+          oldDb.trips,
+          trip(deletedId, deletedAt: '2026-12-05T10:00:00.000Z'),
+        );
+      },
+      validateItems: (newDb) async {
+        final categories = await (newDb.select(
+          newDb.checklistCategories,
+        )..orderBy([(c) => OrderingTerm.asc(c.position)])).get();
+        expect(categories.map((c) => c.tripId).toSet(), {liveId});
+        expect(categories.map((c) => c.name), [
+          'Da prenotare',
+          'Documenti',
+          'Vestiti',
+          'Igiene',
+          'Elettronica',
+          'Varie',
+        ]);
+        expect(categories.map((c) => c.position), [0, 1, 2, 3, 4, 5]);
+        expect(categories.every((c) => c.id.isNotEmpty), isTrue);
+        expect(categories.map((c) => c.id).toSet(), hasLength(6));
+        expect(await newDb.select(newDb.checklistItems).get(), isEmpty);
       },
     );
   });

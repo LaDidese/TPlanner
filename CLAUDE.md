@@ -48,7 +48,8 @@ Obiettivo: pubblicarla sull'App Store. Prima iOS, poi Android con lo stesso codi
   title, place, notes, kind (`activity` | `transport` | `stay`)
   - la tappa di un giorno si ricava dalle date (vedi `docs/superpowers/specs/2026-12-08-itinerario-design.md`)
 - `ActivityParticipant`: itemId, memberId (chi partecipa a cosa)
-- `ChecklistItem`: id, tripId, title, dueDate?, assigneeId?, done
+- `ChecklistItem`: id, tripId, categoryId, title, dueDate?, assigneeId?, done, completedAt?
+- `ChecklistCategory`: id, tripId, name, position
 - `Expense`: id, tripId, payerId, amountMinor, currency, fxRateToBase, category, date, note
 - `ExpenseShare`: expenseId, memberId, shareMinor
 - `Document`: id, tripId, title, kind, localPath, expiresAt?

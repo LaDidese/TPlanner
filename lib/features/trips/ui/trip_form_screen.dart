@@ -6,6 +6,7 @@ import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/core/utils/date_input.dart';
 
 import 'package:tplanner/core/utils/reference_data.dart';
+import 'package:tplanner/features/checklist/ui/default_categories.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/ui/trip_dates_text.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
@@ -73,6 +74,9 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
             endDate: _dates!.end,
             timeZone: _timeZone,
             baseCurrency: _currency,
+            defaultCategoryNames: defaultChecklistCategoryNames(
+              AppLocalizations.of(context),
+            ),
           );
       // Dopo un'attesa (await) la schermata potrebbe essere già stata chiusa:
       // `mounted` dice se esiste ancora.

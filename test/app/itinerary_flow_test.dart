@@ -44,6 +44,7 @@ void main() {
         endDate: DateTime(2027, 5, lastDay),
         timeZone: 'Europe/Rome',
         baseCurrency: 'EUR',
+        defaultCategoryNames: const [],
       ),
     ))!;
     if (prepare != null) {

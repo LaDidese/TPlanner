@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../../features/checklist/data/checklist_tables.dart';
 import '../../features/itinerary/data/itinerary_items_table.dart';
 import '../../features/itinerary/data/stops_table.dart';
 import '../../features/trips/data/trips_table.dart';
@@ -16,16 +17,19 @@ part 'app_database.g.dart';
 ///
 /// Qui si elencano tutte le tabelle. Quando aggiungeremo una tabella
 /// o una colonna, aumenteremo [schemaVersion] e scriveremo una migrazione.
-@DriftDatabase(tables: [Trips, Stops, ItineraryItems])
+@DriftDatabase(
+  tables: [Trips, Stops, ItineraryItems, ChecklistCategories, ChecklistItems],
+)
 class AppDatabase extends _$AppDatabase {
   /// [executor] serve solo nei test, per usare un database in memoria.
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   /// Storia delle versioni:
   /// 1. tabella `trips`;
-  /// 2. tabelle `stops` e `itinerary_items` (pagina Itinerario).
+  /// 2. tabelle `stops` e `itinerary_items` (pagina Itinerario);
+  /// 3. tabelle `checklist_categories` e `checklist_items` (pagina Checklist).
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   /// Come passare da una versione all'altra senza perdere i dati.
   ///
@@ -40,6 +44,35 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.createTable(stops);
         await m.createTable(itineraryItems);
+      }
+      if (from < 3) {
+        await m.createTable(checklistCategories);
+        await m.createTable(checklistItems);
+        // I viaggi già esistenti ricevono le categorie pronte. I nomi sono
+        // letterali italiani perché la migrazione non ha le traduzioni
+        // (AppLocalizations richiede un contesto).
+        const names = [
+          'Da prenotare',
+          'Documenti',
+          'Vestiti',
+          'Igiene',
+          'Elettronica',
+          'Varie',
+        ];
+        final trips = await (select(
+          this.trips,
+        )..where((t) => t.deletedAt.isNull())).get();
+        for (final trip in trips) {
+          for (final (i, name) in names.indexed) {
+            await into(checklistCategories).insert(
+              ChecklistCategoriesCompanion.insert(
+                tripId: trip.id,
+                name: name,
+                position: i,
+              ),
+            );
+          }
+        }
       }
     },
   );

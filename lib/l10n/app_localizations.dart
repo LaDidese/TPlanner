@@ -720,6 +720,42 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Cerca «{text}»'**
   String placeSearchExplicit(String text);
+
+  /// No description provided for @checklistDefaultBooking.
+  ///
+  /// In it, this message translates to:
+  /// **'Da prenotare'**
+  String get checklistDefaultBooking;
+
+  /// No description provided for @checklistDefaultDocuments.
+  ///
+  /// In it, this message translates to:
+  /// **'Documenti'**
+  String get checklistDefaultDocuments;
+
+  /// No description provided for @checklistDefaultClothes.
+  ///
+  /// In it, this message translates to:
+  /// **'Vestiti'**
+  String get checklistDefaultClothes;
+
+  /// No description provided for @checklistDefaultToiletries.
+  ///
+  /// In it, this message translates to:
+  /// **'Igiene'**
+  String get checklistDefaultToiletries;
+
+  /// No description provided for @checklistDefaultElectronics.
+  ///
+  /// In it, this message translates to:
+  /// **'Elettronica'**
+  String get checklistDefaultElectronics;
+
+  /// No description provided for @checklistDefaultMisc.
+  ///
+  /// In it, this message translates to:
+  /// **'Varie'**
+  String get checklistDefaultMisc;
 }
 
 class _AppLocalizationsDelegate

@@ -29,6 +29,7 @@ void main() {
         endDate: DateTime(2027, 4, 15),
         timeZone: 'Asia/Tokyo',
         baseCurrency: 'JPY',
+        defaultCategoryNames: const [],
       ),
     ))!;
 

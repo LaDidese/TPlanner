@@ -397,4 +397,22 @@ class AppLocalizationsIt extends AppLocalizations {
   String placeSearchExplicit(String text) {
     return 'Cerca «$text»';
   }
+
+  @override
+  String get checklistDefaultBooking => 'Da prenotare';
+
+  @override
+  String get checklistDefaultDocuments => 'Documenti';
+
+  @override
+  String get checklistDefaultClothes => 'Vestiti';
+
+  @override
+  String get checklistDefaultToiletries => 'Igiene';
+
+  @override
+  String get checklistDefaultElectronics => 'Elettronica';
+
+  @override
+  String get checklistDefaultMisc => 'Varie';
 }
