@@ -805,11 +805,35 @@ abstract class AppLocalizations {
   /// **'Elimina'**
   String get checklistItemDelete;
 
-  /// No description provided for @checklistItemRemoveDueDate.
+  /// No description provided for @checklistDueToday.
   ///
   /// In it, this message translates to:
-  /// **'Togli la scadenza'**
-  String get checklistItemRemoveDueDate;
+  /// **'Oggi'**
+  String get checklistDueToday;
+
+  /// No description provided for @checklistDueTomorrow.
+  ///
+  /// In it, this message translates to:
+  /// **'Domani'**
+  String get checklistDueTomorrow;
+
+  /// No description provided for @checklistDueNextWeek.
+  ///
+  /// In it, this message translates to:
+  /// **'Tra una settimana'**
+  String get checklistDueNextWeek;
+
+  /// No description provided for @checklistDuePick.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli…'**
+  String get checklistDuePick;
+
+  /// No description provided for @checklistDueNone.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna'**
+  String get checklistDueNone;
 
   /// No description provided for @checklistProgress.
   ///

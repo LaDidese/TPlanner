@@ -191,7 +191,11 @@
   "checklistItemDueDate": "Scadenza",
   "checklistItemNoDueDate": "Nessuna scadenza",
   "checklistItemDelete": "Elimina",
-  "checklistItemRemoveDueDate": "Togli la scadenza",
+  "checklistDueToday": "Oggi",
+  "checklistDueTomorrow": "Domani",
+  "checklistDueNextWeek": "Tra una settimana",
+  "checklistDuePick": "Scegli…",
+  "checklistDueNone": "Nessuna",
   "checklistProgress": "{done}/{total}",
   "@checklistProgress": {
     "placeholders": {

@@ -441,7 +441,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get checklistItemDelete => 'Elimina';
 
   @override
-  String get checklistItemRemoveDueDate => 'Togli la scadenza';
+  String get checklistDueToday => 'Oggi';
+
+  @override
+  String get checklistDueTomorrow => 'Domani';
+
+  @override
+  String get checklistDueNextWeek => 'Tra una settimana';
+
+  @override
+  String get checklistDuePick => 'Scegli…';
+
+  @override
+  String get checklistDueNone => 'Nessuna';
 
   @override
   String checklistProgress(int done, int total) {

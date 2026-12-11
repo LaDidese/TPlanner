@@ -34,6 +34,7 @@ void main() {
     List<String> categoryNames = const ['Documenti', 'Vestiti'],
     String? editItemId,
     bool phoneScreen = false,
+    DateTime? now,
   }) async {
     if (phoneScreen) {
       tester.view.physicalSize = const Size(1179, 2556);
@@ -77,7 +78,7 @@ void main() {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          clockProvider.overrideWithValue(() => DateTime(2027, 5, 10)),
+          clockProvider.overrideWithValue(() => now ?? DateTime(2027, 5, 10)),
           if (failingWrites)
             checklistRepositoryProvider.overrideWithValue(
               _FailingRepository(db),
@@ -173,9 +174,9 @@ void main() {
     await tester.tap(find.text('OK'));
     await settle(tester);
     expect(find.text('Nessuna scadenza'), findsNothing);
-    expect(find.byTooltip('Togli la scadenza'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Scegli…'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Togli la scadenza'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Nessuna'));
     await settle(tester);
     expect(find.text('Nessuna scadenza'), findsOneWidget);
 
@@ -184,6 +185,79 @@ void main() {
     await settle(tester);
     expect((await savedItems(tester)).single.dueDate, isNull);
     await closeDatabase(tester, db.close);
+  });
+
+  group('date rapide', () {
+    final now = DateTime(2027, 1, 10, 9);
+
+    Finder chip(String label) => find.widgetWithText(ChoiceChip, label);
+
+    Future<void> quickAndSave(
+      WidgetTester tester,
+      String label,
+      DateTime? expected,
+    ) async {
+      await openForm(tester, now: now);
+      await tester.enterText(titleField(), 'Visto');
+      await tester.tap(chip(label));
+      await settle(tester);
+      await tester.tap(saveButton());
+      await settle(tester);
+      expect((await savedItems(tester)).single.dueDate, expected);
+      await closeDatabase(tester, db.close);
+    }
+
+    testWidgets('Oggi', (tester) async {
+      await quickAndSave(tester, 'Oggi', DateTime.utc(2027, 1, 10));
+    });
+
+    testWidgets('Domani', (tester) async {
+      await quickAndSave(tester, 'Domani', DateTime.utc(2027, 1, 11));
+    });
+
+    testWidgets('Tra una settimana', (tester) async {
+      await quickAndSave(
+        tester,
+        'Tra una settimana',
+        DateTime.utc(2027, 1, 17),
+      );
+    });
+
+    testWidgets('Nessuna toglie la scadenza', (tester) async {
+      await quickAndSave(tester, 'Nessuna', null);
+    });
+
+    testWidgets('voce con scadenza domani: chip Domani selezionato', (
+      tester,
+    ) async {
+      await openForm(
+        tester,
+        now: now,
+        items: [('Passaporto', 0, DateTime.utc(2027, 1, 11))],
+        edit: 0,
+      );
+      expect(tester.widget<ChoiceChip>(chip('Domani')).selected, isTrue);
+      expect(tester.widget<ChoiceChip>(chip('Oggi')).selected, isFalse);
+      expect(tester.widget<ChoiceChip>(chip('Scegli…')).selected, isFalse);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('data qualunque: selezionato Scegli…', (tester) async {
+      await openForm(
+        tester,
+        now: now,
+        items: [('Passaporto', 0, DateTime.utc(2027, 3, 1))],
+        edit: 0,
+      );
+      expect(tester.widget<ChoiceChip>(chip('Scegli…')).selected, isTrue);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('senza scadenza: selezionato Nessuna', (tester) async {
+      await openForm(tester, now: now);
+      expect(tester.widget<ChoiceChip>(chip('Nessuna')).selected, isTrue);
+      await closeDatabase(tester, db.close);
+    });
   });
 
   testWidgets('scadenza scelta: salvata come data di calendario', (

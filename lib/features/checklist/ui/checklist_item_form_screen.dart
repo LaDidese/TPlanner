@@ -126,6 +126,52 @@ class _ChecklistItemFormScreenState
     if (picked != null) setState(() => _dueDate = calendarDateUtc(picked));
   }
 
+  /// Fila di scelte rapide sotto il campo Scadenza. Selezionata quella che
+  /// corrisponde alla scadenza attuale; "Scegli…" quando la data non è
+  /// oggi, domani o fra una settimana.
+  Widget _quickDates(AppLocalizations l10n, DateTime? dueDate) {
+    final today = calendarDateUtc(ref.read(clockProvider)());
+    // Giorni di calendario, non durate di 24 ore: DateTime.utc normalizza
+    // il giorno oltre fine mese.
+    final tomorrow = DateTime.utc(today.year, today.month, today.day + 1);
+    final nextWeek = DateTime.utc(today.year, today.month, today.day + 7);
+    final isQuick =
+        dueDate == today || dueDate == tomorrow || dueDate == nextWeek;
+
+    Widget chip(String label, bool selected, VoidCallback onTap) => ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
+    );
+
+    return Wrap(
+      spacing: 8,
+      children: [
+        chip(
+          l10n.checklistDueToday,
+          dueDate == today,
+          () => setState(() => _dueDate = today),
+        ),
+        chip(
+          l10n.checklistDueTomorrow,
+          dueDate == tomorrow,
+          () => setState(() => _dueDate = tomorrow),
+        ),
+        chip(
+          l10n.checklistDueNextWeek,
+          dueDate == nextWeek,
+          () => setState(() => _dueDate = nextWeek),
+        ),
+        chip(l10n.checklistDuePick, dueDate != null && !isQuick, _pickDate),
+        chip(
+          l10n.checklistDueNone,
+          dueDate == null,
+          () => setState(() => _dueDate = null),
+        ),
+      ],
+    );
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final categoryId = _categoryId;
@@ -267,14 +313,7 @@ class _ChecklistItemFormScreenState
                     child: InputDecorator(
                       decoration: InputDecoration(
                         labelText: l10n.checklistItemDueDate,
-                        suffixIcon: dueDate == null
-                            ? const Icon(Icons.event)
-                            : IconButton(
-                                icon: const Icon(Icons.clear),
-                                tooltip: l10n.checklistItemRemoveDueDate,
-                                onPressed: () =>
-                                    setState(() => _dueDate = null),
-                              ),
+                        suffixIcon: const Icon(Icons.event),
                       ),
                       child: Text(
                         dueDate == null
@@ -283,6 +322,8 @@ class _ChecklistItemFormScreenState
                       ),
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  _quickDates(l10n, dueDate),
                   const SizedBox(height: 32),
                   FilledButton.icon(
                     onPressed: _saving || _categoryId == null ? null : _save,
