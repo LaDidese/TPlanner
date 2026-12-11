@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
 import 'package:tplanner/features/checklist/ui/checklist_screen.dart';
+import 'package:tplanner/features/checklist/ui/reorder_categories_screen.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/features/expenses/ui/expenses_screen.dart';
 import 'package:tplanner/features/itinerary/ui/item_form_screen.dart';
@@ -34,6 +35,7 @@ import 'package:tplanner/features/trips/ui/trips_list_screen.dart';
 ///   /trips/:tripId/itinerary/stops/:stopId               modifica tappa
 ///   /trips/:tripId/checklist/items/new?category=ID       nuova voce checklist
 ///   /trips/:tripId/checklist/items/:itemId               modifica voce checklist
+///   /trips/:tripId/checklist/categories                  ordina categorie
 ///
 /// Le pagine dell'itinerario si aprono sopra la barra in basso.
 
@@ -132,6 +134,12 @@ final _checklistRoutes = <RouteBase>[
       tripId: state.pathParameters['tripId']!,
       itemId: state.pathParameters['itemId'],
     ),
+  ),
+  GoRoute(
+    path: 'categories',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) =>
+        ReorderCategoriesScreen(tripId: state.pathParameters['tripId']!),
   ),
 ];
 

@@ -439,4 +439,50 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get checklistItemRemoveDueDate => 'Togli la scadenza';
+
+  @override
+  String checklistProgress(int done, int total) {
+    return '$done/$total';
+  }
+
+  @override
+  String get checklistNewCategory => 'Nuova categoria';
+
+  @override
+  String get checklistReorderCategories => 'Ordina categorie';
+
+  @override
+  String get checklistAddItemHere => 'Aggiungi voce qui';
+
+  @override
+  String get checklistRenameCategory => 'Rinomina';
+
+  @override
+  String get checklistDeleteCategory => 'Cancella';
+
+  @override
+  String get checklistCategoryName => 'Nome della categoria';
+
+  @override
+  String get checklistCategoryEmpty => 'Nessuna voce';
+
+  @override
+  String get checklistNoCategories =>
+      'Nessuna categoria. Creane una per iniziare.';
+
+  @override
+  String checklistDeleteCategoryConfirm(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cancellare «$name» e le sue $count voci?',
+      one: 'Cancellare «$name» e la sua voce?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checklistDueDate(String date) {
+    return 'entro $date';
+  }
 }

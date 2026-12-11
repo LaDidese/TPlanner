@@ -804,6 +804,72 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Togli la scadenza'**
   String get checklistItemRemoveDueDate;
+
+  /// No description provided for @checklistProgress.
+  ///
+  /// In it, this message translates to:
+  /// **'{done}/{total}'**
+  String checklistProgress(int done, int total);
+
+  /// No description provided for @checklistNewCategory.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova categoria'**
+  String get checklistNewCategory;
+
+  /// No description provided for @checklistReorderCategories.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordina categorie'**
+  String get checklistReorderCategories;
+
+  /// No description provided for @checklistAddItemHere.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi voce qui'**
+  String get checklistAddItemHere;
+
+  /// No description provided for @checklistRenameCategory.
+  ///
+  /// In it, this message translates to:
+  /// **'Rinomina'**
+  String get checklistRenameCategory;
+
+  /// No description provided for @checklistDeleteCategory.
+  ///
+  /// In it, this message translates to:
+  /// **'Cancella'**
+  String get checklistDeleteCategory;
+
+  /// No description provided for @checklistCategoryName.
+  ///
+  /// In it, this message translates to:
+  /// **'Nome della categoria'**
+  String get checklistCategoryName;
+
+  /// No description provided for @checklistCategoryEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna voce'**
+  String get checklistCategoryEmpty;
+
+  /// No description provided for @checklistNoCategories.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna categoria. Creane una per iniziare.'**
+  String get checklistNoCategories;
+
+  /// No description provided for @checklistDeleteCategoryConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Cancellare «{name}» e la sua voce?} other{Cancellare «{name}» e le sue {count} voci?}}'**
+  String checklistDeleteCategoryConfirm(int count, String name);
+
+  /// No description provided for @checklistDueDate.
+  ///
+  /// In it, this message translates to:
+  /// **'entro {date}'**
+  String checklistDueDate(String date);
 }
 
 class _AppLocalizationsDelegate

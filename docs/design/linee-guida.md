@@ -36,7 +36,7 @@ widget**: si usa il ruolo, così il tema scuro funziona da solo.
 | Testo secondario (luogo, date) | `onSurfaceVariant` | "Shinjuku" |
 | Bordi delle card con bordo e dei campi | `outlineVariant` / `outline` | card "Toscana" |
 | Accento raro (icona di un viaggio, checklist) | `tertiaryContainer` | quadrato viola |
-| Saldo negativo | `error` (soltanto per i soldi in rosso) | "− € 18,40" |
+| Saldo negativo, scadenza passata | `error` (soltanto per i soldi in rosso e le scadenze della checklist passate, sempre con un segno o un'icona) | "− € 18,40", "⚠ entro 10 gen" |
 
 ## 3. Tipografia
 
@@ -169,6 +169,18 @@ destra, 16 px sopra la barra in basso.
   scoperti in grigio. Sotto, una frase che dice se tutti i giorni hanno una tappa.
 - Poi le tappe in righe da 72 px: **numero** in un cerchio
   `secondaryContainer`, nome, "date · N notti", freccia.
+
+### Checklist
+- In cima una riga con "Checklist", il totale "fatte/totali" (cifre tabulari) e
+  il menu ⋮ con **Nuova categoria** e **Ordina categorie** (pagina con le
+  categorie trascinabili dalla maniglia).
+- Una sezione per categoria: nome in `titleSmall` `primary`, "fatte/totali" in
+  `labelMedium` e menu ⋮ (**Aggiungi voce qui**, **Rinomina**, **Cancella**).
+  Una categoria vuota mostra "Nessuna voce".
+- Voce: casella a sinistra, titolo (grigio e barrato se fatta), sotto
+  "entro 10 gen". Scadenza passata: data in `error` con `warning_amber`.
+- FAB "Nuova voce". Senza categorie: stato vuoto con il pulsante
+  "Nuova categoria", e il FAB chiede prima il nome di una categoria.
 
 ### Card "Adesso" (Oggi, passo futuro)
 Card in evidenza `primaryContainer`, raggio 16: etichetta "ADESSO · 10:00",

@@ -190,5 +190,33 @@
   "checklistItemDueDate": "Scadenza",
   "checklistItemNoDueDate": "Nessuna scadenza",
   "checklistItemDelete": "Elimina",
-  "checklistItemRemoveDueDate": "Togli la scadenza"
+  "checklistItemRemoveDueDate": "Togli la scadenza",
+  "checklistProgress": "{done}/{total}",
+  "@checklistProgress": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "checklistNewCategory": "Nuova categoria",
+  "checklistReorderCategories": "Ordina categorie",
+  "checklistAddItemHere": "Aggiungi voce qui",
+  "checklistRenameCategory": "Rinomina",
+  "checklistDeleteCategory": "Cancella",
+  "checklistCategoryName": "Nome della categoria",
+  "checklistCategoryEmpty": "Nessuna voce",
+  "checklistNoCategories": "Nessuna categoria. Creane una per iniziare.",
+  "checklistDeleteCategoryConfirm": "{count, plural, =1{Cancellare «{name}» e la sua voce?} other{Cancellare «{name}» e le sue {count} voci?}}",
+  "@checklistDeleteCategoryConfirm": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "name": { "type": "String" }
+    }
+  },
+  "checklistDueDate": "entro {date}",
+  "@checklistDueDate": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  }
 }
