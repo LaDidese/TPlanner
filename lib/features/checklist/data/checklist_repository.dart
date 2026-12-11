@@ -168,16 +168,29 @@ class ChecklistRepository {
     });
   }
 
-  /// Spunta o toglie la spunta; `completedAt` segue `done`.
+  /// Spunta o toglie la spunta; `completedAt` segue `done`. Togliendo la
+  /// spunta la voce va in fondo alla categoria.
   Future<void> setDone(String id, bool done) async {
     final now = nowUtc();
-    await (_db.update(_db.checklistItems)..where((i) => i.id.equals(id))).write(
-      ChecklistItemsCompanion(
-        done: Value(done),
-        completedAt: Value(done ? now : null),
-        updatedAt: Value(now),
-      ),
-    );
+    await _db.transaction(() async {
+      final item = await (_db.select(
+        _db.checklistItems,
+      )..where((i) => i.id.equals(id))).getSingleOrNull();
+      // Togliendo la spunta la voce torna in fondo alle attive.
+      final backToActive = !done && item != null && item.done;
+      await (_db.update(
+        _db.checklistItems,
+      )..where((i) => i.id.equals(id))).write(
+        ChecklistItemsCompanion(
+          done: Value(done),
+          completedAt: Value(done ? now : null),
+          position: backToActive
+              ? Value(await _nextPosition(item.categoryId))
+              : const Value.absent(),
+          updatedAt: Value(now),
+        ),
+      );
+    });
   }
 
   /// Cancellazione morbida di una voce.
@@ -194,10 +207,12 @@ class ChecklistRepository {
   Future<void> setSortMode(String categoryId, ChecklistSortMode mode) async {
     final now = nowUtc();
     await _db.transaction(() async {
+      final category = await (_db.select(
+        _db.checklistCategories,
+      )..where((c) => c.id.equals(categoryId))).getSingle();
+      // Stesso modo di prima: niente da fare (e l'ordine manuale resta).
+      if (category.sortModeValue == mode) return;
       if (mode == ChecklistSortMode.manual) {
-        final category = await (_db.select(
-          _db.checklistCategories,
-        )..where((c) => c.id.equals(categoryId))).getSingle();
         final items = await _activeItems(categoryId);
         // Ordino come la vista in modalità `due`.
         final visible = buildChecklistView(

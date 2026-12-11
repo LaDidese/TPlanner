@@ -214,6 +214,29 @@ void main() {
       expect(await titles(a), ['vicina', 'senza']);
     });
 
+    test('setSortMode(manual) due volte mantiene l\'ordine manuale', () async {
+      final a = await cat('A');
+      final first = await add(a, '1', due: DateTime.utc(2027, 1, 1));
+      await add(a, '2', due: DateTime.utc(2027, 2, 1));
+      await add(a, '3', due: DateTime.utc(2027, 3, 1));
+      await repo.setSortMode(a, ChecklistSortMode.manual);
+      await repo.moveItem(first, toCategoryId: a, toIndex: 2);
+      expect(await titles(a), ['2', '3', '1']);
+      await repo.setSortMode(a, ChecklistSortMode.manual);
+      expect(await titles(a), ['2', '3', '1']);
+    });
+
+    test('togliendo la spunta la voce va in fondo alle attive', () async {
+      final a = await cat('A');
+      final first = await add(a, '1');
+      await add(a, '2');
+      await add(a, '3');
+      await repo.setSortMode(a, ChecklistSortMode.manual);
+      await repo.setDone(first, true);
+      await repo.setDone(first, false);
+      expect(await titles(a), ['2', '3', '1']);
+    });
+
     test('moveItem nella stessa categoria manuale, da 0 a 2', () async {
       final a = await cat('A');
       final first = await add(a, '1');
