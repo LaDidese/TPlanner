@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/checklist/ui/quick_add_row.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
@@ -19,7 +20,10 @@ void main() {
   late String tripId;
   late String categoryId;
 
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(
+    WidgetTester tester, {
+    ChecklistRepository Function(AppDatabase db)? failing,
+  }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
     repo = ChecklistRepository(db);
@@ -40,7 +44,11 @@ void main() {
     addTearDown(db.close);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          if (failing != null)
+            checklistRepositoryProvider.overrideWithValue(failing(db)),
+        ],
         child: localizedApp(
           Scaffold(
             body: QuickAddRow(tripId: tripId, categoryId: categoryId),
@@ -128,4 +136,60 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     expect(await titles(tester), ['Passaporto']);
   });
+
+  Future<void> blur(WidgetTester tester) async {
+    tester.widget<TextField>(find.byType(TextField)).focusNode!.unfocus();
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await settle(tester);
+  }
+
+  testWidgets('errore del repository alla perdita del focus: testo resta', (
+    tester,
+  ) async {
+    await open(tester, failing: _FailingRepository.new);
+    await openField(tester);
+    await tester.enterText(find.byType(TextField), 'Passaporto');
+    await blur(tester);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Passaporto'), findsOneWidget);
+    expect(find.textContaining('Salvataggio non riuscito'), findsOneWidget);
+    expect(await titles(tester), isEmpty);
+  });
+
+  testWidgets('201 caratteri alla perdita del focus: campo aperto con errore', (
+    tester,
+  ) async {
+    await open(tester);
+    await openField(tester);
+    await tester.enterText(find.byType(TextField), 'a' * 201);
+    await blur(tester);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Testo troppo lungo'), findsOneWidget);
+    expect(find.text('a' * 201), findsOneWidget);
+    expect(await titles(tester), isEmpty);
+  });
+
+  testWidgets('doppio Invio veloce crea una sola voce', (tester) async {
+    await open(tester);
+    await openField(tester);
+    await tester.enterText(find.byType(TextField), 'Uno');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await settle(tester);
+    expect(await titles(tester), ['Uno']);
+  });
+}
+
+/// Un repository che non riesce mai a salvare.
+class _FailingRepository extends ChecklistRepository {
+  _FailingRepository(super.db);
+
+  @override
+  Future<String> createItem({
+    required String tripId,
+    required String categoryId,
+    required String title,
+    DateTime? dueDate,
+  }) => throw StateError('errore di prova');
 }

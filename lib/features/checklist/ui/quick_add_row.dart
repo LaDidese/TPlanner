@@ -10,8 +10,10 @@ import 'package:tplanner/l10n/app_localizations.dart';
 ///
 /// Un tocco la trasforma in un campo di testo con il focus. Con Invio la
 /// voce si salva (in fondo alla categoria), il campo si svuota e resta
-/// aperto con la tastiera, pronto per la voce dopo. Invio a vuoto, o la
-/// perdita del focus, chiude il campo.
+/// aperto con la tastiera, pronto per la voce dopo. Invio a vuoto chiude
+/// il campo. Se il focus si perde, il testo valido viene salvato e il
+/// campo si chiude; se il testo non è valido o il salvataggio fallisce, il
+/// campo resta aperto con il testo e il messaggio d'errore.
 class QuickAddRow extends ConsumerStatefulWidget {
   const QuickAddRow({
     super.key,
@@ -69,11 +71,13 @@ class _QuickAddRowState extends ConsumerState<QuickAddRow> {
   /// Perso il focus: se c'è testo valido lo salva, poi chiude il campo.
   void _onFocusChange() {
     if (_focus.hasFocus || !_editing || _saving) return;
-    final problem = checkText(_controller.text, max: _maxTitle);
-    if (problem == null) {
-      _save(keepOpen: false);
-    } else {
-      _close();
+    switch (checkText(_controller.text, max: _maxTitle)) {
+      case TextProblem.missing:
+        _close();
+      case TextProblem.tooLong:
+        setState(() => _error = AppLocalizations.of(context).formTextTooLong);
+      case null:
+        _save(keepOpen: false);
     }
   }
 
@@ -107,7 +111,8 @@ class _QuickAddRowState extends ConsumerState<QuickAddRow> {
       if (keepOpen) {
         // Il testo si toglie solo a salvataggio riuscito; il focus resta.
         setState(() {
-          _controller.clear();
+          // Non cancella quanto scritto mentre il salvataggio era in corso.
+          if (_controller.text.trim() == text) _controller.clear();
           _error = null;
         });
         _focus.requestFocus();
@@ -118,7 +123,6 @@ class _QuickAddRowState extends ConsumerState<QuickAddRow> {
       if (!mounted) return;
       // Il testo resta nel campo, così non si perde.
       showSaveError(context, e);
-      if (!keepOpen) _close();
     } finally {
       _saving = false;
     }
