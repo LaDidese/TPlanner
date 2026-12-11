@@ -31,7 +31,15 @@ void main() {
     int? edit,
     bool preselectClothes = false,
     bool failingWrites = false,
+    List<String> categoryNames = const ['Documenti', 'Vestiti'],
+    String? editItemId,
+    bool phoneScreen = false,
   }) async {
+    if (phoneScreen) {
+      tester.view.physicalSize = const Size(1179, 2556);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+    }
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
     repo = ChecklistRepository(db);
@@ -43,7 +51,7 @@ void main() {
         endDate: DateTime(2027, 5, 15),
         timeZone: 'Europe/Rome',
         baseCurrency: 'EUR',
-        defaultCategoryNames: const ['Documenti', 'Vestiti'],
+        defaultCategoryNames: categoryNames,
       ),
     ))!;
     final cats = (await tester.runAsync(
@@ -84,7 +92,7 @@ void main() {
           MaterialPageRoute<void>(
             builder: (_) => ChecklistItemFormScreen(
               tripId: tripId,
-              itemId: edit == null ? null : ids[edit],
+              itemId: editItemId ?? (edit == null ? null : ids[edit]),
               categoryId: preselectClothes ? clothes : null,
             ),
           ),
@@ -289,6 +297,36 @@ void main() {
 
     expect(find.textContaining('Salvataggio non riuscito'), findsOneWidget);
     expect(find.byType(ChecklistItemFormScreen), findsOneWidget);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('nome di categoria lunghissimo: il menu non va in overflow', (
+    tester,
+  ) async {
+    await openForm(
+      tester,
+      categoryNames: ['Categoria ${'molto ' * 14}lunga', 'Vestiti'],
+      phoneScreen: true,
+    );
+
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('voce che non esiste più: messaggio al posto del modulo', (
+    tester,
+  ) async {
+    await openForm(tester, editItemId: 'non-esiste');
+
+    expect(find.text('Questa voce non esiste più'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(TextFormField), findsNothing);
+    await tester.tap(find.byType(CloseButton));
+    await settle(tester);
+    expect(find.byType(ChecklistItemFormScreen), findsNothing);
     await closeDatabase(tester, db.close);
   });
 }

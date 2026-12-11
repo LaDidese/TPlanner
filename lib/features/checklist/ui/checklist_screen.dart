@@ -147,7 +147,9 @@ class ChecklistScreen extends ConsumerWidget {
     // nome del viaggio è già nella cornice (TripShell).
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _newItem(context, ref, view),
+        // Finché la vista non è caricata non so se esistono categorie:
+        // meglio non fare nulla che aprire il modulo sbagliato.
+        onPressed: view == null ? null : () => _newItem(context, ref, view),
         icon: const Icon(Icons.add),
         label: Text(l10n.checklistItemNew),
       ),

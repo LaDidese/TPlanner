@@ -8,7 +8,9 @@ import 'package:tplanner/app/app.dart';
 import 'package:tplanner/app/router.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
+import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
+import 'package:tplanner/features/checklist/data/checklist_view.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
 import 'package:tplanner/features/checklist/ui/checklist_screen.dart';
 import 'package:tplanner/features/checklist/ui/reorder_categories_screen.dart';
@@ -493,4 +495,59 @@ void main() {
     expect(ys[1], lessThan(ys[2]));
     await closeDatabase(tester, db.close);
   });
+
+  testWidgets('Ordina categorie senza categorie: messaggio, non pagina vuota', (
+    tester,
+  ) async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    db = AppDatabase(NativeDatabase.memory());
+    tripId = (await tester.runAsync(
+      () => TripRepository(db).createTrip(
+        title: 'Toscana',
+        destination: '',
+        startDate: DateTime(2027, 5, 13),
+        endDate: DateTime(2027, 5, 15),
+        timeZone: 'Europe/Rome',
+        baseCurrency: 'EUR',
+        defaultCategoryNames: const [],
+      ),
+    ))!;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: localizedApp(ReorderCategoriesScreen(tripId: tripId)),
+      ),
+    );
+    await settle(tester);
+
+    expect(
+      find.text('Nessuna categoria. Creane una per iniziare.'),
+      findsOneWidget,
+    );
+    await closeDatabase(tester, db.close);
+  });
+
+  for (final (name, view) in [
+    ('in caricamento', const AsyncValue<ChecklistView>.loading()),
+    ('in errore', AsyncValue<ChecklistView>.error('boom', StackTrace.empty)),
+  ]) {
+    testWidgets('pulsante + disattivato con la checklist $name', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            checklistViewProvider.overrideWith((ref, tripId) => view),
+          ],
+          child: localizedApp(const ChecklistScreen(tripId: 't1')),
+        ),
+      );
+      await tester.pump();
+
+      final fab = tester.widget<FloatingActionButton>(
+        find.byType(FloatingActionButton),
+      );
+      expect(fab.onPressed, isNull);
+    });
+  }
 }

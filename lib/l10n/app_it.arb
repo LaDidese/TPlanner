@@ -185,6 +185,7 @@
   "checklistDefaultMisc": "Varie",
   "checklistItemNew": "Nuova voce",
   "checklistItemEdit": "Modifica voce",
+  "checklistItemNotFound": "Questa voce non esiste più",
   "checklistItemTitle": "Cosa",
   "checklistItemCategory": "Categoria",
   "checklistItemDueDate": "Scadenza",

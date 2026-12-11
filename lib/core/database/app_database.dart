@@ -59,14 +59,17 @@ class AppDatabase extends _$AppDatabase {
           'Elettronica',
           'Varie',
         ];
-        final trips = await (select(
-          this.trips,
-        )..where((t) => t.deletedAt.isNull())).get();
-        for (final trip in trips) {
+        // Leggo solo gli ID con SQL diretto: la tabella `trips` attuale
+        // potrebbe avere colonne che nella versione 2 non esistevano.
+        final tripRows = await customSelect(
+          'SELECT id FROM trips WHERE deleted_at IS NULL',
+        ).get();
+        for (final row in tripRows) {
+          final tripId = row.read<String>('id');
           for (final (i, name) in names.indexed) {
             await into(checklistCategories).insert(
               ChecklistCategoriesCompanion.insert(
-                tripId: trip.id,
+                tripId: tripId,
                 name: name,
                 position: i,
               ),

@@ -199,6 +199,14 @@ class _ChecklistItemFormScreenState
     final localizations = MaterialLocalizations.of(context);
     final categories = _categories;
     final dueDate = _dueDate;
+    // In modifica, se la voce non c'è più (cancellata altrove) e il modulo
+    // non è mai stato riempito, non resta che dirlo.
+    final itemMissing =
+        _isEdit &&
+        categories == null &&
+        ref.watch(checklistItemProvider(widget.itemId!))
+            is AsyncData<ChecklistItem?> &&
+        ref.watch(checklistItemProvider(widget.itemId!)).value == null;
 
     return Scaffold(
       appBar: AppBar(
@@ -212,7 +220,9 @@ class _ChecklistItemFormScreenState
           ),
         ],
       ),
-      body: categories == null
+      body: itemMissing
+          ? Center(child: Text(l10n.checklistItemNotFound))
+          : categories == null
           ? const Center(child: CircularProgressIndicator())
           : Form(
               key: _formKey,
@@ -230,13 +240,23 @@ class _ChecklistItemFormScreenState
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
+                    // Occupa tutta la larghezza: un nome lungo va in
+                    // ellissi invece di sforare lo schermo.
+                    isExpanded: true,
                     initialValue: _categoryId,
                     decoration: InputDecoration(
                       labelText: l10n.checklistItemCategory,
                     ),
                     items: [
                       for (final c in categories)
-                        DropdownMenuItem(value: c.id, child: Text(c.name)),
+                        DropdownMenuItem(
+                          value: c.id,
+                          child: Text(
+                            c.name,
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                          ),
+                        ),
                     ],
                     onChanged: (id) => setState(() => _categoryId = id),
                   ),

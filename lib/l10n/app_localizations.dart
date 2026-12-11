@@ -769,6 +769,12 @@ abstract class AppLocalizations {
   /// **'Modifica voce'**
   String get checklistItemEdit;
 
+  /// No description provided for @checklistItemNotFound.
+  ///
+  /// In it, this message translates to:
+  /// **'Questa voce non esiste più'**
+  String get checklistItemNotFound;
+
   /// No description provided for @checklistItemTitle.
   ///
   /// In it, this message translates to:

@@ -423,6 +423,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get checklistItemEdit => 'Modifica voce';
 
   @override
+  String get checklistItemNotFound => 'Questa voce non esiste più';
+
+  @override
   String get checklistItemTitle => 'Cosa';
 
   @override

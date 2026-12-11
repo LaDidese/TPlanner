@@ -67,6 +67,9 @@ class _ReorderCategoriesScreenState
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text(error.toString())),
         data: (fromDb) {
+          if (fromDb.isEmpty) {
+            return Center(child: Text(l10n.checklistNoCategories));
+          }
           final shown = _shown(fromDb);
           return ReorderableListView(
             // Si trascina solo dalla maniglia a destra, così lo
