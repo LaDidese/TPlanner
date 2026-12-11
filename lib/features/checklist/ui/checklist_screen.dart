@@ -11,6 +11,7 @@ import 'package:tplanner/features/checklist/data/checklist_view.dart';
 import 'package:tplanner/features/checklist/ui/category_name_dialog.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_row.dart';
 import 'package:tplanner/features/checklist/ui/checklist_section_view.dart';
+import 'package:tplanner/features/checklist/ui/quick_add_row.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
 /// Le azioni del menu ⋮ in cima alla pagina.
@@ -267,6 +268,10 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
                             onToggleCompleted: () =>
                                 _toggle(_completedOpen, section.category.id),
                             onAction: (a) => _onCategoryAction(section, a),
+                            activeFooter: QuickAddRow(
+                              tripId: widget.tripId,
+                              categoryId: section.category.id,
+                            ),
                             itemBuilder: (item) => ChecklistItemRow(
                               item: item,
                               overdue: isOverdue(item, now),

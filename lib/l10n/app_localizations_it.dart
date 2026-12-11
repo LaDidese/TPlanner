@@ -458,6 +458,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get checklistAddItemHere => 'Aggiungi voce qui';
 
   @override
+  String get checklistQuickAdd => 'Aggiungi voce';
+
+  @override
+  String get checklistQuickAddHint => 'Nuova voce, poi Invio';
+
+  @override
   String get checklistRenameCategory => 'Rinomina';
 
   @override

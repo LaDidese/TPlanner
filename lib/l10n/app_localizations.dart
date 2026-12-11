@@ -835,6 +835,18 @@ abstract class AppLocalizations {
   /// **'Aggiungi voce qui'**
   String get checklistAddItemHere;
 
+  /// No description provided for @checklistQuickAdd.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi voce'**
+  String get checklistQuickAdd;
+
+  /// No description provided for @checklistQuickAddHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova voce, poi Invio'**
+  String get checklistQuickAddHint;
+
   /// No description provided for @checklistRenameCategory.
   ///
   /// In it, this message translates to:
