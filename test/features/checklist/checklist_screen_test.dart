@@ -715,8 +715,14 @@ void main() {
     return [for (final i in items) i.title];
   }
 
-  /// Tiene premuta la voce [title] e la trascina fino al punto [to].
-  Future<void> dragItem(WidgetTester tester, String title, Offset to) async {
+  /// Tiene premuta la voce [title] e la trascina fino al punto [to];
+  /// [whileHeld] gira prima di alzare il dito.
+  Future<void> dragItem(
+    WidgetTester tester,
+    String title,
+    Offset to, {
+    void Function()? whileHeld,
+  }) async {
     final from = tester.getCenter(find.text(title));
     final gesture = await tester.startGesture(from);
     await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
@@ -726,6 +732,7 @@ void main() {
       await gesture.moveBy(step);
       await tester.pump(const Duration(milliseconds: 16));
     }
+    whileHeld?.call();
     await gesture.up();
     await settle(tester);
   }
@@ -810,6 +817,42 @@ void main() {
     expect(await savedOrder(tester, 'Vestiti'), ['Calze', 'Costume', 'Giacca']);
     expectShownInOrder(tester, ['Calze', 'Costume', 'Giacca']);
     expect(tester.takeException(), isNull);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('categoria manuale: lasciata sulla propria riga non si sposta', (
+    tester,
+  ) async {
+    await openChecklist(
+      tester,
+      items: [
+        ('Giacca', 'Vestiti', null),
+        ('Calze', 'Vestiti', null),
+        ('Costume', 'Vestiti', null),
+      ],
+    );
+    await setManual(tester, 'Vestiti');
+    final before = await savedItems(tester);
+
+    // Premuta e lasciata senza muoversi.
+    final giacca = tester.getCenter(find.text('Giacca'));
+    await dragItem(
+      tester,
+      'Giacca',
+      giacca,
+      whileHeld: () => expect(find.text('Giacca'), findsNWidgets(2)),
+    );
+    expect(await savedOrder(tester, 'Vestiti'), ['Giacca', 'Calze', 'Costume']);
+
+    // Un po' più in basso, ma ancora sulla propria riga (sbiadita).
+    await dragItem(tester, 'Giacca', giacca + const Offset(0, 12));
+    expect(await savedOrder(tester, 'Vestiti'), ['Giacca', 'Calze', 'Costume']);
+    final after = await savedItems(tester);
+    for (final item in after) {
+      final old = before.firstWhere((i) => i.id == item.id);
+      expect(item.updatedAt, old.updatedAt, reason: item.title);
+    }
+    expectShownInOrder(tester, ['Giacca', 'Calze', 'Costume']);
     await closeDatabase(tester, db.close);
   });
 
@@ -898,7 +941,13 @@ void main() {
     expectShownInOrder(tester, ['Treno', 'Hotel', 'Cena']);
 
     final treno = tester.getRect(rowOf('Treno'));
-    await dragItem(tester, 'Cena', Offset(treno.center.dx, treno.top + 6));
+    await dragItem(
+      tester,
+      'Cena',
+      Offset(treno.center.dx, treno.top + 6),
+      // Il trascinamento è partito: la copia segue il dito.
+      whileHeld: () => expect(find.text('Cena'), findsNWidgets(2)),
+    );
 
     final after = await savedItems(tester);
     for (final item in after) {
@@ -919,7 +968,12 @@ void main() {
     await tester.tap(find.text('Completata (1)'));
     await settle(tester);
 
-    await dragItem(tester, 'Hotel', tester.getCenter(find.text('Varie')));
+    await dragItem(
+      tester,
+      'Hotel',
+      tester.getCenter(find.text('Varie')),
+      whileHeld: () => expect(find.text('Hotel'), findsOneWidget),
+    );
 
     final hotel = await savedItem(tester, 'Hotel');
     expect(hotel.categoryId, categoryIds['Da prenotare']);

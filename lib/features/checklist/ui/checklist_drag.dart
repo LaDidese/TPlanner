@@ -75,43 +75,7 @@ class _ChecklistDraggableItemState extends State<ChecklistDraggableItem> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    Widget row = widget.child;
-
-    final onDrop = widget.onDropOnItem;
-    if (onDrop != null) {
-      row = DragTarget<ChecklistItem>(
-        onMove: (details) => _setSide(
-          // Sopra sé stessa non c'è niente da segnare.
-          details.data.id == widget.item.id
-              ? _DropSide.none
-              : _sideAt(details.offset),
-        ),
-        onLeave: (_) => _setSide(_DropSide.none),
-        onAcceptWithDetails: (details) {
-          _setSide(_DropSide.none);
-          onDrop(
-            details.data,
-            after: _sideAt(details.offset) == _DropSide.after,
-          );
-        },
-        builder: (context, candidates, rejected) => Stack(
-          children: [
-            widget.child,
-            if (_side != _DropSide.none)
-              Positioned(
-                left: AppSpacing.page,
-                right: AppSpacing.page,
-                top: _side == _DropSide.before ? 0 : null,
-                bottom: _side == _DropSide.after ? 0 : null,
-                height: 2,
-                child: ColoredBox(color: colors.primary),
-              ),
-          ],
-        ),
-      );
-    }
-
-    return LongPressDraggable<ChecklistItem>(
+    final draggable = LongPressDraggable<ChecklistItem>(
       data: widget.item,
       dragAnchorStrategy: _anchor,
       onDragStarted: () => widget.onDragStarted?.call(context),
@@ -132,7 +96,40 @@ class _ChecklistDraggableItemState extends State<ChecklistDraggableItem> {
         ),
       ),
       childWhenDragging: Opacity(opacity: 0.3, child: widget.child),
-      child: row,
+      child: widget.child,
+    );
+
+    final onDrop = widget.onDropOnItem;
+    if (onDrop == null) return draggable;
+    // Il bersaglio sta fuori dal Draggable: così copre anche la riga
+    // sbiadita mentre la si trascina, e lasciarla sul suo posto non la
+    // manda in fondo (lo farebbe il bersaglio della categoria).
+    return DragTarget<ChecklistItem>(
+      onMove: (details) => _setSide(
+        // Sopra sé stessa non c'è niente da segnare.
+        details.data.id == widget.item.id
+            ? _DropSide.none
+            : _sideAt(details.offset),
+      ),
+      onLeave: (_) => _setSide(_DropSide.none),
+      onAcceptWithDetails: (details) {
+        _setSide(_DropSide.none);
+        onDrop(details.data, after: _sideAt(details.offset) == _DropSide.after);
+      },
+      builder: (context, candidates, rejected) => Stack(
+        children: [
+          draggable,
+          if (_side != _DropSide.none)
+            Positioned(
+              left: AppSpacing.page,
+              right: AppSpacing.page,
+              top: _side == _DropSide.before ? 0 : null,
+              bottom: _side == _DropSide.after ? 0 : null,
+              height: 2,
+              child: ColoredBox(color: colors.primary),
+            ),
+        ],
+      ),
     );
   }
 }
