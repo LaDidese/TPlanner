@@ -12,6 +12,7 @@ import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_view.dart';
 import 'package:tplanner/features/itinerary/ui/itinerary_item_tile.dart';
 import 'package:tplanner/features/itinerary/ui/stop_colors.dart';
+import 'package:tplanner/features/itinerary/ui/trip_map_screen.dart';
 import 'package:tplanner/features/trips/data/trip_timing.dart';
 import 'package:tplanner/features/trips/ui/trip_dates_text.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
@@ -69,6 +70,33 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
     if (picked != null) _scrollTo(calendarDateUtc(picked));
   }
 
+  /// Apre la mappa del viaggio. Al ritorno: "Giorni" di una tappa → scorre
+  /// al suo primo giorno; avviso "tappe senza posizione" → elenco Tappe.
+  Future<void> _openMap(ItineraryView view) async {
+    final result = await Navigator.of(context).push<TripMapResult>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => TripMapScreen(
+          tripId: widget.tripId,
+          // Solo le tappe con giorni hanno il pulsante "Giorni" nella scheda.
+          stopsWithDays: {
+            for (final s in view.sections)
+              if (s.stop != null && s.days.isNotEmpty) s.stop!.id,
+          },
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    if (result.openStops) {
+      context.go('$_base/stops');
+      return;
+    }
+    final section = view.sections
+        .where((s) => s.stop?.id == result.stopId && s.days.isNotEmpty)
+        .firstOrNull;
+    if (section != null) _scrollTo(section.days.first.date);
+  }
+
   /// All'apertura, se oggi cade nel viaggio, porta l'elenco su oggi.
   /// Solo la prima volta.
   void _scrollToTodayOnce(bool todayInTrip, DateTime today) {
@@ -116,6 +144,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
                         for (final day in view.days) day.date,
                       ], today),
                 onStops: () => context.go('$_base/stops'),
+                onMap: () => _openMap(view),
               ),
               Expanded(
                 // I giorni di un viaggio sono pochi: li costruisco tutti
@@ -183,11 +212,13 @@ class _Toolbar extends StatelessWidget {
     required this.onGoToToday,
     required this.onGoToDay,
     required this.onStops,
+    required this.onMap,
   });
 
   final VoidCallback? onGoToToday;
   final VoidCallback? onGoToDay;
   final VoidCallback onStops;
+  final VoidCallback onMap;
 
   @override
   Widget build(BuildContext context) {
@@ -196,13 +227,35 @@ class _Toolbar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Row(
         children: [
-          if (onGoToToday != null)
-            TextButton.icon(
-              onPressed: onGoToToday,
-              icon: const Icon(Icons.wb_sunny_outlined),
-              label: Text(l10n.itineraryGoToToday),
+          // Expanded + Align: "Vai a oggi" prende lo spazio che resta ai
+          // pulsanti a destra e, se non basta, si accorcia con "…" invece
+          // di far sforare la riga.
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: onGoToToday == null
+                  ? null
+                  : TextButton.icon(
+                      onPressed: onGoToToday,
+                      icon: const Icon(Icons.wb_sunny_outlined),
+                      label: Text(
+                        l10n.itineraryGoToToday,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
             ),
-          const Spacer(),
+          ),
+          IconButton(
+            onPressed: onMap,
+            icon: const Icon(Icons.public),
+            tooltip: l10n.itineraryMap,
+            // Più stretti del normale: con "Vai a oggi" la riga è piena.
+            visualDensity: VisualDensity.compact,
+          ),
           // Solo l'icona (come nel disegno della specifica): con tre
           // pulsanti di testo la riga non starebbe su un telefono.
           if (onGoToDay != null)
@@ -210,11 +263,13 @@ class _Toolbar extends StatelessWidget {
               onPressed: onGoToDay,
               icon: const Icon(Icons.calendar_month_outlined),
               tooltip: l10n.itineraryGoToDay,
+              visualDensity: VisualDensity.compact,
             ),
           TextButton.icon(
             onPressed: onStops,
             icon: const Icon(Icons.place_outlined),
             label: Text(l10n.itineraryStops),
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
           ),
         ],
       ),

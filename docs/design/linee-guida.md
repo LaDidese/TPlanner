@@ -125,6 +125,9 @@ Etichette sempre visibili.
   compare solo durante il viaggio. L'icona calendario **Vai al giorno** c'è
   sempre: apre un calendario limitato alle date del viaggio e scorre fino al
   giorno scelto.
+  Il **mappamondo** (tooltip "Mappa del viaggio") apre la mappa a schermo
+  intero con tutte le tappe; la barra usa pulsanti compatti e "Vai a oggi" si
+  accorcia con "…" se manca spazio.
 - **Orari:** cifre a larghezza fissa; la colonna è larga quanto "00:00" misurato
   con il carattere e la dimensione del testo del telefono, mai un numero fisso.
 

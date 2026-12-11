@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tplanner/app/app.dart';
 import 'package:tplanner/app/router.dart';
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/map/geo_point.dart';
+import 'package:tplanner/core/map/trip_map.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/features/itinerary/ui/stop_form_screen.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
@@ -17,6 +19,7 @@ import 'package:tplanner/features/itinerary/ui/itinerary_screen.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 
+import '../helpers/fake_map.dart';
 import '../helpers/settle.dart';
 
 void main() {
@@ -57,6 +60,7 @@ void main() {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
+          tripMapProvider.overrideWithValue(fakeTripMapBuilder),
           if (today != null) clockProvider.overrideWithValue(() => today),
         ],
         child: const TPlannerApp(),
@@ -313,6 +317,126 @@ void main() {
     await settle(tester);
 
     expect(find.text('Giorno 18').hitTestable(), findsOneWidget);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('il mappamondo apre la mappa e la X riporta all\'Itinerario', (
+    tester,
+  ) async {
+    await openItinerary(
+      tester,
+      prepare: (repo) => repo.createStop(
+        tripId: tripId,
+        name: 'Firenze',
+        arrivalDate: DateTime(2027, 5, 13),
+        departureDate: DateTime(2027, 5, 15),
+        position: const GeoPoint(43.77, 11.25),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Mappa del viaggio'));
+    await settle(tester);
+    expect(find.byKey(const Key('fake-trip-map')), findsOneWidget);
+    expect(find.text('Mappa del viaggio'), findsWidgets);
+
+    await tester.tap(find.byType(CloseButton));
+    await settle(tester);
+    expect(find.byKey(const Key('fake-trip-map')), findsNothing);
+    expect(find.byType(ItineraryScreen), findsOneWidget);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('dalla mappa "Giorni" scorre al primo giorno della tappa', (
+    tester,
+  ) async {
+    late String stopId;
+    await openItinerary(
+      tester,
+      lastDay: 31,
+      prepare: (repo) async {
+        stopId = await repo.createStop(
+          tripId: tripId,
+          name: 'Siena',
+          arrivalDate: DateTime(2027, 5, 28),
+          departureDate: DateTime(2027, 5, 31),
+          position: const GeoPoint(43.32, 11.33),
+        );
+      },
+    );
+    // Il 28 maggio è il Giorno 16: fuori dalla pagina.
+    expect(find.text('Giorno 16').hitTestable(), findsNothing);
+
+    await tester.tap(find.byTooltip('Mappa del viaggio'));
+    await settle(tester);
+    await tester.tap(find.byKey(Key('fake-stop-$stopId')));
+    await tester.pump();
+    await tester.tap(find.text('Giorni'));
+    await settle(tester);
+
+    expect(find.byKey(const Key('fake-trip-map')), findsNothing);
+    expect(find.text('Giorno 16').hitTestable(), findsOneWidget);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('dalla mappa l\'avviso tappe senza posizione apre Tappe', (
+    tester,
+  ) async {
+    await openItinerary(
+      tester,
+      prepare: (repo) async {
+        await repo.createStop(
+          tripId: tripId,
+          name: 'Firenze',
+          arrivalDate: DateTime(2027, 5, 13),
+          departureDate: DateTime(2027, 5, 14),
+          position: const GeoPoint(43.77, 11.25),
+        );
+        await repo.createStop(
+          tripId: tripId,
+          name: 'Siena',
+          arrivalDate: DateTime(2027, 5, 14),
+          departureDate: DateTime(2027, 5, 15),
+        );
+      },
+    );
+
+    await tester.tap(find.byTooltip('Mappa del viaggio'));
+    await settle(tester);
+    await tester.tap(find.text('1 tappa senza posizione'));
+    await settle(tester);
+
+    expect(
+      appRouter.routerDelegate.currentConfiguration.uri.path,
+      '/trips/$tripId/itinerary/stops',
+    );
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('con "Vai a oggi" la barra sta in 320 px senza overflow', (
+    tester,
+  ) async {
+    await openItinerary(tester, today: DateTime(2027, 5, 14, 9));
+    // Raccolgo tutti gli errori di layout (takeException ne darebbe uno solo).
+    final errors = <String>[];
+    final oldHandler = FlutterError.onError;
+    FlutterError.onError = (d) =>
+        errors.add(d.toString(minLevel: DiagnosticLevel.debug));
+    addTearDown(() => FlutterError.onError = oldHandler);
+    tester.view.physicalSize = const Size(320 * 3, 2600);
+    await tester.pump();
+    await settle(tester);
+
+    expect(find.text('Vai a oggi'), findsOneWidget);
+    expect(find.byTooltip('Mappa del viaggio'), findsOneWidget);
+    // Controllo solo la barra: la card di oggi a 320 px ha un suo overflow
+    // già esistente (titolo + "Oggi" + conteggio), fuori da questo compito.
+    FlutterError.onError = oldHandler;
+    // I pulsanti della barra sono TextButton: se sforano lo dice il loro Row.
+    expect(
+      errors.where((e) => e.contains('_TextButtonWithIconChild')),
+      isEmpty,
+      reason: 'la barra non deve sforare',
+    );
     await closeDatabase(tester, db.close);
   });
 
