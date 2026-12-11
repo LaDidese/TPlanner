@@ -109,7 +109,13 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
             context,
             TripMapSpec(
               stops: mapStops,
-              lineColor: colors.primary,
+              // La mappa di base è sempre chiara: nel tema scuro il primario
+              // è pallido e la linea quasi sparisce, quindi uso
+              // inversePrimary (la tinta scura, come il primario del tema
+              // chiaro).
+              lineColor: Theme.of(context).brightness == Brightness.dark
+                  ? colors.inversePrimary
+                  : colors.primary,
               fitRequest: _fitRequest,
               onStopTap: (id) => setState(() => _selectedId = id),
               onMapTap: () => setState(() => _selectedId = null),

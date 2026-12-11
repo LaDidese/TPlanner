@@ -7,6 +7,7 @@ import 'package:tplanner/core/map/trip_map.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/ui/stop_colors.dart';
 import 'package:tplanner/features/itinerary/ui/trip_map_screen.dart';
+import 'package:tplanner/l10n/app_localizations.dart';
 
 import '../../helpers/fake_map.dart';
 import '../../helpers/localized_app.dart';
@@ -192,5 +193,55 @@ void main() {
     await tester.tap(find.byType(CloseButton));
     await tester.pumpAndSettle();
     expect(await result(), isNull);
+  });
+
+  group('colore della linea', () {
+    // Monta la pagina col tema dato e salva l'ultima spec passata alla mappa.
+    Future<TripMapSpec> lastSpec(WidgetTester tester, ThemeData theme) async {
+      TripMapSpec? captured;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            tripMapProvider.overrideWithValue((context, spec) {
+              captured = spec;
+              return fakeTripMapBuilder(context, spec);
+            }),
+            stopsProvider('trip-1').overrideWith((ref) => Stream.value([a, c])),
+          ],
+          child: MaterialApp(
+            theme: theme,
+            locale: const Locale('it'),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const TripMapScreen(tripId: 'trip-1', stopsWithDays: {}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return captured!;
+    }
+
+    testWidgets('tema chiaro: colore primario', (tester) async {
+      final theme = ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3366CC)),
+      );
+      final spec = await lastSpec(tester, theme);
+      expect(spec.lineColor, theme.colorScheme.primary);
+    });
+
+    testWidgets('tema scuro: inversePrimary, più scuro', (tester) async {
+      final theme = ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF3366CC),
+          brightness: Brightness.dark,
+        ),
+      );
+      final spec = await lastSpec(tester, theme);
+      expect(spec.lineColor, theme.colorScheme.inversePrimary);
+      expect(spec.lineColor, isNot(theme.colorScheme.primary));
+    });
   });
 }

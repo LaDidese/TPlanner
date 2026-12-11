@@ -6,7 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' as ml;
 import 'package:material_ui/material_ui.dart';
 
-import 'app_map.dart' show MapOfflineNotice, mapStyleTimeout, openFreeMapStyle;
+import 'app_map.dart'
+    show
+        MapOfflineNotice,
+        mapStyleTimeout,
+        normalizeLongitude,
+        openFreeMapStyle;
 import 'geo_point.dart';
 import 'map_colors.dart';
 
@@ -154,6 +159,96 @@ CameraTarget? cameraTargetOf(List<GeoPoint> points) {
   return CameraOnBounds(sw, ne);
 }
 
+/// Margini dell'inquadratura dentro la mappa (pixel logici): in basso c'è
+/// più spazio per le schede.
+const tripMapFitPadding = EdgeInsets.fromLTRB(60, 60, 60, 200);
+
+/// Lato di una tile di MapLibre in pixel logici: a zoom z il mondo è largo
+/// 512 * 2^z pixel.
+const _tileSize = 512.0;
+
+/// Zoom minimo e massimo dell'inquadratura.
+const _minFitZoom = 0.0;
+const _maxFitZoom = 16.0;
+
+/// Latitudine massima di Web Mercator (oltre, la proiezione va all'infinito).
+const _maxMercatorLat = 85.0511287798;
+
+/// x di Web Mercator in [0, 1] per giro di mondo (oltre 1 se la longitudine
+/// è srotolata oltre 180).
+double _mercX(double lng) => (lng + 180) / 360;
+
+/// y di Web Mercator in [0, 1]: 0 al bordo nord, 1 al bordo sud.
+double _mercY(double lat) {
+  final phi = lat.clamp(-_maxMercatorLat, _maxMercatorLat) * math.pi / 180;
+  return (1 - math.log(math.tan(math.pi / 4 + phi / 2)) / math.pi) / 2;
+}
+
+double _latOfMercY(double y) {
+  final n = math.pi * (1 - 2 * y);
+  return math.atan((math.exp(n) - math.exp(-n)) / 2) * 180 / math.pi;
+}
+
+/// Centro e zoom con cui la camera mostra [target] dentro [viewport] (in
+/// pixel logici) lasciando liberi i margini [padding].
+///
+/// Non usiamo LatLngBounds di MapLibre perché il costruttore di LatLng in
+/// Dart riporta la longitudine tra -180 e 180: un riquadro srotolato come
+/// Tokyo-Honolulu (139.7..202.1) diventerebbe 139.7..-157.9 e la camera
+/// inquadrerebbe il giro del mondo dalla parte sbagliata.
+///
+/// Calcolo, in Web Mercator con tile da 512 pixel:
+/// - zoom = min(log2(largh. libera / (512 * dx)), log2(alt. libera / (512 * dy)))
+///   con dx, dy l'estensione del riquadro come frazione del mondo, limitato
+///   tra 0 e 16;
+/// - centro = punto medio in Mercatore, spostato di metà della differenza
+///   tra i margini opposti, così il riquadro sta al centro dell'area libera.
+///
+/// Null se non c'è niente da inquadrare o il viewport è troppo piccolo.
+CameraOnPoint? fitCamera(
+  CameraTarget? target,
+  Size viewport,
+  EdgeInsets padding,
+) {
+  final availW = viewport.width - padding.horizontal;
+  final availH = viewport.height - padding.vertical;
+  if (availW <= 0 || availH <= 0) return null;
+  switch (target) {
+    case null:
+      return null;
+    case CameraOnPoint(:final center, :final zoom):
+      return CameraOnPoint(
+        GeoPoint(center.lat, normalizeLongitude(center.lng)),
+        zoom,
+      );
+    case CameraOnBounds(:final southWest, :final northEast):
+      final x0 = _mercX(southWest.lng), x1 = _mercX(northEast.lng);
+      // y cresce verso sud: il nord del riquadro ha la y più piccola.
+      final y0 = _mercY(northEast.lat), y1 = _mercY(southWest.lat);
+      final dx = x1 - x0, dy = y1 - y0;
+      final zoomX = dx > 0
+          ? math.log(availW / (_tileSize * dx)) / math.ln2
+          : double.infinity;
+      final zoomY = dy > 0
+          ? math.log(availH / (_tileSize * dy)) / math.ln2
+          : double.infinity;
+      final zoom = math.min(zoomX, zoomY).clamp(_minFitZoom, _maxFitZoom);
+      final world = _tileSize * math.pow(2, zoom);
+      // Il centro dell'area libera è spostato rispetto al centro della
+      // mappa di ((left - right) / 2, (top - bottom) / 2) pixel: sposto la
+      // camera al contrario, così il riquadro finisce in mezzo all'area.
+      final cx = (x0 + x1) / 2 - (padding.left - padding.right) / 2 / world;
+      final cy = (y0 + y1) / 2 - (padding.top - padding.bottom) / 2 / world;
+      return CameraOnPoint(
+        GeoPoint(
+          _latOfMercY(cy.clamp(0.0, 1.0)),
+          normalizeLongitude(cx * 360 - 180),
+        ),
+        zoom,
+      );
+  }
+}
+
 /// Le tappe come GeoJSON di punti: ogni feature ha come `id` quello della
 /// tappa e come proprietà id, numero (testo), colore e colore del testo
 /// ("#rrggbb"). Le coordinate restano quelle vere: MapLibre ripete il mondo.
@@ -223,6 +318,9 @@ class _TripMapViewState extends State<_TripMapView> {
   bool _timedOut = false;
   bool _fitted = false;
 
+  /// Dimensione della mappa in pixel logici, letta dal LayoutBuilder.
+  Size? _viewport;
+
   /// Sorgenti e layer creati con successo sullo stile attuale.
   bool _layersReady = false;
   Timer? _timer;
@@ -243,6 +341,9 @@ class _TripMapViewState extends State<_TripMapView> {
     super.didUpdateWidget(oldWidget);
     if (!listEquals(oldWidget.spec.stops, widget.spec.stops)) {
       _enqueue(_updateData);
+    }
+    if (oldWidget.spec.lineColor != widget.spec.lineColor) {
+      _enqueue(_updateLineColor);
     }
     if (oldWidget.spec.fitRequest != widget.spec.fitRequest) {
       _enqueue(_fitAll);
@@ -348,40 +449,52 @@ class _TripMapViewState extends State<_TripMapView> {
     }
   }
 
+  /// Inquadra tutte le tappe. Serve la dimensione della mappa: se non la
+  /// conosco ancora, non faccio nulla.
   Future<void> _fitAll() async {
     try {
       final controller = _controller;
+      final viewport = _viewport;
       if (!mounted || controller == null || !_styleLoaded) return;
-      final target = cameraTargetOf([
-        for (final s in widget.spec.stops) s.position,
-      ]);
-      switch (target) {
-        case null:
-          return;
-        case CameraOnPoint(:final center, :final zoom):
-          await controller.moveCamera(
-            ml.CameraUpdate.newLatLngZoom(
-              ml.LatLng(center.lat, center.lng),
-              zoom,
-            ),
-          );
-        case CameraOnBounds(:final southWest, :final northEast):
-          await controller.moveCamera(
-            ml.CameraUpdate.newLatLngBounds(
-              ml.LatLngBounds(
-                southwest: ml.LatLng(southWest.lat, southWest.lng),
-                northeast: ml.LatLng(northEast.lat, northEast.lng),
-              ),
-              left: 60,
-              top: 60,
-              right: 60,
-              // Spazio per le schede in basso.
-              bottom: 200,
-            ),
-          );
-      }
+      if (viewport == null || viewport.isEmpty) return;
+      final camera = fitCamera(
+        cameraTargetOf([for (final s in widget.spec.stops) s.position]),
+        viewport,
+        tripMapFitPadding,
+      );
+      if (camera == null) return;
+      await controller.moveCamera(
+        ml.CameraUpdate.newLatLngZoom(
+          ml.LatLng(camera.center.lat, camera.center.lng),
+          camera.zoom,
+        ),
+      );
     } catch (_) {
       // Ignoro: la camera resta dov'è.
+    }
+  }
+
+  /// Cambia il colore della linea tratteggiata (es. passaggio a tema scuro
+  /// con la mappa aperta).
+  Future<void> _updateLineColor() async {
+    try {
+      final controller = _controller;
+      if (!mounted || controller == null || !_styleLoaded || !_layersReady) {
+        return;
+      }
+      // setLayerProperties invia anche i campi null (tornano al valore
+      // predefinito): ripeto tutte le proprietà con cui la linea è creata.
+      await controller.setLayerProperties(
+        _routeLayer,
+        ml.LineLayerProperties(
+          lineColor: hexColor(widget.spec.lineColor),
+          lineWidth: 3,
+          lineDasharray: const [2, 1.5],
+          lineCap: 'round',
+        ),
+      );
+    } catch (_) {
+      // Ignoro: la linea resta del colore di prima.
     }
   }
 
@@ -400,6 +513,18 @@ class _TripMapViewState extends State<_TripMapView> {
   Widget build(BuildContext context) {
     final stops = widget.spec.stops;
     final first = stops.isEmpty ? const GeoPoint(20, 0) : stops.first.position;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Senza limiti la dimensione non è nota: niente inquadratura.
+        _viewport = constraints.hasBoundedWidth && constraints.hasBoundedHeight
+            ? constraints.biggest
+            : null;
+        return _buildMap(first, stops.isEmpty);
+      },
+    );
+  }
+
+  Widget _buildMap(GeoPoint first, bool noStops) {
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -407,7 +532,7 @@ class _TripMapViewState extends State<_TripMapView> {
           styleString: openFreeMapStyle,
           initialCameraPosition: ml.CameraPosition(
             target: ml.LatLng(first.lat, first.lng),
-            zoom: stops.isEmpty ? 1 : 6,
+            zoom: noStops ? 1 : 6,
           ),
           onMapCreated: (controller) {
             _controller = controller;

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tplanner/core/map/geo_point.dart';
@@ -197,5 +199,107 @@ void main() {
     final t = cameraTargetOf(const [tokyo, GeoPoint(21.31, -157.86)]);
     final b = t as CameraOnBounds;
     expect(b.northEast.lng, closeTo(202.14, 1e-9));
+  });
+
+  // Proiezione di Web Mercator usata nei test per controllare fitCamera:
+  // x e y in [0, 1] sul mondo intero (y = 0 a nord).
+  double mercX(double lng) => (lng + 180) / 360;
+  double mercY(double lat) {
+    final phi = lat * math.pi / 180;
+    return (1 - math.log(math.tan(math.pi / 4 + phi / 2)) / math.pi) / 2;
+  }
+
+  const viewport = Size(400, 800);
+  const honolulu = GeoPoint(21.31, -157.86);
+  const rome = GeoPoint(41.9, 12.5);
+  const paris = GeoPoint(48.86, 2.35);
+
+  /// Dove cade [p] sullo schermo (pixel logici) con la camera [cam].
+  Offset toScreen(GeoPoint p, CameraOnPoint cam, Size size) {
+    final world = 512 * math.pow(2, cam.zoom).toDouble();
+    var dx = mercX(p.lng) - mercX(cam.center.lng);
+    // Copia del mondo più vicina al centro.
+    dx -= dx.roundToDouble();
+    final dy = mercY(p.lat) - mercY(cam.center.lat);
+    return Offset(size.width / 2 + dx * world, size.height / 2 + dy * world);
+  }
+
+  void expectInsidePadded(Offset o, Size size, EdgeInsets pad) {
+    expect(o.dx, greaterThanOrEqualTo(pad.left - 0.5));
+    expect(o.dx, lessThanOrEqualTo(size.width - pad.right + 0.5));
+    expect(o.dy, greaterThanOrEqualTo(pad.top - 0.5));
+    expect(o.dy, lessThanOrEqualTo(size.height - pad.bottom + 0.5));
+  }
+
+  test('fitCamera: nessun punto -> null', () {
+    expect(fitCamera(null, viewport, tripMapFitPadding), isNull);
+  });
+
+  test('fitCamera: viewport vuoto -> null', () {
+    final t = cameraTargetOf(const [sendai, aomori]);
+    expect(fitCamera(t, Size.zero, tripMapFitPadding), isNull);
+  });
+
+  test('fitCamera: tappe vicinissime -> centro e zoom 10', () {
+    final cam = fitCamera(
+      cameraTargetOf(const [tokyo, tokyo]),
+      viewport,
+      tripMapFitPadding,
+    )!;
+    expect(cam.zoom, 10);
+    expect(cam.center.lat, closeTo(tokyo.lat, 1e-9));
+    expect(cam.center.lng, closeTo(tokyo.lng, 1e-9));
+  });
+
+  test('fitCamera: Tokyo-Honolulu inquadra il Pacifico', () {
+    final cam = fitCamera(
+      cameraTargetOf(const [tokyo, honolulu]),
+      viewport,
+      tripMapFitPadding,
+    )!;
+    // Il centro è sopra il Pacifico (circa 170.9), non dall'altra parte
+    // del mondo.
+    expect(cam.center.lng, closeTo(170.9, 1));
+    expect(cam.zoom, inInclusiveRange(1, 5));
+    expectInsidePadded(
+      toScreen(tokyo, cam, viewport),
+      viewport,
+      tripMapFitPadding,
+    );
+    expectInsidePadded(
+      toScreen(honolulu, cam, viewport),
+      viewport,
+      tripMapFitPadding,
+    );
+  });
+
+  test('fitCamera: Roma-Parigi, entrambe dentro l\'area libera', () {
+    final cam = fitCamera(
+      cameraTargetOf(const [rome, paris]),
+      viewport,
+      tripMapFitPadding,
+    )!;
+    expect(cam.center.lng, closeTo(7.4, 0.1));
+    expect(cam.zoom, inInclusiveRange(3, 8));
+    final r = toScreen(rome, cam, viewport);
+    final p = toScreen(paris, cam, viewport);
+    expectInsidePadded(r, viewport, tripMapFitPadding);
+    expectInsidePadded(p, viewport, tripMapFitPadding);
+    // Lo zoom è il massimo possibile: un asse riempie l'area libera.
+    final fillsW = ((r.dx - p.dx).abs() - (400 - 120)).abs() < 1;
+    final fillsH = ((r.dy - p.dy).abs() - (800 - 260)).abs() < 1;
+    expect(fillsW || fillsH, isTrue);
+  });
+
+  test('fitCamera: più spazio in basso sposta il centro a sud', () {
+    final t = cameraTargetOf(const [rome, paris]);
+    final even = fitCamera(t, viewport, const EdgeInsets.all(60))!;
+    final cam = fitCamera(t, viewport, tripMapFitPadding)!;
+    expect(cam.center.lat, lessThan(even.center.lat));
+    // Senza differenza tra alto e basso il centro è a metà (in Mercatore).
+    expect(
+      mercY(even.center.lat),
+      closeTo((mercY(rome.lat) + mercY(paris.lat)) / 2, 1e-9),
+    );
   });
 }
