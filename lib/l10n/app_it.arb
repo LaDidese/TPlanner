@@ -245,5 +245,9 @@
     }
   },
   "checklistCollapse": "Chiudi la categoria",
-  "checklistExpand": "Apri la categoria"
+  "checklistExpand": "Apri la categoria",
+  "checklistSortByDue": "Ordina per scadenza",
+  "checklistSortManual": "Ordine manuale",
+  "checklistSortModeDue": "per scadenza",
+  "checklistSortModeManual": "manuale"
 }

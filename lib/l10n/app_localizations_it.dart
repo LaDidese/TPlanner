@@ -533,4 +533,16 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get checklistExpand => 'Apri la categoria';
+
+  @override
+  String get checklistSortByDue => 'Ordina per scadenza';
+
+  @override
+  String get checklistSortManual => 'Ordine manuale';
+
+  @override
+  String get checklistSortModeDue => 'per scadenza';
+
+  @override
+  String get checklistSortModeManual => 'manuale';
 }

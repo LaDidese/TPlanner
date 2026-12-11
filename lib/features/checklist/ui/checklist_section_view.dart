@@ -2,11 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
 /// Le azioni del menu ⋮ di una categoria.
-enum ChecklistCategoryAction { addItem, rename, delete }
+enum ChecklistCategoryAction { addItem, rename, delete, sortByDue, sortManual }
 
 /// Una categoria della checklist: intestazione richiudibile, voci da fare
 /// e, in fondo, il gruppo "Completate (N)" che si apre con un tocco.
@@ -73,7 +74,8 @@ class ChecklistSectionView extends StatelessWidget {
 }
 
 /// Intestazione di una categoria: freccia e nome (un tocco la chiude o la
-/// apre), "fatte/totali" e menu ⋮.
+/// apre), in piccolo il modo di ordinare ("· per scadenza" / "· manuale"),
+/// "fatte/totali" e menu ⋮ (con le due voci del modo, spuntata l'attuale).
 class ChecklistSectionHeader extends StatelessWidget {
   const ChecklistSectionHeader({
     super.key,
@@ -93,6 +95,7 @@ class ChecklistSectionHeader extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final manual = section.category.sortModeValue == ChecklistSortMode.manual;
     return Padding(
       padding: const EdgeInsets.only(left: 4, right: 4, top: 8),
       child: Row(
@@ -130,6 +133,13 @@ class ChecklistSectionHeader extends StatelessWidget {
                           ),
                         ),
                       ),
+                      Text(
+                        '· ${manual ? l10n.checklistSortModeManual : l10n.checklistSortModeDue}',
+                        maxLines: 1,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -158,6 +168,17 @@ class ChecklistSectionHeader extends StatelessWidget {
               PopupMenuItem(
                 value: ChecklistCategoryAction.delete,
                 child: Text(l10n.checklistDeleteCategory),
+              ),
+              const PopupMenuDivider(),
+              CheckedPopupMenuItem(
+                value: ChecklistCategoryAction.sortByDue,
+                checked: !manual,
+                child: Text(l10n.checklistSortByDue),
+              ),
+              CheckedPopupMenuItem(
+                value: ChecklistCategoryAction.sortManual,
+                checked: manual,
+                child: Text(l10n.checklistSortManual),
               ),
             ],
           ),

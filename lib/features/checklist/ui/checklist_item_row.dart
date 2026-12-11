@@ -23,9 +23,13 @@ class ChecklistItemRow extends StatelessWidget {
     required this.onToggle,
     required this.onDelete,
     required this.onTap,
+    this.showHandle = false,
   });
 
   final ChecklistItem item;
+
+  /// Mostra la maniglia ≡ a destra (voci di una categoria manuale).
+  final bool showHandle;
   final bool overdue;
 
   /// Chiamata con il nuovo stato "fatta"; finisce quando è salvato.
@@ -102,6 +106,12 @@ class ChecklistItemRow extends StatelessWidget {
                   ),
                 ],
               ),
+        // Solo un segno: si trascina tenendo premuta la riga intera.
+        trailing: showHandle
+            ? ExcludeSemantics(
+                child: Icon(Icons.drag_handle, color: colors.onSurfaceVariant),
+              )
+            : null,
         onTap: onTap,
       ),
     );

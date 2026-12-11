@@ -7,8 +7,10 @@ import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
+import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
 import 'package:tplanner/features/checklist/ui/category_name_dialog.dart';
+import 'package:tplanner/features/checklist/ui/checklist_drag.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_row.dart';
 import 'package:tplanner/features/checklist/ui/checklist_section_view.dart';
 import 'package:tplanner/features/checklist/ui/quick_add_row.dart';
@@ -20,6 +22,10 @@ enum _TopAction { newCategory, reorder }
 /// La scheda Checklist: una sezione per categoria (nell'ordine scelto),
 /// ognuna con le sue voci da spuntare. In cima il totale "fatte/totali"
 /// e il menu con Nuova categoria e Ordina categorie.
+///
+/// Una voce da fare si trascina tenendola premuta: dentro una categoria
+/// manuale cambia posizione, su un'altra categoria ci si sposta (nel punto
+/// se è manuale, al suo posto per scadenza se no).
 ///
 /// Quali categorie sono chiuse e quali gruppi "Completate" sono aperti
 /// vale finché la pagina resta aperta: non si salva nel database.
@@ -46,7 +52,17 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
   /// riga (Dismissible) deve sparire prima che il database risponda.
   final _hidden = <String>{};
 
+  /// Fa scorrere la lista quando, trascinando una voce, il dito arriva al
+  /// bordo; c'è solo durante un trascinamento.
+  EdgeDraggingAutoScroller? _autoScroller;
+
   String get _tripId => widget.tripId;
+
+  @override
+  void dispose() {
+    _autoScroller?.stopAutoScroll();
+    super.dispose();
+  }
 
   String get _base => '/trips/$_tripId/checklist';
 
@@ -112,6 +128,78 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
     });
   }
 
+  bool _isManual(ChecklistCategory c) =>
+      c.sortModeValue == ChecklistSortMode.manual;
+
+  /// La voce [dragged] lasciata nella categoria di [target]: prima di
+  /// [at] (dopo, se [after]) o, senza [at], in fondo.
+  ///
+  /// `moveItem` vuole l'indice tra le voci attive come si vedono, senza
+  /// quella spostata. Se non cambierebbe nulla non scrive.
+  Future<void> _drop(
+    ChecklistItem dragged,
+    ChecklistSection target, {
+    ChecklistItem? at,
+    bool after = false,
+  }) async {
+    final category = target.category;
+    final sameCategory = dragged.categoryId == category.id;
+    final repo = ref.read(checklistRepositoryProvider);
+    if (!_isManual(category)) {
+      // Per scadenza il posto è automatico: nella stessa categoria non
+      // c'è niente da cambiare.
+      if (sameCategory) return;
+      await _write(
+        () => repo.moveItem(dragged.id, toCategoryId: category.id, toIndex: 0),
+      );
+      return;
+    }
+    if (at?.id == dragged.id) return; // lasciata su sé stessa
+    final others = [
+      for (final i in target.active)
+        if (i.id != dragged.id) i,
+    ];
+    var toIndex = at == null ? -1 : others.indexWhere((i) => i.id == at.id);
+    if (toIndex < 0) {
+      toIndex = others.length;
+    } else if (after) {
+      toIndex++;
+    }
+    if (sameCategory &&
+        target.active.indexWhere((i) => i.id == dragged.id) == toIndex) {
+      return;
+    }
+    await _write(
+      () => repo.moveItem(
+        dragged.id,
+        toCategoryId: category.id,
+        toIndex: toIndex,
+      ),
+    );
+  }
+
+  void _onDragStarted(BuildContext rowContext) {
+    final scrollable = Scrollable.maybeOf(rowContext);
+    _autoScroller?.stopAutoScroll();
+    _autoScroller = scrollable == null
+        ? null
+        : EdgeDraggingAutoScroller(scrollable, velocityScalar: 50);
+  }
+
+  /// Il dito si muove: vicino al bordo della lista, la lista scorre.
+  /// Si ascolta il puntatore e non la riga, perché la riga può uscire
+  /// dallo schermo (e smettere di ricevere notizie) durante lo scorrimento.
+  void _onPointerMove(PointerMoveEvent event) {
+    _autoScroller?.startAutoScrollIfNecessary(
+      Rect.fromCenter(center: event.position, width: 1, height: 64),
+    );
+  }
+
+  void _stopAutoScroll([PointerEvent? _]) {
+    _autoScroller?.stopAutoScroll();
+    _autoScroller = null;
+  }
+
   /// Chiede il nome e crea una categoria in fondo. Restituisce il suo ID,
   /// o null se l'utente annulla o il salvataggio non riesce.
   Future<String?> _newCategory() async {
@@ -166,6 +254,14 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
         );
         if (name == null || !mounted) return;
         await _write(() => repo.renameCategory(category.id, name));
+      case ChecklistCategoryAction.sortByDue:
+        await _write(
+          () => repo.setSortMode(category.id, ChecklistSortMode.due),
+        );
+      case ChecklistCategoryAction.sortManual:
+        await _write(
+          () => repo.setSortMode(category.id, ChecklistSortMode.manual),
+        );
       case ChecklistCategoryAction.delete:
         // Si chiede conferma solo se ci sono voci da perdere.
         if (section.totalCount > 0) {
@@ -219,6 +315,53 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
     if (!set.remove(id)) set.add(id);
   });
 
+  /// Una categoria con le sue righe; tutta la categoria (anche chiusa o
+  /// vuota) accetta le voci trascinate, che vanno in fondo.
+  Widget _buildSection(ChecklistSection section, DateTime now) {
+    final category = section.category;
+    final manual = _isManual(category);
+    return ChecklistSectionDropTarget(
+      key: ValueKey(category.id),
+      // Per scadenza, nella stessa categoria non si riordina.
+      canAccept: (dragged) => manual || dragged.categoryId != category.id,
+      onDrop: (dragged) => _drop(dragged, section),
+      child: ChecklistSectionView(
+        section: section,
+        collapsed: _collapsed.contains(category.id),
+        completedOpen: _completedOpen.contains(category.id),
+        onToggleCollapsed: () => _toggle(_collapsed, category.id),
+        onToggleCompleted: () => _toggle(_completedOpen, category.id),
+        onAction: (a) => _onCategoryAction(section, a),
+        activeFooter: QuickAddRow(
+          tripId: widget.tripId,
+          categoryId: category.id,
+        ),
+        itemBuilder: (item) {
+          final row = ChecklistItemRow(
+            item: item,
+            overdue: isOverdue(item, now),
+            showHandle: manual && !item.done,
+            onToggle: (done) => _setDone(item, done),
+            onDelete: () => _delete(item),
+            onTap: () => context.go('$_base/items/${item.id}'),
+          );
+          // Le voci fatte non si trascinano.
+          if (item.done) return row;
+          return ChecklistDraggableItem(
+            key: ValueKey(item.id),
+            item: item,
+            onDragStarted: _onDragStarted,
+            onDropOnItem: manual
+                ? (dragged, {required after}) =>
+                      _drop(dragged, section, at: item, after: after)
+                : null,
+            child: row,
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -250,38 +393,19 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
             Expanded(
               child: view.sections.isEmpty
                   ? _NoCategories(onNew: _newCategory)
-                  : ListView(
-                      padding: const EdgeInsets.only(
-                        bottom: AppSpacing.fabClearance,
+                  : Listener(
+                      onPointerMove: _onPointerMove,
+                      onPointerUp: _stopAutoScroll,
+                      onPointerCancel: _stopAutoScroll,
+                      child: ListView(
+                        padding: const EdgeInsets.only(
+                          bottom: AppSpacing.fabClearance,
+                        ),
+                        children: [
+                          for (final section in view.sections)
+                            _buildSection(_visible(section), now),
+                        ],
                       ),
-                      children: [
-                        for (final section in view.sections)
-                          ChecklistSectionView(
-                            key: ValueKey(section.category.id),
-                            section: _visible(section),
-                            collapsed: _collapsed.contains(section.category.id),
-                            completedOpen: _completedOpen.contains(
-                              section.category.id,
-                            ),
-                            onToggleCollapsed: () =>
-                                _toggle(_collapsed, section.category.id),
-                            onToggleCompleted: () =>
-                                _toggle(_completedOpen, section.category.id),
-                            onAction: (a) => _onCategoryAction(section, a),
-                            activeFooter: QuickAddRow(
-                              tripId: widget.tripId,
-                              categoryId: section.category.id,
-                            ),
-                            itemBuilder: (item) => ChecklistItemRow(
-                              item: item,
-                              overdue: isOverdue(item, now),
-                              onToggle: (done) => _setDone(item, done),
-                              onDelete: () => _delete(item),
-                              onTap: () =>
-                                  context.go('$_base/items/${item.id}'),
-                            ),
-                          ),
-                      ],
                     ),
             ),
           ],

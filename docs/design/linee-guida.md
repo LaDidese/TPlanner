@@ -176,7 +176,10 @@ destra, 16 px sopra la barra in basso.
   categorie trascinabili dalla maniglia).
 - Una sezione per categoria: freccia (▾ aperta, ▸ chiusa) e nome in
   `titleSmall` `primary`, "fatte/totali" in `labelMedium` e menu ⋮
-  (**Aggiungi voce qui**, **Rinomina**, **Cancella**, con conferma se ha voci).
+  (**Aggiungi voce qui**, **Rinomina**, **Cancella**, con conferma se ha voci;
+  sotto una linea, **Ordina per scadenza** / **Ordine manuale** con la spunta
+  sul modo attuale). Dopo il nome, in piccolo (`labelSmall`, `onSurfaceVariant`),
+  "· per scadenza" o "· manuale".
   Un tocco sul nome chiude o apre la categoria; da chiusa i conteggi restano.
   Una categoria vuota mostra "Nessuna voce".
 - Voce: **cerchio** a sinistra (`radio_button_unchecked` / `check_circle`, in
@@ -188,6 +191,15 @@ destra, 16 px sopra la barra in basso.
 - **Swipe** su una voce: verso destra spunta o toglie la spunta (sfondo
   `primary`, icona `onPrimary`), verso sinistra elimina subito (sfondo `error`,
   cestino `onError`). Niente conferma: c'è Annulla.
+- **Trascinare:** pressione lunga su una voce da fare (vibrazione leggera); la
+  copia segue il dito con ombra (elevazione 6, `surfaceContainerHigh`), al suo
+  posto resta la riga sbiadita. Nelle categorie manuali la voce ha a destra la
+  maniglia `drag_handle` (`onSurfaceVariant`, solo un segno) e una linea
+  `primary` da 2 px indica dove andrà. Lasciata su una categoria (anche
+  sull'intestazione, chiusa o vuota) va in fondo: la categoria si colora di
+  `primaryContainer` mentre ci si passa sopra. Nelle categorie per scadenza
+  non si riordina: si cambia solo categoria. Le voci fatte non si trascinano.
+  Vicino al bordo la lista scorre da sola.
 - Lo stato aperto/chiuso di categorie e "Completate" non si salva.
 
 ### Barra con Annulla

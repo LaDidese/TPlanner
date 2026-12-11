@@ -942,6 +942,30 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Apri la categoria'**
   String get checklistExpand;
+
+  /// No description provided for @checklistSortByDue.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordina per scadenza'**
+  String get checklistSortByDue;
+
+  /// No description provided for @checklistSortManual.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordine manuale'**
+  String get checklistSortManual;
+
+  /// No description provided for @checklistSortModeDue.
+  ///
+  /// In it, this message translates to:
+  /// **'per scadenza'**
+  String get checklistSortModeDue;
+
+  /// No description provided for @checklistSortModeManual.
+  ///
+  /// In it, this message translates to:
+  /// **'manuale'**
+  String get checklistSortModeManual;
 }
 
 class _AppLocalizationsDelegate

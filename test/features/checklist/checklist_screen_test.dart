@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
+import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_row.dart';
@@ -686,6 +688,242 @@ void main() {
       find.text('Nessuna categoria. Creane una per iniziare.'),
       findsOneWidget,
     );
+    await closeDatabase(tester, db.close);
+  });
+
+  /// La riga della voce [title].
+  Finder rowOf(String title) => find.ancestor(
+    of: find.text(title),
+    matching: find.byType(ChecklistItemRow),
+  );
+
+  /// Mette la categoria [name] in ordine manuale, direttamente nel database.
+  Future<void> setManual(WidgetTester tester, String name) async {
+    await tester.runAsync(
+      () => repo.setSortMode(categoryIds[name]!, ChecklistSortMode.manual),
+    );
+    await settle(tester);
+  }
+
+  /// Titoli delle voci attive salvate nella categoria [name], per posizione.
+  Future<List<String>> savedOrder(WidgetTester tester, String name) async {
+    final items =
+        (await savedItems(tester))
+            .where((i) => i.categoryId == categoryIds[name] && !i.done)
+            .toList()
+          ..sort((a, b) => a.position.compareTo(b.position));
+    return [for (final i in items) i.title];
+  }
+
+  /// Tiene premuta la voce [title] e la trascina fino al punto [to].
+  Future<void> dragItem(WidgetTester tester, String title, Offset to) async {
+    final from = tester.getCenter(find.text(title));
+    final gesture = await tester.startGesture(from);
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+    const steps = 12;
+    final step = (to - from) / steps.toDouble();
+    for (var i = 0; i < steps; i++) {
+      await gesture.moveBy(step);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await settle(tester);
+  }
+
+  /// Le ordinate dei titoli [titles] sono crescenti (nell'ordine dato).
+  void expectShownInOrder(WidgetTester tester, List<String> titles) {
+    final ys = [for (final t in titles) tester.getTopLeft(find.text(t)).dy];
+    for (var i = 1; i < ys.length; i++) {
+      expect(ys[i - 1], lessThan(ys[i]), reason: titles[i]);
+    }
+  }
+
+  testWidgets('⋮ → Ordine manuale: l\'ordine visibile resta e compare '
+      '"· manuale"; → Ordina per scadenza torna all\'ordine per scadenza', (
+    tester,
+  ) async {
+    await openChecklist(
+      tester,
+      items: [
+        ('Costume', 'Vestiti', DateTime.utc(2027, 5, 20)),
+        ('Giacca', 'Vestiti', null),
+        ('Calze', 'Vestiti', DateTime.utc(2027, 5, 12)),
+      ],
+    );
+    expectShownInOrder(tester, ['Calze', 'Costume', 'Giacca']);
+    expect(find.text('· per scadenza'), findsNWidgets(6));
+    expect(find.byIcon(Icons.drag_handle), findsNothing);
+
+    await openCategoryMenu(tester, 'Vestiti');
+    expect(find.text('Ordina per scadenza'), findsOneWidget);
+    await tester.tap(find.text('Ordine manuale'));
+    await settle(tester);
+
+    final vestitiId = categoryIds['Vestiti']!;
+    final saved = (await savedCategories(tester))
+        .firstWhere((c) => c.id == vestitiId);
+    expect(saved.sortModeValue, ChecklistSortMode.manual);
+    expectShownInOrder(tester, ['Calze', 'Costume', 'Giacca']);
+    expect(find.text('· manuale'), findsOneWidget);
+    expect(find.text('· per scadenza'), findsNWidgets(5));
+    // La maniglia c'è solo nelle categorie manuali.
+    expect(find.byIcon(Icons.drag_handle), findsNWidgets(3));
+
+    // In manuale l'ordine è libero: Giacca in cima.
+    final giacca = (await savedItem(tester, 'Giacca')).id;
+    await tester.runAsync(
+      () => repo.moveItem(giacca, toCategoryId: vestitiId, toIndex: 0),
+    );
+    await settle(tester);
+    expectShownInOrder(tester, ['Giacca', 'Calze', 'Costume']);
+
+    await openCategoryMenu(tester, 'Vestiti');
+    await tester.tap(find.text('Ordina per scadenza'));
+    await settle(tester);
+
+    expectShownInOrder(tester, ['Calze', 'Costume', 'Giacca']);
+    expect(find.text('· manuale'), findsNothing);
+    expect(find.byIcon(Icons.drag_handle), findsNothing);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('categoria manuale: la prima voce trascinata sotto la terza', (
+    tester,
+  ) async {
+    await openChecklist(
+      tester,
+      items: [
+        ('Giacca', 'Vestiti', null),
+        ('Calze', 'Vestiti', null),
+        ('Costume', 'Vestiti', null),
+      ],
+    );
+    await setManual(tester, 'Vestiti');
+
+    final costume = tester.getRect(rowOf('Costume'));
+    await dragItem(
+      tester,
+      'Giacca',
+      Offset(costume.center.dx, costume.bottom - 6),
+    );
+
+    expect(await savedOrder(tester, 'Vestiti'), ['Calze', 'Costume', 'Giacca']);
+    expectShownInOrder(tester, ['Calze', 'Costume', 'Giacca']);
+    expect(tester.takeException(), isNull);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('trascinata in un\'altra categoria manuale: entra nel punto', (
+    tester,
+  ) async {
+    await openChecklist(
+      tester,
+      items: [
+        ('Giacca', 'Vestiti', null),
+        ('Calze', 'Vestiti', null),
+        ('Spazzolino', 'Igiene', null),
+        ('Dentifricio', 'Igiene', null),
+        ('Shampoo', 'Igiene', null),
+      ],
+    );
+    await setManual(tester, 'Vestiti');
+    await setManual(tester, 'Igiene');
+
+    // Metà alta di Dentifricio: prima di lei.
+    final target = tester.getRect(rowOf('Dentifricio'));
+    await dragItem(tester, 'Giacca', Offset(target.center.dx, target.top + 6));
+
+    expect(
+      (await savedItem(tester, 'Giacca')).categoryId,
+      categoryIds['Igiene'],
+    );
+    expect(await savedOrder(tester, 'Igiene'), [
+      'Spazzolino',
+      'Giacca',
+      'Dentifricio',
+      'Shampoo',
+    ]);
+    expect(await savedOrder(tester, 'Vestiti'), ['Calze']);
+    expectShownInOrder(tester, ['Spazzolino', 'Giacca', 'Dentifricio']);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('trascinata sull\'intestazione di una categoria chiusa: va in '
+      'fondo a quella categoria', (tester) async {
+    await openChecklist(
+      tester,
+      items: [('Hotel', 'Da prenotare', null), ('Ombrello', 'Varie', null)],
+    );
+    await setManual(tester, 'Varie');
+    await tester.tap(find.text('Varie'));
+    await settle(tester);
+    expect(find.text('Ombrello'), findsNothing);
+
+    await dragItem(tester, 'Hotel', tester.getCenter(find.text('Varie')));
+
+    expect((await savedItem(tester, 'Hotel')).categoryId, categoryIds['Varie']);
+    expect(await savedOrder(tester, 'Varie'), ['Ombrello', 'Hotel']);
+    expect(find.text('Hotel'), findsNothing); // la categoria resta chiusa
+    expect(find.text('0/2'), findsNWidgets(2)); // Varie e totale
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('trascinata in una categoria vuota per scadenza: ci entra', (
+    tester,
+  ) async {
+    await openChecklist(tester, items: [('Hotel', 'Da prenotare', null)]);
+
+    await dragItem(tester, 'Hotel', tester.getCenter(find.text('Elettronica')));
+
+    expect(
+      (await savedItem(tester, 'Hotel')).categoryId,
+      categoryIds['Elettronica'],
+    );
+    final hotelY = tester.getTopLeft(find.text('Hotel')).dy;
+    expect(hotelY, greaterThan(tester.getTopLeft(find.text('Elettronica')).dy));
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('categoria per scadenza: trascinare dentro la stessa categoria '
+      'non cambia l\'ordine', (tester) async {
+    await openChecklist(
+      tester,
+      items: [
+        ('Hotel', 'Da prenotare', DateTime.utc(2027, 5, 12)),
+        ('Treno', 'Da prenotare', DateTime.utc(2027, 5, 11)),
+        ('Cena', 'Da prenotare', null),
+      ],
+    );
+    final before = await savedItems(tester);
+    expectShownInOrder(tester, ['Treno', 'Hotel', 'Cena']);
+
+    final treno = tester.getRect(rowOf('Treno'));
+    await dragItem(tester, 'Cena', Offset(treno.center.dx, treno.top + 6));
+
+    final after = await savedItems(tester);
+    for (final item in after) {
+      final old = before.firstWhere((i) => i.id == item.id);
+      expect(item.categoryId, old.categoryId, reason: item.title);
+      expect(item.position, old.position, reason: item.title);
+    }
+    expectShownInOrder(tester, ['Treno', 'Hotel', 'Cena']);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('le voci completate non si trascinano', (tester) async {
+    await openChecklist(
+      tester,
+      items: [('Hotel', 'Da prenotare', null), ('Treno', 'Documenti', null)],
+    );
+    await completeItem(tester, 'Hotel');
+    await tester.tap(find.text('Completata (1)'));
+    await settle(tester);
+
+    await dragItem(tester, 'Hotel', tester.getCenter(find.text('Varie')));
+
+    final hotel = await savedItem(tester, 'Hotel');
+    expect(hotel.categoryId, categoryIds['Da prenotare']);
+    expect(hotel.done, isTrue);
     await closeDatabase(tester, db.close);
   });
 
