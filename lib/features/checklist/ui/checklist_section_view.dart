@@ -12,7 +12,7 @@ enum ChecklistCategoryAction { addItem, rename, delete, sortByDue, sortManual }
 /// Una categoria della checklist: intestazione richiudibile, voci da fare
 /// e, in fondo, il gruppo "Completate (N)" che si apre con un tocco.
 ///
-/// Lo stato aperto/chiuso arriva da fuori (la pagina lo tiene in memoria);
+/// Lo stato aperto/chiuso arriva da fuori (tenuto in memoria);
 /// le righe delle voci le costruisce [itemBuilder].
 class ChecklistSectionView extends StatelessWidget {
   const ChecklistSectionView({
@@ -39,7 +39,8 @@ class ChecklistSectionView extends StatelessWidget {
   final ValueChanged<ChecklistCategoryAction> onAction;
   final Widget Function(ChecklistItem item) itemBuilder;
 
-  /// Posto in fondo alle voci da fare (per l'aggiunta veloce).
+  /// Posto in fondo alle voci da fare (per l'aggiunta veloce). Con la
+  /// categoria chiusa resta montato ma nascosto, per non perderne lo stato.
   final Widget? activeFooter;
 
   @override
@@ -57,7 +58,17 @@ class ChecklistSectionView extends StatelessWidget {
         if (!collapsed) ...[
           if (section.totalCount == 0) const _EmptySection(),
           for (final item in section.active) itemBuilder(item),
-          ?activeFooter,
+        ],
+        // Il piede resta montato (nascosto) anche a categoria chiusa: così
+        // quanto scritto nell'aggiunta veloce non si perde.
+        if (activeFooter != null)
+          Visibility(
+            key: const ValueKey('activeFooter'),
+            visible: !collapsed,
+            maintainState: true,
+            child: activeFooter!,
+          ),
+        if (!collapsed) ...[
           if (completed.isNotEmpty) ...[
             _CompletedHeader(
               count: completed.length,

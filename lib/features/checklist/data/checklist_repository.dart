@@ -193,6 +193,18 @@ class ChecklistRepository {
     });
   }
 
+  /// Toglie la spunta lasciando la voce dov'era (serve ad Annulla dopo una
+  /// spunta): a differenza di [setDone] non la manda in fondo.
+  Future<void> reopenItem(String id) async {
+    await (_db.update(_db.checklistItems)..where((i) => i.id.equals(id))).write(
+      ChecklistItemsCompanion(
+        done: const Value(false),
+        completedAt: const Value(null),
+        updatedAt: Value(nowUtc()),
+      ),
+    );
+  }
+
   /// Cancellazione morbida di una voce.
   Future<void> deleteItem(String id) async {
     final now = nowUtc();
@@ -285,14 +297,28 @@ class ChecklistRepository {
     });
   }
 
-  /// Rimette una voce cancellata, con la sua categoria e posizione.
+  /// Rimette una voce cancellata, con la sua categoria e posizione. Se
+  /// intanto è stata cancellata la sua categoria non fa nulla: la voce
+  /// resterebbe senza categoria.
   Future<void> restoreItem(String id) async {
-    await (_db.update(_db.checklistItems)..where((i) => i.id.equals(id))).write(
-      ChecklistItemsCompanion(
-        deletedAt: const Value(null),
-        updatedAt: Value(nowUtc()),
-      ),
-    );
+    await _db.transaction(() async {
+      final item = await (_db.select(
+        _db.checklistItems,
+      )..where((i) => i.id.equals(id))).getSingleOrNull();
+      if (item == null) return;
+      final category = await (_db.select(
+        _db.checklistCategories,
+      )..where((c) => c.id.equals(item.categoryId))).getSingleOrNull();
+      if (category == null || category.deletedAt != null) return;
+      await (_db.update(
+        _db.checklistItems,
+      )..where((i) => i.id.equals(id))).write(
+        ChecklistItemsCompanion(
+          deletedAt: const Value(null),
+          updatedAt: Value(nowUtc()),
+        ),
+      );
+    });
   }
 
   /// Voci non cancellate e non fatte di una categoria.

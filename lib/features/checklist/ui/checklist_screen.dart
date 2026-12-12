@@ -7,6 +7,7 @@ import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
+import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
 import 'package:tplanner/features/checklist/ui/category_name_dialog.dart';
@@ -28,7 +29,8 @@ enum _TopAction { newCategory, reorder }
 /// se è manuale, al suo posto per scadenza se no).
 ///
 /// Quali categorie sono chiuse e quali gruppi "Completate" sono aperti
-/// vale finché la pagina resta aperta: non si salva nel database.
+/// vale finché l'app resta aperta, anche uscendo dal viaggio e rientrando
+/// (`checklistFoldsProvider`): non si salva nel database.
 class ChecklistScreen extends ConsumerStatefulWidget {
   const ChecklistScreen({super.key, required this.tripId});
 
@@ -42,11 +44,10 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
   /// Durata della barra in basso con Annulla.
   static const _undoDuration = Duration(seconds: 4);
 
-  /// ID delle categorie chiuse.
-  final _collapsed = <String>{};
-
-  /// ID delle categorie con il gruppo "Completate" aperto.
-  final _completedOpen = <String>{};
+  /// Il repository, letto una volta sola: le scritture che finiscono dopo
+  /// che la pagina è stata chiusa (es. la spunta dopo l'animazione del
+  /// cerchio) non devono più usare `ref`.
+  late final ChecklistRepository _repo;
 
   /// Voci appena eliminate con lo swipe: le nascondo subito, perché la
   /// riga (Dismissible) deve sparire prima che il database risponda.
@@ -57,6 +58,12 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
   EdgeDraggingAutoScroller? _autoScroller;
 
   String get _tripId => widget.tripId;
+
+  @override
+  void initState() {
+    super.initState();
+    _repo = ref.read(checklistRepositoryProvider);
+  }
 
   @override
   void dispose() {
@@ -91,25 +98,28 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
   }
 
   /// Spunta o toglie la spunta; dopo una spunta, la barra con Annulla.
+  ///
+  /// Si arriva qui anche dopo l'animazione del cerchio, quando la pagina
+  /// potrebbe essere già chiusa: prima si salva, poi (solo se la pagina
+  /// c'è ancora) si usa il context.
   Future<void> _setDone(ChecklistItem item, bool done) async {
-    final repo = ref.read(checklistRepositoryProvider);
-    final l10n = AppLocalizations.of(context);
     try {
-      await repo.setDone(item.id, done);
+      await _repo.setDone(item.id, done);
     } catch (e) {
       if (mounted) showSaveError(context, e);
       return;
     }
     if (!done || !mounted) return;
     _showUndo(
-      l10n.checklistItemCompletedSnack(item.title),
-      () => repo.setDone(item.id, false),
+      AppLocalizations.of(context).checklistItemCompletedSnack(item.title),
+      // Annulla rimette la voce dov'era, senza mandarla in fondo.
+      () => _repo.reopenItem(item.id),
     );
   }
 
   /// Elimina subito (niente conferma) e offre Annulla.
   Future<void> _delete(ChecklistItem item) async {
-    final repo = ref.read(checklistRepositoryProvider);
+    final repo = _repo;
     final l10n = AppLocalizations.of(context);
     setState(() => _hidden.add(item.id));
     try {
@@ -144,7 +154,7 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
   }) async {
     final category = target.category;
     final sameCategory = dragged.categoryId == category.id;
-    final repo = ref.read(checklistRepositoryProvider);
+    final repo = _repo;
     if (!_isManual(category)) {
       // Per scadenza il posto è automatico: nella stessa categoria non
       // c'è niente da cambiare.
@@ -203,9 +213,7 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
   /// Chiede il nome e crea una categoria in fondo. Restituisce il suo ID,
   /// o null se l'utente annulla o il salvataggio non riesce.
   Future<String?> _newCategory() async {
-    // Il repository si legge prima dell'attesa: dopo, la pagina potrebbe
-    // non esserci più.
-    final repo = ref.read(checklistRepositoryProvider);
+    final repo = _repo;
     final name = await showCategoryNameDialog(context);
     if (name == null) return null;
     try {
@@ -243,7 +251,7 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
     ChecklistCategoryAction action,
   ) async {
     final category = section.category;
-    final repo = ref.read(checklistRepositoryProvider);
+    final repo = _repo;
     switch (action) {
       case ChecklistCategoryAction.addItem:
         context.go('$_base/items/new?category=${category.id}');
@@ -268,6 +276,9 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
           final confirmed = await _confirmDelete(section);
           if (confirmed != true || !mounted) return;
         }
+        // Via la barra Annulla di una voce eliminata prima: rimetterebbe
+        // una voce senza la sua categoria.
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
         await _write(() => repo.deleteCategory(category.id));
     }
   }
@@ -311,14 +322,15 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
     );
   }
 
-  void _toggle(Set<String> set, String id) => setState(() {
-    if (!set.remove(id)) set.add(id);
-  });
-
   /// Una categoria con le sue righe; tutta la categoria (anche chiusa o
   /// vuota) accetta le voci trascinate, che vanno in fondo.
-  Widget _buildSection(ChecklistSection section, DateTime now) {
+  Widget _buildSection(
+    ChecklistSection section,
+    DateTime now,
+    ChecklistFolds folds,
+  ) {
     final category = section.category;
+    final foldsNotifier = ref.read(checklistFoldsProvider(_tripId).notifier);
     final manual = _isManual(category);
     return ChecklistSectionDropTarget(
       key: ValueKey(category.id),
@@ -327,12 +339,20 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
       onDrop: (dragged) => _drop(dragged, section),
       child: ChecklistSectionView(
         section: section,
-        collapsed: _collapsed.contains(category.id),
-        completedOpen: _completedOpen.contains(category.id),
-        onToggleCollapsed: () => _toggle(_collapsed, category.id),
-        onToggleCompleted: () => _toggle(_completedOpen, category.id),
+        collapsed: folds.collapsed.contains(category.id),
+        completedOpen: folds.completedOpen.contains(category.id),
+        onToggleCollapsed: () {
+          // Prima tolgo il focus: l'aggiunta veloce salva il testo valido
+          // (quello non valido resta nel campo, nascosto con la categoria).
+          FocusManager.instance.primaryFocus?.unfocus();
+          foldsNotifier.toggleCollapsed(category.id);
+        },
+        onToggleCompleted: () => foldsNotifier.toggleCompleted(category.id),
         onAction: (a) => _onCategoryAction(section, a),
         activeFooter: QuickAddRow(
+          // Con la chiave il campo (e quanto scritto) sopravvive quando
+          // cambiano le righe intorno, es. compare "Completate".
+          key: ValueKey('quick-add-${category.id}'),
           tripId: widget.tripId,
           categoryId: category.id,
         ),
@@ -369,6 +389,7 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
     // "Adesso" serve per le scadenze passate; la vista non lo conosce.
     final now = ref.watch(clockProvider)();
     final view = viewAsync.value;
+    final folds = ref.watch(checklistFoldsProvider(_tripId));
 
     // Uno Scaffold interno solo per il pulsante +: la barra in alto con il
     // nome del viaggio è già nella cornice (TripShell).
@@ -403,7 +424,7 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
                         ),
                         children: [
                           for (final section in view.sections)
-                            _buildSection(_visible(section), now),
+                            _buildSection(_visible(section), now, folds),
                         ],
                       ),
                     ),

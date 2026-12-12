@@ -981,6 +981,181 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
+  /// La sezione della categoria [name].
+  Finder sectionOf(String name) => find.ancestor(
+    of: find.text(name),
+    matching: find.byType(ChecklistSectionView),
+  );
+
+  /// Apre l'aggiunta veloce della categoria [name] e scrive [text].
+  Future<void> typeQuickAdd(
+    WidgetTester tester,
+    String name,
+    String text,
+  ) async {
+    await tester.tap(
+      find.descendant(
+        of: sectionOf(name),
+        matching: find.text('Aggiungi voce'),
+      ),
+    );
+    await settle(tester);
+    await tester.enterText(
+      find.descendant(of: sectionOf(name), matching: find.byType(TextField)),
+      text,
+    );
+    await tester.pump();
+  }
+
+  testWidgets('categoria manuale: Annulla dopo la spunta rimette la voce al '
+      'suo posto', (tester) async {
+    await openChecklist(
+      tester,
+      items: [
+        ('Giacca', 'Vestiti', null),
+        ('Calze', 'Vestiti', null),
+        ('Costume', 'Vestiti', null),
+      ],
+    );
+    await setManual(tester, 'Vestiti');
+
+    await tester.tap(circleOf('Giacca'));
+    await settle(tester);
+    expect((await savedItem(tester, 'Giacca')).done, isTrue);
+
+    await tester.tap(find.text('Annulla'));
+    await settle(tester);
+
+    expect((await savedItem(tester, 'Giacca')).done, isFalse);
+    expect(await savedOrder(tester, 'Vestiti'), ['Giacca', 'Calze', 'Costume']);
+    expectShownInOrder(tester, ['Giacca', 'Calze', 'Costume']);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('pagina chiusa durante l\'animazione del cerchio: la spunta si '
+      'salva senza errori', (tester) async {
+    await openChecklist(tester, items: [('Hotel', 'Da prenotare', null)]);
+
+    await tester.tap(circleOf('Hotel'));
+    await tester.pump(const Duration(milliseconds: 50));
+    // La pagina sparisce subito, prima che finiscano i 200 ms (stesso
+    // ProviderScope, quindi stessi provider).
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(() => DateTime(2027, 5, 10, 9)),
+        ],
+        child: const SizedBox(),
+      ),
+    );
+    await settle(tester);
+
+    expect(find.byType(ChecklistScreen), findsNothing);
+    expect((await savedItem(tester, 'Hotel')).done, isTrue);
+    expect(tester.takeException(), isNull);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('una categoria chiusa resta chiusa uscendo e rientrando nel '
+      'viaggio', (tester) async {
+    await openChecklist(
+      tester,
+      items: [
+        ('Hotel', 'Da prenotare', null),
+        ('Passaporto', 'Documenti', null),
+        ('Calze', 'Vestiti', null),
+      ],
+    );
+    await completeItem(tester, 'Calze');
+    await tester.tap(find.text('Documenti'));
+    await tester.tap(find.text('Completata (1)'));
+    await settle(tester);
+    expect(find.text('Passaporto'), findsNothing);
+    expect(find.text('Calze'), findsOneWidget);
+
+    appRouter.go('/trips');
+    await settle(tester);
+    expect(find.byType(ChecklistScreen), findsNothing);
+    appRouter.go('/trips/$tripId/checklist');
+    await settle(tester);
+
+    expect(find.text('Passaporto'), findsNothing);
+    expect(find.text('Hotel'), findsOneWidget);
+    expect(find.text('Calze'), findsOneWidget); // Completate ancora aperte
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('chiudere la categoria mentre si scrive nell\'aggiunta veloce '
+      'salva la voce', (tester) async {
+    await openChecklist(tester, items: [('Passaporto', 'Documenti', null)]);
+    await typeQuickAdd(tester, 'Documenti', 'Ombrello');
+
+    await tester.tap(find.text('Documenti'));
+    await settle(tester);
+
+    expect(find.text('Passaporto'), findsNothing); // categoria chiusa
+    final ombrello = await savedItem(tester, 'Ombrello');
+    expect(ombrello.categoryId, categoryIds['Documenti']);
+    expect(tester.takeException(), isNull);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('chiudere la categoria con testo troppo lungo non lo perde', (
+    tester,
+  ) async {
+    await openChecklist(tester, items: [('Passaporto', 'Documenti', null)]);
+    final long = 'x' * 201;
+    await typeQuickAdd(tester, 'Documenti', long);
+
+    await tester.tap(find.text('Documenti'));
+    await settle(tester);
+    expect(find.text('Passaporto'), findsNothing);
+    await tester.tap(find.text('Documenti'));
+    await settle(tester);
+
+    expect(
+      find.descendant(of: sectionOf('Documenti'), matching: find.text(long)),
+      findsOneWidget,
+    );
+    expect(await savedItems(tester), hasLength(1));
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('spuntare l\'ultima voce attiva con l\'aggiunta veloce aperta: '
+      'il testo resta nel campo', (tester) async {
+    await openChecklist(tester, items: [('Passaporto', 'Documenti', null)]);
+    await typeQuickAdd(tester, 'Documenti', 'Ombrello');
+
+    await completeItem(tester, 'Passaporto');
+
+    expect(find.text('Completata (1)'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: sectionOf('Documenti'),
+        matching: find.text('Ombrello'),
+      ),
+      findsOneWidget,
+    );
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('cancellare la categoria toglie la barra Annulla della voce '
+      'eliminata', (tester) async {
+    await openChecklist(tester, items: [('Passaporto', 'Documenti', null)]);
+    await tester.drag(find.text('Passaporto'), const Offset(-600, 0));
+    await settle(tester);
+    expect(find.text('«Passaporto» eliminata'), findsOneWidget);
+
+    await openCategoryMenu(tester, 'Documenti');
+    await tester.tap(find.text('Cancella'));
+    await settle(tester);
+
+    expect(find.text('Documenti'), findsNothing);
+    expect(find.text('«Passaporto» eliminata'), findsNothing);
+    await closeDatabase(tester, db.close);
+  });
+
   for (final (name, view) in [
     ('in caricamento', const AsyncValue<ChecklistView>.loading()),
     ('in errore', AsyncValue<ChecklistView>.error('boom', StackTrace.empty)),
@@ -988,9 +1163,14 @@ void main() {
     testWidgets('pulsante + disattivato con la checklist $name', (
       tester,
     ) async {
+      // La pagina legge subito il repository: un database in memoria (mai
+      // aperto) al posto di quello vero su file.
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      final memoryDb = AppDatabase(NativeDatabase.memory());
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            appDatabaseProvider.overrideWithValue(memoryDb),
             checklistViewProvider.overrideWith((ref, tripId) => view),
           ],
           child: localizedApp(const ChecklistScreen(tripId: 't1')),
@@ -1002,6 +1182,7 @@ void main() {
         find.byType(FloatingActionButton),
       );
       expect(fab.onPressed, isNull);
+      await closeDatabase(tester, memoryDb.close);
     });
   }
 }

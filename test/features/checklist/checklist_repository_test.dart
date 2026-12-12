@@ -340,5 +340,30 @@ void main() {
         expect(after.updatedAt.isAfter(before.updatedAt), isTrue);
       },
     );
+
+    test('reopenItem toglie la spunta e lascia la posizione', () async {
+      final a = await cat('A');
+      final first = await add(a, 'A');
+      await add(a, 'B');
+      await add(a, 'C');
+      await repo.setSortMode(a, ChecklistSortMode.manual);
+      await repo.setDone(first, true);
+      await repo.reopenItem(first);
+      final item = (await repo.watchItems('t').first).firstWhere(
+        (i) => i.id == first,
+      );
+      expect(item.done, isFalse);
+      expect(item.completedAt, isNull);
+      expect(await titles(a), ['A', 'B', 'C']);
+    });
+
+    test('restoreItem non fa nulla se la categoria è cancellata', () async {
+      final a = await cat('A');
+      final item = await add(a, '1');
+      await repo.deleteItem(item);
+      await repo.deleteCategory(a);
+      await repo.restoreItem(item);
+      expect(await repo.watchItems('t').first, isEmpty);
+    });
   });
 }

@@ -54,3 +54,52 @@ final checklistViewProvider =
         ),
       );
     });
+
+/// Cosa è chiuso e cosa è aperto nella checklist di un viaggio.
+class ChecklistFolds {
+  const ChecklistFolds({
+    this.collapsed = const {},
+    this.completedOpen = const {},
+  });
+
+  /// ID delle categorie chiuse.
+  final Set<String> collapsed;
+
+  /// ID delle categorie con il gruppo "Completate" aperto.
+  final Set<String> completedOpen;
+}
+
+/// Tiene [ChecklistFolds] di un viaggio. Vive in memoria finché l'app
+/// resta aperta (il provider non si scarta da solo): uscendo dal viaggio e
+/// rientrando le categorie restano come le si era lasciate. Non va nel
+/// database.
+class ChecklistFoldsNotifier extends Notifier<ChecklistFolds> {
+  ChecklistFoldsNotifier(this.tripId);
+
+  /// Il viaggio a cui si riferisce (parametro della famiglia).
+  final String tripId;
+
+  @override
+  ChecklistFolds build() => const ChecklistFolds();
+
+  /// Chiude la categoria se è aperta, la apre se è chiusa.
+  void toggleCollapsed(String categoryId) => state = ChecklistFolds(
+    collapsed: _toggled(state.collapsed, categoryId),
+    completedOpen: state.completedOpen,
+  );
+
+  /// Apre o chiude il gruppo "Completate" della categoria.
+  void toggleCompleted(String categoryId) => state = ChecklistFolds(
+    collapsed: state.collapsed,
+    completedOpen: _toggled(state.completedOpen, categoryId),
+  );
+
+  static Set<String> _toggled(Set<String> set, String id) =>
+      set.contains(id) ? ({...set}..remove(id)) : {...set, id};
+}
+
+/// Categorie chiuse e gruppi "Completate" aperti (parametro: tripId).
+final checklistFoldsProvider =
+    NotifierProvider.family<ChecklistFoldsNotifier, ChecklistFolds, String>(
+      ChecklistFoldsNotifier.new,
+    );

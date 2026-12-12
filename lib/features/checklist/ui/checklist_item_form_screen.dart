@@ -146,6 +146,7 @@ class _ChecklistItemFormScreenState
 
     return Wrap(
       spacing: 8,
+      runSpacing: 8,
       children: [
         chip(
           l10n.checklistDueToday,
@@ -228,7 +229,8 @@ class _ChecklistItemFormScreenState
         ],
       ),
     );
-    if (confirmed != true) return;
+    // Durante il dialogo la pagina potrebbe essere stata chiusa.
+    if (confirmed != true || !mounted) return;
 
     setState(() => _saving = true);
     try {
