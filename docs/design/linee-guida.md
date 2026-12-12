@@ -36,7 +36,7 @@ widget**: si usa il ruolo, così il tema scuro funziona da solo.
 | Testo secondario (luogo, date) | `onSurfaceVariant` | "Shinjuku" |
 | Bordi delle card con bordo e dei campi | `outlineVariant` / `outline` | card "Toscana" |
 | Accento raro (icona di un viaggio, checklist) | `tertiaryContainer` | quadrato viola |
-| Saldo negativo | `error` (soltanto per i soldi in rosso) | "− € 18,40" |
+| Saldo negativo, scadenza passata | `error` (soltanto per i soldi in rosso e le scadenze della checklist passate, sempre con un segno o un'icona) | "− € 18,40", "⚠ entro 10 gen" |
 
 ## 3. Tipografia
 
@@ -170,6 +170,47 @@ destra, 16 px sopra la barra in basso.
 - Poi le tappe in righe da 72 px: **numero** in un cerchio
   `secondaryContainer`, nome, "date · N notti", freccia.
 
+### Checklist
+- In cima una riga con "Checklist", il totale "fatte/totali" (cifre tabulari) e
+  il menu ⋮ con **Nuova categoria** e **Ordina categorie** (pagina con le
+  categorie trascinabili dalla maniglia).
+- Una sezione per categoria: freccia (▾ aperta, ▸ chiusa) e nome in
+  `titleSmall` `primary`, "fatte/totali" in `labelMedium` e menu ⋮
+  (**Aggiungi voce qui**, **Rinomina**, **Cancella**, con conferma se ha voci;
+  sotto una linea, **Ordina per scadenza** / **Ordine manuale** con la spunta
+  sul modo attuale). Dopo il nome, in piccolo (`labelSmall`, `onSurfaceVariant`),
+  "· per scadenza" o "· manuale".
+  Un tocco sul nome chiude o apre la categoria; da chiusa i conteggi restano.
+  Una categoria vuota mostra "Nessuna voce".
+- Voce: **cerchio** a sinistra (`radio_button_unchecked` / `check_circle`, in
+  `primary`, breve animazione e vibrazione leggera), titolo, sotto
+  "entro 10 gen". Scadenza passata: data in `error` con `warning_amber`.
+- Le voci fatte stanno in fondo alla categoria nel gruppo **"Completate (N)"**
+  (`labelLarge`, `onSurfaceVariant`), chiuso all'inizio; dentro, titolo grigio
+  (`onSurfaceVariant`) e barrato.
+- **Swipe** su una voce: verso destra spunta o toglie la spunta (sfondo
+  `primary`, icona `onPrimary`), verso sinistra elimina subito (sfondo `error`,
+  cestino `onError`). Niente conferma: c'è Annulla.
+- **Trascinare:** pressione lunga su una voce da fare (vibrazione leggera); la
+  copia segue il dito con ombra (elevazione 6, `surfaceContainerHigh`), al suo
+  posto resta la riga sbiadita. Nelle categorie manuali la voce ha a destra la
+  maniglia `drag_handle` (`onSurfaceVariant`, solo un segno) e una linea
+  `primary` da 2 px indica dove andrà. Lasciata su una categoria (anche
+  sull'intestazione, chiusa o vuota) va in fondo: la categoria si colora di
+  `primaryContainer` mentre ci si passa sopra. Nelle categorie per scadenza
+  non si riordina: si cambia solo categoria. Le voci fatte non si trascinano.
+  Vicino al bordo la lista scorre da sola.
+- Lo stato aperto/chiuso di categorie e "Completate" resta finché l'app è
+  aperta (anche uscendo dal viaggio e rientrando), ma non si salva.
+- FAB "Nuova voce". Senza categorie: stato vuoto con il pulsante
+  "Nuova categoria", e il FAB chiede prima il nome di una categoria.
+
+### Barra con Annulla
+Dopo un'azione che si può annullare (voce spuntata, voce eliminata) compare in
+basso una `SnackBar` "«titolo» completata" / "«titolo» eliminata" con l'azione
+**Annulla**, per 4 secondi (`persist: false`: con un'azione altrimenti
+resterebbe). Una barra nuova sostituisce la precedente (`hideCurrentSnackBar`).
+
 ### Card "Adesso" (Oggi, passo futuro)
 Card in evidenza `primaryContainer`, raggio 16: etichetta "ADESSO · 10:00",
 titolo `titleLarge`, luogo, pulsanti "Apri il biglietto" (pieno) e "Indicazioni"
@@ -211,3 +252,4 @@ Icona grande (64) in `primary`, una frase in `bodyLarge` che dice cosa fare
 | Card del giorno, riquadro data, etichetta Oggi | `lib/features/itinerary/ui/itinerary_screen.dart` |
 | Colore di una tappa | `lib/features/itinerary/ui/stop_colors.dart` |
 | Icona per tipo di voce, riga di voce | `lib/features/itinerary/ui/itinerary_item_tile.dart` |
+| Riga della checklist (cerchio, swipe), sezione richiudibile | `lib/features/checklist/ui/checklist_item_row.dart`, `checklist_section_view.dart` |

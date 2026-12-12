@@ -60,6 +60,7 @@ void main() {
         endDate: DateTime(2027, 5, 17),
         timeZone: 'Europe/Rome',
         baseCurrency: 'EUR',
+        defaultCategoryNames: const [],
       ),
     ))!;
     final ids = <String>[];

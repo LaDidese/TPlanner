@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show OrderingTerm, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,6 +26,7 @@ void main() {
       endDate: DateTime(2027, 4, 15),
       timeZone: 'Asia/Tokyo',
       baseCurrency: 'jpy',
+      defaultCategoryNames: const [],
     );
   }
 
@@ -62,6 +63,52 @@ void main() {
     expect(trip.updatedAt.isUtc, isTrue);
   });
 
+  Future<List<ChecklistCategory>> categoriesOf(String tripId) {
+    return (db.select(db.checklistCategories)
+          ..where((c) => c.tripId.equals(tripId))
+          ..orderBy([(c) => OrderingTerm.asc(c.position)]))
+        .get();
+  }
+
+  test('crea una categoria per nome, con position 0..n-1', () async {
+    final id = await repo.createTrip(
+      title: 'Con categorie',
+      destination: '',
+      startDate: DateTime(2027, 4, 1),
+      endDate: DateTime(2027, 4, 5),
+      timeZone: 'Europe/Rome',
+      baseCurrency: 'EUR',
+      defaultCategoryNames: const ['A', 'B', 'C'],
+    );
+
+    final categories = await categoriesOf(id);
+    expect(categories.map((c) => c.name), ['A', 'B', 'C']);
+    expect(categories.map((c) => c.position), [0, 1, 2]);
+  });
+
+  test('senza nomi non crea categorie', () async {
+    final id = await createSample();
+    expect(await categoriesOf(id), isEmpty);
+  });
+
+  test('se una categoria fallisce non resta nemmeno il viaggio', () async {
+    await expectLater(
+      repo.createTrip(
+        title: 'Fallito',
+        destination: '',
+        startDate: DateTime(2027, 4, 1),
+        endDate: DateTime(2027, 4, 5),
+        timeZone: 'Europe/Rome',
+        baseCurrency: 'EUR',
+        defaultCategoryNames: const ['A', ''],
+      ),
+      throwsA(anything),
+    );
+
+    expect(await db.select(db.trips).get(), isEmpty);
+    expect(await db.select(db.checklistCategories).get(), isEmpty);
+  });
+
   test('rifiuta una data di fine prima dell\'inizio', () async {
     expect(
       () => repo.createTrip(
@@ -71,6 +118,7 @@ void main() {
         endDate: DateTime(2027, 4, 1),
         timeZone: 'Europe/Rome',
         baseCurrency: 'EUR',
+        defaultCategoryNames: const [],
       ),
       throwsArgumentError,
     );
@@ -84,6 +132,7 @@ void main() {
       endDate: DateTime(2027, 8, 5),
       timeZone: 'Europe/Rome',
       baseCurrency: 'EUR',
+      defaultCategoryNames: const [],
     );
     await createSample(title: 'Prima');
 

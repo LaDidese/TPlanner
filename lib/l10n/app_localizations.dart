@@ -720,6 +720,252 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Cerca «{text}»'**
   String placeSearchExplicit(String text);
+
+  /// No description provided for @checklistDefaultBooking.
+  ///
+  /// In it, this message translates to:
+  /// **'Da prenotare'**
+  String get checklistDefaultBooking;
+
+  /// No description provided for @checklistDefaultDocuments.
+  ///
+  /// In it, this message translates to:
+  /// **'Documenti'**
+  String get checklistDefaultDocuments;
+
+  /// No description provided for @checklistDefaultClothes.
+  ///
+  /// In it, this message translates to:
+  /// **'Vestiti'**
+  String get checklistDefaultClothes;
+
+  /// No description provided for @checklistDefaultToiletries.
+  ///
+  /// In it, this message translates to:
+  /// **'Igiene'**
+  String get checklistDefaultToiletries;
+
+  /// No description provided for @checklistDefaultElectronics.
+  ///
+  /// In it, this message translates to:
+  /// **'Elettronica'**
+  String get checklistDefaultElectronics;
+
+  /// No description provided for @checklistDefaultMisc.
+  ///
+  /// In it, this message translates to:
+  /// **'Varie'**
+  String get checklistDefaultMisc;
+
+  /// No description provided for @checklistItemNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova voce'**
+  String get checklistItemNew;
+
+  /// No description provided for @checklistItemEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica voce'**
+  String get checklistItemEdit;
+
+  /// No description provided for @checklistItemNotFound.
+  ///
+  /// In it, this message translates to:
+  /// **'Questa voce non esiste più'**
+  String get checklistItemNotFound;
+
+  /// No description provided for @checklistItemTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Cosa'**
+  String get checklistItemTitle;
+
+  /// No description provided for @checklistItemCategory.
+  ///
+  /// In it, this message translates to:
+  /// **'Categoria'**
+  String get checklistItemCategory;
+
+  /// No description provided for @checklistItemDueDate.
+  ///
+  /// In it, this message translates to:
+  /// **'Scadenza'**
+  String get checklistItemDueDate;
+
+  /// No description provided for @checklistItemNoDueDate.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna scadenza'**
+  String get checklistItemNoDueDate;
+
+  /// No description provided for @checklistItemDelete.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina'**
+  String get checklistItemDelete;
+
+  /// No description provided for @checklistDueToday.
+  ///
+  /// In it, this message translates to:
+  /// **'Oggi'**
+  String get checklistDueToday;
+
+  /// No description provided for @checklistDueTomorrow.
+  ///
+  /// In it, this message translates to:
+  /// **'Domani'**
+  String get checklistDueTomorrow;
+
+  /// No description provided for @checklistDueNextWeek.
+  ///
+  /// In it, this message translates to:
+  /// **'Tra una settimana'**
+  String get checklistDueNextWeek;
+
+  /// No description provided for @checklistDuePick.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli…'**
+  String get checklistDuePick;
+
+  /// No description provided for @checklistDueNone.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna'**
+  String get checklistDueNone;
+
+  /// No description provided for @checklistProgress.
+  ///
+  /// In it, this message translates to:
+  /// **'{done}/{total}'**
+  String checklistProgress(int done, int total);
+
+  /// No description provided for @checklistNewCategory.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova categoria'**
+  String get checklistNewCategory;
+
+  /// No description provided for @checklistReorderCategories.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordina categorie'**
+  String get checklistReorderCategories;
+
+  /// No description provided for @checklistAddItemHere.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi voce qui'**
+  String get checklistAddItemHere;
+
+  /// No description provided for @checklistQuickAdd.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi voce'**
+  String get checklistQuickAdd;
+
+  /// No description provided for @checklistQuickAddHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova voce, poi Invio'**
+  String get checklistQuickAddHint;
+
+  /// No description provided for @checklistRenameCategory.
+  ///
+  /// In it, this message translates to:
+  /// **'Rinomina'**
+  String get checklistRenameCategory;
+
+  /// No description provided for @checklistDeleteCategory.
+  ///
+  /// In it, this message translates to:
+  /// **'Cancella'**
+  String get checklistDeleteCategory;
+
+  /// No description provided for @checklistCategoryName.
+  ///
+  /// In it, this message translates to:
+  /// **'Nome della categoria'**
+  String get checklistCategoryName;
+
+  /// No description provided for @checklistCategoryEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna voce'**
+  String get checklistCategoryEmpty;
+
+  /// No description provided for @checklistNoCategories.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna categoria. Creane una per iniziare.'**
+  String get checklistNoCategories;
+
+  /// No description provided for @checklistDeleteCategoryConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Cancellare «{name}» e la sua voce?} other{Cancellare «{name}» e le sue {count} voci?}}'**
+  String checklistDeleteCategoryConfirm(int count, String name);
+
+  /// No description provided for @checklistDueDate.
+  ///
+  /// In it, this message translates to:
+  /// **'entro {date}'**
+  String checklistDueDate(String date);
+
+  /// No description provided for @checklistCompletedGroup.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Completata (1)} other{Completate ({count})}}'**
+  String checklistCompletedGroup(int count);
+
+  /// No description provided for @checklistItemCompletedSnack.
+  ///
+  /// In it, this message translates to:
+  /// **'«{title}» completata'**
+  String checklistItemCompletedSnack(String title);
+
+  /// No description provided for @checklistItemDeletedSnack.
+  ///
+  /// In it, this message translates to:
+  /// **'«{title}» eliminata'**
+  String checklistItemDeletedSnack(String title);
+
+  /// No description provided for @checklistCollapse.
+  ///
+  /// In it, this message translates to:
+  /// **'Chiudi la categoria'**
+  String get checklistCollapse;
+
+  /// No description provided for @checklistExpand.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri la categoria'**
+  String get checklistExpand;
+
+  /// No description provided for @checklistSortByDue.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordina per scadenza'**
+  String get checklistSortByDue;
+
+  /// No description provided for @checklistSortManual.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordine manuale'**
+  String get checklistSortManual;
+
+  /// No description provided for @checklistSortModeDue.
+  ///
+  /// In it, this message translates to:
+  /// **'per scadenza'**
+  String get checklistSortModeDue;
+
+  /// No description provided for @checklistSortModeManual.
+  ///
+  /// In it, this message translates to:
+  /// **'manuale'**
+  String get checklistSortModeManual;
 }
 
 class _AppLocalizationsDelegate

@@ -32,6 +32,7 @@ void main() {
           endDate: end,
           timeZone: 'Europe/Rome',
           baseCurrency: 'EUR',
+          defaultCategoryNames: const [],
         ),
       );
     }

@@ -397,4 +397,152 @@ class AppLocalizationsIt extends AppLocalizations {
   String placeSearchExplicit(String text) {
     return 'Cerca «$text»';
   }
+
+  @override
+  String get checklistDefaultBooking => 'Da prenotare';
+
+  @override
+  String get checklistDefaultDocuments => 'Documenti';
+
+  @override
+  String get checklistDefaultClothes => 'Vestiti';
+
+  @override
+  String get checklistDefaultToiletries => 'Igiene';
+
+  @override
+  String get checklistDefaultElectronics => 'Elettronica';
+
+  @override
+  String get checklistDefaultMisc => 'Varie';
+
+  @override
+  String get checklistItemNew => 'Nuova voce';
+
+  @override
+  String get checklistItemEdit => 'Modifica voce';
+
+  @override
+  String get checklistItemNotFound => 'Questa voce non esiste più';
+
+  @override
+  String get checklistItemTitle => 'Cosa';
+
+  @override
+  String get checklistItemCategory => 'Categoria';
+
+  @override
+  String get checklistItemDueDate => 'Scadenza';
+
+  @override
+  String get checklistItemNoDueDate => 'Nessuna scadenza';
+
+  @override
+  String get checklistItemDelete => 'Elimina';
+
+  @override
+  String get checklistDueToday => 'Oggi';
+
+  @override
+  String get checklistDueTomorrow => 'Domani';
+
+  @override
+  String get checklistDueNextWeek => 'Tra una settimana';
+
+  @override
+  String get checklistDuePick => 'Scegli…';
+
+  @override
+  String get checklistDueNone => 'Nessuna';
+
+  @override
+  String checklistProgress(int done, int total) {
+    return '$done/$total';
+  }
+
+  @override
+  String get checklistNewCategory => 'Nuova categoria';
+
+  @override
+  String get checklistReorderCategories => 'Ordina categorie';
+
+  @override
+  String get checklistAddItemHere => 'Aggiungi voce qui';
+
+  @override
+  String get checklistQuickAdd => 'Aggiungi voce';
+
+  @override
+  String get checklistQuickAddHint => 'Nuova voce, poi Invio';
+
+  @override
+  String get checklistRenameCategory => 'Rinomina';
+
+  @override
+  String get checklistDeleteCategory => 'Cancella';
+
+  @override
+  String get checklistCategoryName => 'Nome della categoria';
+
+  @override
+  String get checklistCategoryEmpty => 'Nessuna voce';
+
+  @override
+  String get checklistNoCategories =>
+      'Nessuna categoria. Creane una per iniziare.';
+
+  @override
+  String checklistDeleteCategoryConfirm(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cancellare «$name» e le sue $count voci?',
+      one: 'Cancellare «$name» e la sua voce?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checklistDueDate(String date) {
+    return 'entro $date';
+  }
+
+  @override
+  String checklistCompletedGroup(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Completate ($count)',
+      one: 'Completata (1)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checklistItemCompletedSnack(String title) {
+    return '«$title» completata';
+  }
+
+  @override
+  String checklistItemDeletedSnack(String title) {
+    return '«$title» eliminata';
+  }
+
+  @override
+  String get checklistCollapse => 'Chiudi la categoria';
+
+  @override
+  String get checklistExpand => 'Apri la categoria';
+
+  @override
+  String get checklistSortByDue => 'Ordina per scadenza';
+
+  @override
+  String get checklistSortManual => 'Ordine manuale';
+
+  @override
+  String get checklistSortModeDue => 'per scadenza';
+
+  @override
+  String get checklistSortModeManual => 'manuale';
 }

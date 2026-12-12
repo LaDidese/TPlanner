@@ -176,5 +176,78 @@
     "placeholders": {
       "text": { "type": "String" }
     }
-  }
+  },
+  "checklistDefaultBooking": "Da prenotare",
+  "checklistDefaultDocuments": "Documenti",
+  "checklistDefaultClothes": "Vestiti",
+  "checklistDefaultToiletries": "Igiene",
+  "checklistDefaultElectronics": "Elettronica",
+  "checklistDefaultMisc": "Varie",
+  "checklistItemNew": "Nuova voce",
+  "checklistItemEdit": "Modifica voce",
+  "checklistItemNotFound": "Questa voce non esiste più",
+  "checklistItemTitle": "Cosa",
+  "checklistItemCategory": "Categoria",
+  "checklistItemDueDate": "Scadenza",
+  "checklistItemNoDueDate": "Nessuna scadenza",
+  "checklistItemDelete": "Elimina",
+  "checklistDueToday": "Oggi",
+  "checklistDueTomorrow": "Domani",
+  "checklistDueNextWeek": "Tra una settimana",
+  "checklistDuePick": "Scegli…",
+  "checklistDueNone": "Nessuna",
+  "checklistProgress": "{done}/{total}",
+  "@checklistProgress": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "checklistNewCategory": "Nuova categoria",
+  "checklistReorderCategories": "Ordina categorie",
+  "checklistAddItemHere": "Aggiungi voce qui",
+  "checklistQuickAdd": "Aggiungi voce",
+  "checklistQuickAddHint": "Nuova voce, poi Invio",
+  "checklistRenameCategory": "Rinomina",
+  "checklistDeleteCategory": "Cancella",
+  "checklistCategoryName": "Nome della categoria",
+  "checklistCategoryEmpty": "Nessuna voce",
+  "checklistNoCategories": "Nessuna categoria. Creane una per iniziare.",
+  "checklistDeleteCategoryConfirm": "{count, plural, =1{Cancellare «{name}» e la sua voce?} other{Cancellare «{name}» e le sue {count} voci?}}",
+  "@checklistDeleteCategoryConfirm": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "name": { "type": "String" }
+    }
+  },
+  "checklistDueDate": "entro {date}",
+  "@checklistDueDate": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "checklistCompletedGroup": "{count, plural, =1{Completata (1)} other{Completate ({count})}}",
+  "@checklistCompletedGroup": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "checklistItemCompletedSnack": "«{title}» completata",
+  "@checklistItemCompletedSnack": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "checklistItemDeletedSnack": "«{title}» eliminata",
+  "@checklistItemDeletedSnack": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "checklistCollapse": "Chiudi la categoria",
+  "checklistExpand": "Apri la categoria",
+  "checklistSortByDue": "Ordina per scadenza",
+  "checklistSortManual": "Ordine manuale",
+  "checklistSortModeDue": "per scadenza",
+  "checklistSortModeManual": "manuale"
 }

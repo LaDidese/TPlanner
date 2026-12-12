@@ -74,5 +74,15 @@ void main() {
       );
       expect(newStop.pathParameters.containsKey('stopId'), isFalse);
     });
+
+    test('le sottopagine della checklist hanno una rotta con il tripId', () {
+      for (final path in ['items/new', 'items/x1', 'categories']) {
+        final match = appRouter.configuration.findMatch(
+          Uri.parse('/trips/abc/checklist/$path'),
+        );
+        expect(match.isError, isFalse, reason: path);
+        expect(match.pathParameters['tripId'], 'abc', reason: path);
+      }
+    });
   });
 }

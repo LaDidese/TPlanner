@@ -1,7 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
 import 'package:tplanner/features/checklist/ui/checklist_screen.dart';
+import 'package:tplanner/features/checklist/ui/reorder_categories_screen.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/features/expenses/ui/expenses_screen.dart';
 import 'package:tplanner/features/itinerary/ui/item_form_screen.dart';
@@ -31,6 +33,9 @@ import 'package:tplanner/features/trips/ui/trips_list_screen.dart';
 ///   /trips/:tripId/itinerary/stops                       elenco tappe
 ///   /trips/:tripId/itinerary/stops/new                   nuova tappa
 ///   /trips/:tripId/itinerary/stops/:stopId               modifica tappa
+///   /trips/:tripId/checklist/items/new?category=ID       nuova voce checklist
+///   /trips/:tripId/checklist/items/:itemId               modifica voce checklist
+///   /trips/:tripId/checklist/categories                  ordina categorie
 ///
 /// Le pagine dell'itinerario si aprono sopra la barra in basso.
 
@@ -78,7 +83,11 @@ final appRouter = GoRouter(
                   (id) => ItineraryScreen(tripId: id),
                   routes: _itineraryRoutes,
                 ),
-                _tab('checklist', (id) => ChecklistScreen(tripId: id)),
+                _tab(
+                  'checklist',
+                  (id) => ChecklistScreen(tripId: id),
+                  routes: _checklistRoutes,
+                ),
                 _tab('expenses', (id) => ExpensesScreen(tripId: id)),
                 _tab('more', (id) => TripMoreScreen(tripId: id)),
               ],
@@ -107,6 +116,32 @@ StatefulShellBranch _tab(
     ],
   );
 }
+
+/// Sottopagine della scheda Checklist ("new" prima di ":itemId").
+final _checklistRoutes = <RouteBase>[
+  GoRoute(
+    path: 'items/new',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => ChecklistItemFormScreen(
+      tripId: state.pathParameters['tripId']!,
+      categoryId: state.uri.queryParameters['category'],
+    ),
+  ),
+  GoRoute(
+    path: 'items/:itemId',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => ChecklistItemFormScreen(
+      tripId: state.pathParameters['tripId']!,
+      itemId: state.pathParameters['itemId'],
+    ),
+  ),
+  GoRoute(
+    path: 'categories',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) =>
+        ReorderCategoriesScreen(tripId: state.pathParameters['tripId']!),
+  ),
+];
 
 /// Sottopagine della scheda Itinerario. Le rotte "new" stanno prima di
 /// quelle con un ID, così "new" non viene letto come un ID.
