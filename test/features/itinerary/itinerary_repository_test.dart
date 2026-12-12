@@ -1,9 +1,10 @@
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/map/geo_point.dart';
+import 'package:tplanner/features/documents/data/documents_table.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
 
@@ -361,6 +362,46 @@ void main() {
       )..where((i) => i.id.equals(id))).getSingle();
       expect(row.deletedAt, isNotNull);
     });
+
+    test(
+      'deleteItem scollega i documenti della voce e aggiorna updatedAt',
+      () async {
+        final id = await createSample();
+        final other = await createSample();
+        final old = DateTime.utc(2026, 12, 1);
+        Future<String> insertDoc(String? itemId) async {
+          final row = await db
+              .into(db.documents)
+              .insertReturning(
+                DocumentsCompanion.insert(
+                  tripId: 'trip-1',
+                  title: 'Biglietto',
+                  kind: DocumentKind.pdf,
+                  fileName: 'x.pdf',
+                  itemId: Value(itemId),
+                  updatedAt: Value(old),
+                ),
+              );
+          return row.id;
+        }
+
+        final linked = await insertDoc(id);
+        final untouched = await insertDoc(other);
+
+        await repo.deleteItem(id);
+
+        final docs = {
+          for (final d in await db.select(db.documents).get()) d.id: d,
+        };
+        // Il documento resta (non cancellato) ma senza voce.
+        expect(docs[linked]!.itemId, isNull);
+        expect(docs[linked]!.deletedAt, isNull);
+        expect(docs[linked]!.updatedAt.isAfter(old), isTrue);
+        // Quello di un'altra voce non cambia.
+        expect(docs[untouched]!.itemId, other);
+        expect(docs[untouched]!.updatedAt, old);
+      },
+    );
 
     test('le voci sono filtrate per viaggio', () async {
       await createSample();

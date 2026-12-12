@@ -185,12 +185,23 @@ class ItineraryRepository {
     );
   }
 
-  /// Cancellazione morbida di una voce.
+  /// Cancellazione morbida di una voce. Nella stessa transazione i documenti
+  /// collegati perdono il collegamento (`itemId` null, `updatedAt` nuovo).
   Future<void> deleteItem(String id) async {
     final now = nowUtc();
-    await (_db.update(_db.itineraryItems)..where((i) => i.id.equals(id))).write(
-      ItineraryItemsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
-    );
+    await _db.transaction(() async {
+      await (_db.update(
+        _db.itineraryItems,
+      )..where((i) => i.id.equals(id))).write(
+        ItineraryItemsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      );
+      // I documenti collegati restano, ma senza voce.
+      await (_db.update(
+        _db.documents,
+      )..where((d) => d.itemId.equals(id))).write(
+        DocumentsCompanion(itemId: const Value(null), updatedAt: Value(now)),
+      );
+    });
   }
 
   // ------------------------------------------------------------ controlli

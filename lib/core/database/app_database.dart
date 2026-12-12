@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../../features/checklist/data/checklist_tables.dart';
+import '../../features/documents/data/documents_table.dart';
 import '../../features/itinerary/data/itinerary_items_table.dart';
 import '../../features/itinerary/data/stops_table.dart';
 import '../../features/trips/data/trips_table.dart';
@@ -18,7 +19,14 @@ part 'app_database.g.dart';
 /// Qui si elencano tutte le tabelle. Quando aggiungeremo una tabella
 /// o una colonna, aumenteremo [schemaVersion] e scriveremo una migrazione.
 @DriftDatabase(
-  tables: [Trips, Stops, ItineraryItems, ChecklistCategories, ChecklistItems],
+  tables: [
+    Trips,
+    Stops,
+    ItineraryItems,
+    ChecklistCategories,
+    ChecklistItems,
+    Documents,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   /// [executor] serve solo nei test, per usare un database in memoria.
@@ -28,9 +36,10 @@ class AppDatabase extends _$AppDatabase {
   /// 1. tabella `trips`;
   /// 2. tabelle `stops` e `itinerary_items` (pagina Itinerario);
   /// 3. tabelle `checklist_categories` e `checklist_items` (pagina Checklist);
-  /// 4. `sort_mode` sulle categorie e `position` sulle voci della checklist.
+  /// 4. `sort_mode` sulle categorie e `position` sulle voci della checklist;
+  /// 5. tabella `documents` (documenti offline).
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   /// Come passare da una versione all'altra senza perdere i dati.
   ///
@@ -99,6 +108,9 @@ class AppDatabase extends _$AppDatabase {
             [position, row.read<String>('id')],
           );
         }
+      }
+      if (from < 5) {
+        await m.createTable(documents);
       }
     },
   );
