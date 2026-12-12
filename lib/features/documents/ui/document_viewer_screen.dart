@@ -228,6 +228,8 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
   }
 
   Future<void> _replaceFile() async {
+    // I selettori di sistema coprono la pagina: QR spento prima.
+    _qrOff();
     final picked = await showAddDocumentSheet(context);
     if (picked == null || !mounted) return;
     setState(() => _busy = true);
@@ -392,10 +394,14 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
             IconButton(
               tooltip: l10n.documentEditAction,
               icon: const Icon(Icons.edit_outlined),
-              onPressed: () => context.push(
-                '${widget.documentsPath ?? '/trips/${widget.tripId}/more/documents'}'
-                '/${doc.id}/edit',
-              ),
+              onPressed: () {
+                // Il modulo si apre sopra: la luminosità torna normale.
+                _qrOff();
+                context.push(
+                  '${widget.documentsPath ?? '/trips/${widget.tripId}/more/documents'}'
+                  '/${doc.id}/edit',
+                );
+              },
             ),
         ],
       ),

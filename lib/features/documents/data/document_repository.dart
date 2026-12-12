@@ -108,13 +108,21 @@ class DocumentRepository {
       _db.documents,
     )..where((d) => d.id.equals(id))).getSingle();
     final fileName = await _files.import(sourcePath, id);
-    await (_db.update(_db.documents)..where((d) => d.id.equals(id))).write(
-      DocumentsCompanion(
-        kind: Value(documentKindForPath(fileName)!),
-        fileName: Value(fileName),
-        updatedAt: Value(nowUtc()),
-      ),
-    );
+    try {
+      await (_db.update(_db.documents)..where((d) => d.id.equals(id))).write(
+        DocumentsCompanion(
+          kind: Value(documentKindForPath(fileName)!),
+          fileName: Value(fileName),
+          updatedAt: Value(nowUtc()),
+        ),
+      );
+    } catch (_) {
+      // La riga non è cambiata: il nuovo file (se ha un nome diverso dal
+      // vecchio) resterebbe orfano. Con lo stesso nome ha già preso il
+      // posto del vecchio e non si tocca.
+      if (fileName != current.fileName) await _files.delete(fileName);
+      rethrow;
+    }
     if (current.fileName != fileName) await _files.delete(current.fileName);
   }
 

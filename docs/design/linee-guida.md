@@ -171,6 +171,27 @@ destra, 16 px sopra la barra in basso.
   foglio "Da File" / "Da Foto" / "Già nel viaggio". Collegare e scollegare valgono
   subito, senza "Salva". Nel modulo di una voce nuova la sezione non c'è.
 
+### Altro → Documenti
+- Elenco di righe (`ListTile`): icona del tipo a sinistra, titolo e, se il
+  documento è collegato a una voce, sottotitolo "Giorno 2 · Treno" (stesso
+  formato nel foglio "Già nel viaggio").
+- Avviso di scadenza nello slot a destra: **colore `error` e icona**
+  `warning_amber` insieme, mai solo il colore.
+- FAB **esteso** "Aggiungi documento" in basso a destra (c'è solo se l'elenco
+  non è vuoto, con 96 px di spazio in fondo alla lista).
+- Stato vuoto: icona grande, frase in `onSurfaceVariant` e `FilledButton` con
+  lo stesso comando.
+
+### Visualizzatore di documenti
+- A tutto schermo: immagine con zoom (`InteractiveViewer`) o PDF a pagine. Nella
+  barra, a destra, "Mostra QR" (`qr_code_2`; da attivo l'icona selezionata
+  `brightness_high`, luminosità al massimo) e "Modifica" (`edit_outlined`).
+  La luminosità torna normale con un secondo tocco, uscendo, in background e
+  prima di aprire il modulo o i selettori di file.
+- File non apribile (mancante, rovinato o protetto da password): icona
+  `broken_image_outlined`, "Impossibile aprire il file", `FilledButton`
+  "Sostituisci file" e `TextButton` "Elimina" in `error`; il pulsante QR sparisce.
+
 ### Elenco delle tappe
 - In cima un riquadro (`surfaceContainerLow`, raggio 16) con la **barra della
   copertura**: un segmento per tappa, largo quanto le sue notti, e i giorni

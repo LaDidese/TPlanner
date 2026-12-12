@@ -14,9 +14,11 @@ abstract class ScreenBrightnessController {
   Future<void> reset();
 }
 
-/// Implementazione con `screen_brightness`: cambia la luminosità
-/// **dell'app** (non quella di sistema), quindi uscendo dall'app il
-/// telefono torna comunque alla sua luminosità.
+/// Implementazione con `screen_brightness`: usa la luminosità "dell'app".
+/// Su Android vale solo per la finestra dell'app; su iOS è la luminosità
+/// dello schermo (`UIScreen.brightness`), che il plugin ripristina quando
+/// l'app smette di essere attiva. In ogni caso il viewer chiama `reset`
+/// uscendo, in background e prima di aprire altre schermate.
 class AppScreenBrightnessController implements ScreenBrightnessController {
   const AppScreenBrightnessController();
 

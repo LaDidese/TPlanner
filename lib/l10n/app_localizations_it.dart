@@ -640,7 +640,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get documentEditAction => 'Modifica';
 
   @override
-  String get documentFileMissing => 'File non trovato';
+  String get documentFileMissing => 'Impossibile aprire il file';
 
   @override
   String get documentKindPdf => 'PDF';

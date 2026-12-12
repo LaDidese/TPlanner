@@ -296,7 +296,7 @@
   "documentTooLarge": "Il file è troppo grande: il massimo è 50 MB.",
   "documentShowQr": "Mostra QR",
   "documentEditAction": "Modifica",
-  "documentFileMissing": "File non trovato",
+  "documentFileMissing": "Impossibile aprire il file",
   "documentKindPdf": "PDF",
   "documentKindImage": "Immagine",
   "documentSourceTrip": "Già nel viaggio",

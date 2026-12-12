@@ -8,8 +8,8 @@ import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/features/documents/data/document_expiry.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
-import 'package:tplanner/features/documents/data/documents_table.dart';
 import 'package:tplanner/features/documents/ui/add_document_sheet.dart';
+import 'package:tplanner/features/documents/ui/document_kind_icon.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_view.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
@@ -66,6 +66,22 @@ List<DocumentEntry> sortDocuments(
   // sort è stabile: a parità di voce resta l'ordine per titolo.
   linked.sort((a, b) => a.$2.compareTo(b.$2));
   return [for (final (entry, _) in linked) entry, ...others];
+}
+
+/// Dove è collegato un documento ("Giorno 2 · Treno"), o null se non lo è.
+/// Stesso formato dell'elenco in Altro e del foglio "Già nel viaggio".
+String? documentPlaceLabel(BuildContext context, DocumentEntry entry) {
+  final item = entry.item;
+  if (item == null) return null;
+  final l10n = AppLocalizations.of(context);
+  final day = entry.day;
+  return day != null
+      ? l10n.documentItemDay(day, item.title)
+      : l10n.documentItemOtherDay(
+          DateFormat.MMMd(Localizations.localeOf(context).toString())
+              .format(calendarDateUtc(item.date)),
+          item.title,
+        );
 }
 
 /// Altro → Documenti: i documenti del viaggio, salvati nel telefono.
@@ -197,27 +213,10 @@ class _DocumentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final item = entry.item;
-    String? subtitle;
-    if (item != null) {
-      final day = entry.day;
-      subtitle = day != null
-          ? l10n.documentItemDay(day, item.title)
-          : l10n.documentItemOtherDay(
-              DateFormat.MMMd(Localizations.localeOf(context).toString())
-                  .format(calendarDateUtc(item.date)),
-              item.title,
-            );
-    }
+    final subtitle = documentPlaceLabel(context, entry);
 
     return ListTile(
-      leading: Icon(
-        entry.document.kind == DocumentKind.pdf
-            ? Icons.picture_as_pdf_outlined
-            : Icons.image_outlined,
-        size: 20,
-      ),
+      leading: Icon(documentKindIcon(entry.document.kind), size: 20),
       title: Text(entry.document.title),
       subtitle: subtitle == null
           ? null

@@ -39,11 +39,13 @@ void main() {
   late FakeDocumentSourcePicker picker;
   late String tripId;
   late String itemId;
+  late _NoBrightness brightness;
 
   setUp(() {
     tmp = Directory.systemTemp.createTempSync('tplanner_item_docs_');
     base = Directory('${tmp.path}/app')..createSync();
     picker = FakeDocumentSourcePicker();
+    brightness = _NoBrightness();
   });
 
   tearDown(() => tmp.deleteSync(recursive: true));
@@ -89,7 +91,7 @@ void main() {
           clockProvider.overrideWithValue(() => DateTime(2027, 5, 10, 9)),
           documentFileStoreProvider.overrideWithValue(store),
           documentSourcePickerProvider.overrideWithValue(picker),
-          screenBrightnessControllerProvider.overrideWithValue(_NoBrightness()),
+          screenBrightnessControllerProvider.overrideWithValue(brightness),
           documentPdfViewProvider.overrideWithValue(
             (file, onError) => const Text('Vista PDF'),
           ),
@@ -313,6 +315,50 @@ void main() {
       await closeDatabase(tester, db.close);
     });
 
+    testWidgets('Già nel viaggio: un documento di un\'altra voce mostra '
+        'dove è collegato', (tester) async {
+      await openApp(tester);
+      final otherItem = (await tester.runAsync(
+        () => itinerary.createItem(
+          tripId: tripId,
+          date: DateTime(2027, 5, 14),
+          startMinutes: 10 * 60,
+          kind: ItemKind.activity,
+          title: 'Museo',
+        ),
+      ))!;
+      await addDocument(tester, 'Ingresso', itemId: otherItem);
+      await addDocument(tester, 'Libero');
+      await openItemForm(tester);
+
+      await tester.tap(find.text('Allega documento'));
+      await settle(tester);
+      await tester.tap(find.text('Già nel viaggio'));
+      await settle(tester);
+
+      expect(find.text('Giorno 2 · Museo'), findsOneWidget);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('Modifica dal visualizzatore con il QR acceso: luminosità '
+        'ripristinata', (tester) async {
+      await openApp(tester);
+      await addDocument(tester, 'Biglietto', itemId: itemId);
+      await openItemForm(tester);
+      await tester.tap(find.text('Biglietto'));
+      await settleIo(tester);
+
+      await tester.tap(find.byTooltip('Mostra QR'));
+      await tester.pump();
+      expect(brightness.calls, ['setMax']);
+      await tester.tap(find.byTooltip('Modifica'));
+      await settleIo(tester);
+
+      expect(find.byType(DocumentFormScreen), findsOneWidget);
+      expect(brightness.calls, ['setMax', 'reset']);
+      await closeDatabase(tester, db.close);
+    });
+
     testWidgets('Allega → Da File: modulo con la voce già scelta', (
       tester,
     ) async {
@@ -374,9 +420,11 @@ void main() {
 
 /// Luminosità che non fa niente.
 class _NoBrightness implements ScreenBrightnessController {
-  @override
-  Future<void> setMax() async {}
+  final calls = <String>[];
 
   @override
-  Future<void> reset() async {}
+  Future<void> setMax() async => calls.add('setMax');
+
+  @override
+  Future<void> reset() async => calls.add('reset');
 }

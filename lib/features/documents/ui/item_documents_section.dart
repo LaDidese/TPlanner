@@ -6,7 +6,10 @@ import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
 import 'package:tplanner/features/documents/ui/add_document_sheet.dart';
+import 'package:tplanner/features/documents/ui/document_kind_icon.dart';
+import 'package:tplanner/features/documents/ui/documents_screen.dart';
 import 'package:tplanner/features/documents/ui/pick_trip_document_sheet.dart';
+import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
 /// Indirizzo dei documenti aperti dall'Itinerario: le pagine si aprono
@@ -85,6 +88,15 @@ class ItemDocumentsSection extends ConsumerWidget {
   Future<void> _pickFromTrip(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
     final all = ref.read(documentsProvider(tripId)).value ?? [];
+    final view = ref.read(itineraryViewProvider(tripId)).value;
+    // Dove sono già collegati: lo spostamento qui si vede nel foglio.
+    final places = <String, String>{};
+    if (view != null) {
+      for (final entry in sortDocuments(all, view)) {
+        final label = documentPlaceLabel(context, entry);
+        if (label != null) places[entry.document.id] = label;
+      }
+    }
     final chosen = await showDocumentChoiceSheet(
       context,
       title: l10n.itemDocumentsPickFromTrip,
@@ -93,6 +105,7 @@ class ItemDocumentsSection extends ConsumerWidget {
           if (d.itemId != itemId) d,
       ],
       emptyText: l10n.itemDocumentsNoneInTrip,
+      places: places,
     );
     if (chosen != null && context.mounted) {
       await _link(context, ref, itemId, chosen);
@@ -106,6 +119,7 @@ class ItemDocumentsSection extends ConsumerWidget {
     // Tenuto in ascolto anche se qui non si mostra: così "Già nel
     // viaggio" trova l'elenco già caricato.
     ref.watch(documentsProvider(tripId));
+    ref.watch(itineraryViewProvider(tripId));
     final linked = ref.watch(itemDocumentsProvider(itemId)).value ?? [];
 
     return Column(

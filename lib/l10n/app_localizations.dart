@@ -1138,7 +1138,7 @@ abstract class AppLocalizations {
   /// No description provided for @documentFileMissing.
   ///
   /// In it, this message translates to:
-  /// **'File non trovato'**
+  /// **'Impossibile aprire il file'**
   String get documentFileMissing;
 
   /// No description provided for @documentKindPdf.

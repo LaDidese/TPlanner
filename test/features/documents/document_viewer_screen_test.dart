@@ -157,7 +157,7 @@ void main() {
     );
     expect(find.byType(InteractiveViewer), findsOneWidget);
     expect(shownImageFile(tester).path, endsWith('/documents/$id.png'));
-    expect(find.text('File non trovato'), findsNothing);
+    expect(find.text('Impossibile aprire il file'), findsNothing);
     await closeDatabase(tester, db.close);
   });
 
@@ -248,27 +248,28 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('file cancellato dal disco: "File non trovato" e due pulsanti', (
-    tester,
-  ) async {
-    await prepare(tester);
-    final id = await addDocument(tester, 'Biglietto');
-    File('${base.path}/documents/$id.png').deleteSync();
-    await openViewer(tester, id);
+  testWidgets(
+    'file cancellato dal disco: "Impossibile aprire il file" e due pulsanti',
+    (tester) async {
+      await prepare(tester);
+      final id = await addDocument(tester, 'Biglietto');
+      File('${base.path}/documents/$id.png').deleteSync();
+      await openViewer(tester, id);
 
-    expect(find.text('File non trovato'), findsOneWidget);
-    expect(find.text('Sostituisci file'), findsOneWidget);
-    expect(find.text('Elimina'), findsOneWidget);
-    expect(find.byType(InteractiveViewer), findsNothing);
-    await closeDatabase(tester, db.close);
-  });
+      expect(find.text('Impossibile aprire il file'), findsOneWidget);
+      expect(find.text('Sostituisci file'), findsOneWidget);
+      expect(find.text('Elimina'), findsOneWidget);
+      expect(find.byType(InteractiveViewer), findsNothing);
+      await closeDatabase(tester, db.close);
+    },
+  );
 
-  testWidgets('file illeggibile: "File non trovato"', (tester) async {
+  testWidgets('file illeggibile: "Impossibile aprire il file"', (tester) async {
     await prepare(tester);
     final id = await addDocument(tester, 'Rotto', bytes: const [1, 2, 3]);
     await openViewer(tester, id);
 
-    expect(find.text('File non trovato'), findsOneWidget);
+    expect(find.text('Impossibile aprire il file'), findsOneWidget);
     expect(find.text('Sostituisci file'), findsOneWidget);
     await closeDatabase(tester, db.close);
   });
@@ -287,7 +288,7 @@ void main() {
     await tester.tap(find.text('Da File'));
     await settleIo(tester);
 
-    expect(find.text('File non trovato'), findsNothing);
+    expect(find.text('Impossibile aprire il file'), findsNothing);
     expect(shownImageFile(tester).readAsBytesSync(), _bluePng);
     await closeDatabase(tester, db.close);
   });
@@ -307,7 +308,7 @@ void main() {
     await settleIo(tester);
 
     expect(find.textContaining('Formato non accettato'), findsOneWidget);
-    expect(find.text('File non trovato'), findsOneWidget);
+    expect(find.text('Impossibile aprire il file'), findsOneWidget);
     await closeDatabase(tester, db.close);
   });
 

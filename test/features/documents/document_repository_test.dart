@@ -232,4 +232,25 @@ void main() {
       'C',
     ]);
   });
+
+  test('replaceFile con estensione diversa: se la riga fallisce il nuovo '
+      'file si cancella e il vecchio resta', () async {
+    final pdf = await source('a.pdf', [1]);
+    final id = await repo.createDocument(
+      tripId: 't',
+      sourcePath: pdf,
+      title: 'A',
+    );
+    // Fa fallire ogni modifica della riga.
+    await db.customStatement(
+      'CREATE TRIGGER blocca BEFORE UPDATE ON documents '
+      "BEGIN SELECT RAISE(ABORT, 'no'); END",
+    );
+    final png = await source('b.png', [2]);
+
+    await expectLater(repo.replaceFile(id, png), throwsA(anything));
+
+    expect(stored('$id.png').existsSync(), isFalse);
+    expect(stored('$id.pdf').existsSync(), isTrue);
+  });
 }
