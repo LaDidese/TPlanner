@@ -200,15 +200,16 @@ destra, 16 px sopra la barra in basso.
   `primaryContainer` mentre ci si passa sopra. Nelle categorie per scadenza
   non si riordina: si cambia solo categoria. Le voci fatte non si trascinano.
   Vicino al bordo la lista scorre da sola.
-- Lo stato aperto/chiuso di categorie e "Completate" non si salva.
+- Lo stato aperto/chiuso di categorie e "Completate" resta finché l'app è
+  aperta (anche uscendo dal viaggio e rientrando), ma non si salva.
+- FAB "Nuova voce". Senza categorie: stato vuoto con il pulsante
+  "Nuova categoria", e il FAB chiede prima il nome di una categoria.
 
 ### Barra con Annulla
 Dopo un'azione che si può annullare (voce spuntata, voce eliminata) compare in
 basso una `SnackBar` "«titolo» completata" / "«titolo» eliminata" con l'azione
 **Annulla**, per 4 secondi (`persist: false`: con un'azione altrimenti
 resterebbe). Una barra nuova sostituisce la precedente (`hideCurrentSnackBar`).
-- FAB "Nuova voce". Senza categorie: stato vuoto con il pulsante
-  "Nuova categoria", e il FAB chiede prima il nome di una categoria.
 
 ### Card "Adesso" (Oggi, passo futuro)
 Card in evidenza `primaryContainer`, raggio 16: etichetta "ADESSO · 10:00",
