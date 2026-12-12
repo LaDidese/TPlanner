@@ -1140,6 +1140,60 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'File non trovato'**
   String get documentFileMissing;
+
+  /// No description provided for @documentKindPdf.
+  ///
+  /// In it, this message translates to:
+  /// **'PDF'**
+  String get documentKindPdf;
+
+  /// No description provided for @documentKindImage.
+  ///
+  /// In it, this message translates to:
+  /// **'Immagine'**
+  String get documentKindImage;
+
+  /// No description provided for @documentSourceTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Già nel viaggio'**
+  String get documentSourceTrip;
+
+  /// No description provided for @itemDocuments.
+  ///
+  /// In it, this message translates to:
+  /// **'Documenti'**
+  String get itemDocuments;
+
+  /// No description provided for @itemDocumentsAttach.
+  ///
+  /// In it, this message translates to:
+  /// **'Allega documento'**
+  String get itemDocumentsAttach;
+
+  /// No description provided for @itemDocumentsUnlink.
+  ///
+  /// In it, this message translates to:
+  /// **'Scollega'**
+  String get itemDocumentsUnlink;
+
+  /// No description provided for @itemDocumentsChoose.
+  ///
+  /// In it, this message translates to:
+  /// **'Quale documento?'**
+  String get itemDocumentsChoose;
+
+  /// No description provided for @itemDocumentsPickFromTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Documenti del viaggio'**
+  String get itemDocumentsPickFromTrip;
+
+  /// No description provided for @itemDocumentsNoneInTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun altro documento nel viaggio. Aggiungilo da File o da Foto.'**
+  String get itemDocumentsNoneInTrip;
 }
 
 class _AppLocalizationsDelegate

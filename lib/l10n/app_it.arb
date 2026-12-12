@@ -296,5 +296,14 @@
   "documentTooLarge": "Il file è troppo grande: il massimo è 50 MB.",
   "documentShowQr": "Mostra QR",
   "documentEditAction": "Modifica",
-  "documentFileMissing": "File non trovato"
+  "documentFileMissing": "File non trovato",
+  "documentKindPdf": "PDF",
+  "documentKindImage": "Immagine",
+  "documentSourceTrip": "Già nel viaggio",
+  "itemDocuments": "Documenti",
+  "itemDocumentsAttach": "Allega documento",
+  "itemDocumentsUnlink": "Scollega",
+  "itemDocumentsChoose": "Quale documento?",
+  "itemDocumentsPickFromTrip": "Documenti del viaggio",
+  "itemDocumentsNoneInTrip": "Nessun altro documento nel viaggio. Aggiungilo da File o da Foto."
 }

@@ -64,10 +64,16 @@ class DocumentViewerScreen extends ConsumerStatefulWidget {
     super.key,
     required this.tripId,
     required this.documentId,
+    this.documentsPath,
   });
 
   final String tripId;
   final String documentId;
+
+  /// Indirizzo dei documenti da cui si è arrivati (per "Modifica"):
+  /// Altro → Documenti se null, oppure quello dell'Itinerario, così la
+  /// modifica si apre sopra la stessa scheda.
+  final String? documentsPath;
 
   @override
   ConsumerState<DocumentViewerScreen> createState() =>
@@ -387,7 +393,8 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
               tooltip: l10n.documentEditAction,
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => context.push(
-                '/trips/${widget.tripId}/more/documents/${doc.id}/edit',
+                '${widget.documentsPath ?? '/trips/${widget.tripId}/more/documents'}'
+                '/${doc.id}/edit',
               ),
             ),
         ],

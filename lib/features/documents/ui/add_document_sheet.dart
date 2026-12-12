@@ -16,11 +16,17 @@ class PickedDocument {
   final bool isPhoto;
 }
 
-enum _Source { file, photo }
+enum _Source { file, photo, trip }
 
 /// Foglio in basso "Da File" / "Da Foto": apre il selettore scelto e
 /// restituisce il file, o null se l'utente chiude il foglio o annulla.
-Future<PickedDocument?> showAddDocumentSheet(BuildContext context) async {
+///
+/// Con [onFromTrip] c'è anche una terza riga, "Già nel viaggio": il foglio
+/// si chiude, si chiama [onFromTrip] e il risultato è null.
+Future<PickedDocument?> showAddDocumentSheet(
+  BuildContext context, {
+  VoidCallback? onFromTrip,
+}) async {
   final l10n = AppLocalizations.of(context);
   // Il selettore si legge prima di aprire il foglio: dopo, questo
   // context potrebbe non essere più valido.
@@ -46,6 +52,12 @@ Future<PickedDocument?> showAddDocumentSheet(BuildContext context) async {
             title: Text(l10n.documentSourcePhoto),
             onTap: () => Navigator.of(context).pop(_Source.photo),
           ),
+          if (onFromTrip != null)
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(l10n.documentSourceTrip),
+              onTap: () => Navigator.of(context).pop(_Source.trip),
+            ),
         ],
       ),
     ),
@@ -60,5 +72,8 @@ Future<PickedDocument?> showAddDocumentSheet(BuildContext context) async {
     case _Source.photo:
       final path = await picker.pickPhoto();
       return path == null ? null : PickedDocument(path, isPhoto: true);
+    case _Source.trip:
+      onFromTrip!();
+      return null;
   }
 }

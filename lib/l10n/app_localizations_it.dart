@@ -641,4 +641,32 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get documentFileMissing => 'File non trovato';
+
+  @override
+  String get documentKindPdf => 'PDF';
+
+  @override
+  String get documentKindImage => 'Immagine';
+
+  @override
+  String get documentSourceTrip => 'Già nel viaggio';
+
+  @override
+  String get itemDocuments => 'Documenti';
+
+  @override
+  String get itemDocumentsAttach => 'Allega documento';
+
+  @override
+  String get itemDocumentsUnlink => 'Scollega';
+
+  @override
+  String get itemDocumentsChoose => 'Quale documento?';
+
+  @override
+  String get itemDocumentsPickFromTrip => 'Documenti del viaggio';
+
+  @override
+  String get itemDocumentsNoneInTrip =>
+      'Nessun altro documento nel viaggio. Aggiungilo da File o da Foto.';
 }

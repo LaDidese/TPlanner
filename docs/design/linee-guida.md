@@ -147,7 +147,9 @@ Etichette sempre visibili.
 Si usa nel dettaglio del giorno. Colonna orario larga 48 (cifre tabulari) oppure cerchietto vuoto per "da fare in
 giornata", icona del tipo in `primary`, titolo e luogo. A destra, solo se c'è un
 biglietto: **pulsante tonale rotondo** da 40 px (`IconButton.filledTonal`) con
-l'icona del biglietto e il tooltip "Apri il biglietto".
+l'icona del biglietto e il tooltip "Apri il biglietto". C'è quando la voce ha
+almeno un documento collegato: con uno lo apre subito, con più apre un foglio in
+basso con i documenti (icona del tipo, titolo, "PDF"/"Immagine") per scegliere.
 
 ### FAB
 Sempre **esteso** (icona + testo), `primaryContainer`, raggio 16, in basso a
@@ -162,6 +164,12 @@ destra, 16 px sopra la barra in basso.
 - In fondo c'è un `FilledButton` "Salva" a tutta larghezza e, se si sta
   modificando, un `TextButton` "Elimina" in `error`. Prima di eliminare si chiede
   conferma con un `AlertDialog`.
+- Nel modulo di una voce già salvata, prima di "Salva", la sezione **Documenti**:
+  etichetta `labelLarge`, una riga per documento collegato (icona del tipo,
+  titolo; tocco → visualizzatore; a destra `IconButton` "Scollega" con
+  `link_off`) e il `TextButton` "Allega documento" con la graffetta, che apre il
+  foglio "Da File" / "Da Foto" / "Già nel viaggio". Collegare e scollegare valgono
+  subito, senza "Salva". Nel modulo di una voce nuova la sezione non c'è.
 
 ### Elenco delle tappe
 - In cima un riquadro (`surfaceContainerLow`, raggio 16) con la **barra della

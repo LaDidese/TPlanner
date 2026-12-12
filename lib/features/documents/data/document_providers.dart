@@ -41,3 +41,20 @@ final itemDocumentsProvider = StreamProvider.family<List<Document>, String>((
 ) {
   return ref.watch(documentRepositoryProvider).watchItemDocuments(itemId);
 });
+
+/// Documenti di un viaggio raggruppati per voce collegata (parametro:
+/// tripId): itemId → documenti, nello stesso ordine di [documentsProvider].
+///
+/// Serve alle righe dell'itinerario: una sola query per tutto il viaggio
+/// invece di una per ogni riga. Mentre i documenti si caricano la mappa
+/// è vuota (nessun pulsante biglietto).
+final tripItemDocumentsProvider =
+    Provider.family<Map<String, List<Document>>, String>((ref, tripId) {
+      final documents = ref.watch(documentsProvider(tripId)).value ?? [];
+      final byItem = <String, List<Document>>{};
+      for (final doc in documents) {
+        final itemId = doc.itemId;
+        if (itemId != null) (byItem[itemId] ??= []).add(doc);
+      }
+      return byItem;
+    });

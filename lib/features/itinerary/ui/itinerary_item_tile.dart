@@ -39,9 +39,9 @@ double timeColumnWidth(BuildContext context) {
 
 /// Una riga dell'itinerario: orario, icona del tipo, titolo e luogo.
 ///
-/// A destra c'è lo spazio per l'iconcina del biglietto: compare solo se
-/// [onTicketTap] non è null. Quando avremo i documenti, toccarla aprirà
-/// direttamente il biglietto dell'utente; oggi è sempre null.
+/// A destra c'è il pulsante biglietto: compare solo se [onTicketTap] non è
+/// null, cioè quando la voce ha almeno un documento collegato (vedi
+/// `itemTicketTap`): con uno lo apre subito, con più fa scegliere.
 class ItineraryItemTile extends StatelessWidget {
   const ItineraryItemTile({
     super.key,
