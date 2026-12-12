@@ -46,6 +46,8 @@ dependencies:
   http: ^1.6.0
   maplibre_gl: ^0.28.1
   path_provider: ^2.1.6
+  file_picker: ^13.6.1
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

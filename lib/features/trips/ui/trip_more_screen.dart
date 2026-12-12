@@ -1,9 +1,10 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/l10n/app_localizations.dart';
 
 /// Scheda "Altro": documenti, proposte e impostazioni del viaggio.
-/// Per ora le voci sono disattivate: arriveranno nei prossimi passi.
+/// Proposte e impostazioni arriveranno nei prossimi passi.
 class TripMoreScreen extends StatelessWidget {
   const TripMoreScreen({super.key, required this.tripId});
 
@@ -14,7 +15,12 @@ class TripMoreScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return ListView(
       children: [
-        _comingSoonTile(l10n, Icons.description_outlined, l10n.moreDocuments),
+        ListTile(
+          leading: const Icon(Icons.description_outlined),
+          title: Text(l10n.moreDocuments),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/trips/$tripId/more/documents'),
+        ),
         _comingSoonTile(l10n, Icons.how_to_vote_outlined, l10n.moreProposals),
         _comingSoonTile(l10n, Icons.settings_outlined, l10n.moreTripSettings),
       ],

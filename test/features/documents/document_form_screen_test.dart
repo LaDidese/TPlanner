@@ -1,0 +1,309 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/utils/clock.dart';
+import 'package:tplanner/features/documents/data/document_file_store.dart';
+import 'package:tplanner/features/documents/data/document_providers.dart';
+import 'package:tplanner/features/documents/data/document_repository.dart';
+import 'package:tplanner/features/documents/data/document_source_picker.dart';
+import 'package:tplanner/features/documents/data/documents_table.dart';
+import 'package:tplanner/features/documents/ui/document_form_screen.dart';
+import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
+import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
+import 'package:tplanner/features/trips/data/trip_providers.dart';
+import 'package:tplanner/features/trips/data/trip_repository.dart';
+
+import '../../helpers/localized_app.dart';
+import '../../helpers/settle.dart';
+import 'documents_test_helpers.dart';
+
+void main() {
+  late AppDatabase db;
+  late Directory tmp;
+  late Directory base;
+  late DocumentRepository docs;
+  late ItineraryRepository itinerary;
+  late FakeDocumentSourcePicker picker;
+  late String tripId;
+
+  setUp(() {
+    tmp = Directory.systemTemp.createTempSync('tplanner_doc_form_');
+    base = Directory('${tmp.path}/app')..createSync();
+    picker = FakeDocumentSourcePicker();
+  });
+
+  tearDown(() => tmp.deleteSync(recursive: true));
+
+  /// Database con un viaggio dal 13 al 15 maggio 2027 ("oggi" è il 10).
+  Future<void> prepare(WidgetTester tester) async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    db = AppDatabase(NativeDatabase.memory());
+    docs = DocumentRepository(db, DocumentFileStore(() async => base));
+    itinerary = ItineraryRepository(db);
+    tripId = (await tester.runAsync(
+      () => TripRepository(db).createTrip(
+        title: 'Toscana',
+        destination: 'Italia',
+        startDate: DateTime(2027, 5, 13),
+        endDate: DateTime(2027, 5, 15),
+        timeZone: 'Europe/Rome',
+        baseCurrency: 'EUR',
+        defaultCategoryNames: const [],
+      ),
+    ))!;
+  }
+
+  /// Apre il modulo sopra una pagina vuota.
+  Future<void> openForm(
+    WidgetTester tester, {
+    String? documentId,
+    String? sourcePath,
+    bool sourceIsPhoto = false,
+    String? initialItemId,
+  }) async {
+    tester.view.physicalSize = const Size(1179, 4000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(() => DateTime(2027, 5, 10, 9)),
+          documentFileStoreProvider.overrideWithValue(
+            DocumentFileStore(() async => base),
+          ),
+          documentSourcePickerProvider.overrideWithValue(picker),
+        ],
+        child: localizedApp(const Scaffold(body: Text('Pagina sotto'))),
+      ),
+    );
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => DocumentFormScreen(
+              tripId: tripId,
+              documentId: documentId,
+              sourcePath: sourcePath,
+              sourceIsPhoto: sourceIsPhoto,
+              initialItemId: initialItemId,
+            ),
+          ),
+        );
+    await settleIo(tester);
+  }
+
+  Future<String> addItem(
+    WidgetTester tester,
+    String title,
+    DateTime date, {
+    int? startMinutes,
+  }) async {
+    return (await tester.runAsync(
+      () => itinerary.createItem(
+        tripId: tripId,
+        date: date,
+        startMinutes: startMinutes,
+        kind: ItemKind.activity,
+        title: title,
+      ),
+    ))!;
+  }
+
+  Future<String> addDocument(
+    WidgetTester tester,
+    String title, {
+    String file = 'doc.pdf',
+    DateTime? expiresAt,
+  }) async {
+    final path = writeSource(tmp, file);
+    return (await tester.runAsync(
+      () => docs.createDocument(
+        tripId: tripId,
+        sourcePath: path,
+        title: title,
+        expiresAt: expiresAt,
+      ),
+    ))!;
+  }
+
+  Future<List<Document>> savedDocuments(WidgetTester tester) async =>
+      (await tester.runAsync(() => docs.watchDocuments(tripId).first))!;
+
+  Finder saveButton() =>
+      find.descendant(of: find.byType(AppBar), matching: find.text('Salva'));
+
+  Finder titleField() => find.widgetWithText(TextFormField, 'Titolo');
+
+  Directory documentsDir() => Directory('${base.path}/documents');
+
+  testWidgets('foto: titolo "Immagine", salvata come immagine', (tester) async {
+    await prepare(tester);
+    await openForm(
+      tester,
+      sourcePath: writeSource(tmp, 'image_picker_123.jpg'),
+      sourceIsPhoto: true,
+    );
+
+    expect(find.text('Nuovo documento'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Immagine'), findsOneWidget);
+    await tester.tap(saveButton());
+    await settleIo(tester);
+
+    final saved = (await savedDocuments(tester)).single;
+    expect(saved.title, 'Immagine');
+    expect(saved.kind, DocumentKind.image);
+    expect(find.byType(DocumentFormScreen), findsNothing);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('titolo vuoto: errore e nessun file copiato', (tester) async {
+    await prepare(tester);
+    await openForm(tester, sourcePath: writeSource(tmp, 'Visto.pdf'));
+
+    await tester.enterText(titleField(), '   ');
+    await tester.tap(saveButton());
+    await settleIo(tester);
+
+    expect(find.text('Campo obbligatorio'), findsOneWidget);
+    expect(await savedDocuments(tester), isEmpty);
+    final dir = documentsDir();
+    expect(dir.existsSync() ? dir.listSync() : const [], isEmpty);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('formato non accettato: messaggio chiaro', (tester) async {
+    await prepare(tester);
+    await openForm(tester, sourcePath: writeSource(tmp, 'note.txt'));
+
+    await tester.tap(saveButton());
+    await settleIo(tester);
+
+    expect(find.textContaining('Formato non accettato'), findsOneWidget);
+    expect(await savedDocuments(tester), isEmpty);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('voce collegata: menu per giorno con "Nessuna", poi salvata', (
+    tester,
+  ) async {
+    await prepare(tester);
+    await addItem(tester, 'Hotel', DateTime(2027, 5, 13));
+    final train = await addItem(
+      tester,
+      'Treno',
+      DateTime(2027, 5, 14),
+      startMinutes: 480,
+    );
+    await openForm(tester, sourcePath: writeSource(tmp, 'Biglietto.pdf'));
+
+    await tester.tap(find.byType(DropdownButtonFormField<String?>));
+    await settle(tester);
+    expect(find.textContaining('Giorno 1'), findsWidgets);
+    expect(find.textContaining('Giorno 2'), findsWidgets);
+    expect(find.text('Nessuna'), findsWidgets);
+    await tester.tap(find.text('08:00 Treno').last);
+    await settle(tester);
+    await tester.tap(saveButton());
+    await settleIo(tester);
+
+    expect((await savedDocuments(tester)).single.itemId, train);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('voce indicata all\'apertura: già scelta', (tester) async {
+    await prepare(tester);
+    final hotel = await addItem(tester, 'Hotel', DateTime(2027, 5, 13));
+    await openForm(
+      tester,
+      sourcePath: writeSource(tmp, 'Prenotazione.pdf'),
+      initialItemId: hotel,
+    );
+
+    await tester.tap(saveButton());
+    await settleIo(tester);
+
+    expect((await savedDocuments(tester)).single.itemId, hotel);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('scadenza dal calendario, poi "Nessuna" la toglie', (
+    tester,
+  ) async {
+    await prepare(tester);
+    final id = await addDocument(tester, 'Passaporto');
+    await openForm(tester, documentId: id);
+
+    expect(find.text('Modifica documento'), findsOneWidget);
+    await tester.tap(find.text('Scegli…'));
+    await settle(tester);
+    await tester.tap(find.text('20'));
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    await tester.tap(saveButton());
+    await settleIo(tester);
+    expect(
+      (await savedDocuments(tester)).single.expiresAt,
+      DateTime.utc(2027, 5, 20),
+    );
+
+    await openForm(tester, documentId: id);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Nessuna'));
+    await settle(tester);
+    await tester.tap(saveButton());
+    await settleIo(tester);
+    expect((await savedDocuments(tester)).single.expiresAt, isNull);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('modifica: nuovo titolo salvato', (tester) async {
+    await prepare(tester);
+    final id = await addDocument(tester, 'Biglietto');
+    await openForm(tester, documentId: id);
+
+    expect(find.widgetWithText(TextFormField, 'Biglietto'), findsOneWidget);
+    await tester.enterText(titleField(), 'Biglietto aereo');
+    await tester.tap(saveButton());
+    await settleIo(tester);
+
+    expect((await savedDocuments(tester)).single.title, 'Biglietto aereo');
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('Sostituisci file da Foto: nuovo file, vecchio tolto', (
+    tester,
+  ) async {
+    await prepare(tester);
+    final id = await addDocument(tester, 'Biglietto');
+    await openForm(tester, documentId: id);
+    picker.photo = writeSource(tmp, 'qr.png', [7, 7]);
+
+    await tester.tap(find.text('Sostituisci file'));
+    await settle(tester);
+    await tester.tap(find.text('Da Foto'));
+    await settleIo(tester);
+
+    final saved = (await savedDocuments(tester)).single;
+    expect(saved.kind, DocumentKind.image);
+    expect(saved.fileName, '$id.png');
+    expect(saved.title, 'Biglietto');
+    expect(File('${documentsDir().path}/$id.png').readAsBytesSync(), [7, 7]);
+    expect(File('${documentsDir().path}/$id.pdf').existsSync(), isFalse);
+    expect(find.text('File sostituito'), findsOneWidget);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('documento che non esiste più: messaggio', (tester) async {
+    await prepare(tester);
+    await openForm(tester, documentId: 'sparito');
+
+    expect(find.text('Questo documento non esiste più'), findsOneWidget);
+    await closeDatabase(tester, db.close);
+  });
+}

@@ -545,4 +545,91 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get checklistSortModeManual => 'manuale';
+
+  @override
+  String get documentsEmpty =>
+      'Nessun documento. Aggiungi biglietti, prenotazioni e altri documenti: restano nel telefono e si aprono anche senza internet.';
+
+  @override
+  String get documentsAdd => 'Aggiungi documento';
+
+  @override
+  String get documentSourceFile => 'Da File';
+
+  @override
+  String get documentSourcePhoto => 'Da Foto';
+
+  @override
+  String get documentNew => 'Nuovo documento';
+
+  @override
+  String get documentEdit => 'Modifica documento';
+
+  @override
+  String get documentTitle => 'Titolo';
+
+  @override
+  String get documentPhotoTitle => 'Immagine';
+
+  @override
+  String get documentItem => 'Voce collegata';
+
+  @override
+  String get documentItemNone => 'Nessuna';
+
+  @override
+  String documentItemDay(int number, String title) {
+    return 'Giorno $number · $title';
+  }
+
+  @override
+  String documentItemOtherDay(String date, String title) {
+    return '$date · $title';
+  }
+
+  @override
+  String documentDayHeader(int number, String date) {
+    return 'Giorno $number · $date';
+  }
+
+  @override
+  String get documentExpiresAt => 'Scadenza';
+
+  @override
+  String get documentExpiresNone => 'Nessuna';
+
+  @override
+  String get documentExpiresPick => 'Scegli…';
+
+  @override
+  String get documentExpired => 'Scaduto';
+
+  @override
+  String get documentExpiresBeforeTripEnd => 'Scade prima della fine';
+
+  @override
+  String get documentReplaceFile => 'Sostituisci file';
+
+  @override
+  String get documentFileReplaced => 'File sostituito';
+
+  @override
+  String get documentDelete => 'Elimina';
+
+  @override
+  String get documentDeleteConfirm =>
+      'Eliminare questo documento? Il file viene tolto dal telefono.';
+
+  @override
+  String get documentNotFound => 'Questo documento non esiste più';
+
+  @override
+  String get documentNoFile => 'Nessun file scelto';
+
+  @override
+  String get documentUnsupported =>
+      'Formato non accettato: scegli un PDF o un\'immagine (PNG, JPG, HEIC, WebP).';
+
+  @override
+  String get documentTooLarge => 'Il file è troppo grande: il massimo è 50 MB.';
 }

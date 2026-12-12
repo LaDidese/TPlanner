@@ -249,5 +249,49 @@
   "checklistSortByDue": "Ordina per scadenza",
   "checklistSortManual": "Ordine manuale",
   "checklistSortModeDue": "per scadenza",
-  "checklistSortModeManual": "manuale"
+  "checklistSortModeManual": "manuale",
+  "documentsEmpty": "Nessun documento. Aggiungi biglietti, prenotazioni e altri documenti: restano nel telefono e si aprono anche senza internet.",
+  "documentsAdd": "Aggiungi documento",
+  "documentSourceFile": "Da File",
+  "documentSourcePhoto": "Da Foto",
+  "documentNew": "Nuovo documento",
+  "documentEdit": "Modifica documento",
+  "documentTitle": "Titolo",
+  "documentPhotoTitle": "Immagine",
+  "documentItem": "Voce collegata",
+  "documentItemNone": "Nessuna",
+  "documentItemDay": "Giorno {number} · {title}",
+  "@documentItemDay": {
+    "placeholders": {
+      "number": { "type": "int" },
+      "title": { "type": "String" }
+    }
+  },
+  "documentItemOtherDay": "{date} · {title}",
+  "@documentItemOtherDay": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "title": { "type": "String" }
+    }
+  },
+  "documentDayHeader": "Giorno {number} · {date}",
+  "@documentDayHeader": {
+    "placeholders": {
+      "number": { "type": "int" },
+      "date": { "type": "String" }
+    }
+  },
+  "documentExpiresAt": "Scadenza",
+  "documentExpiresNone": "Nessuna",
+  "documentExpiresPick": "Scegli…",
+  "documentExpired": "Scaduto",
+  "documentExpiresBeforeTripEnd": "Scade prima della fine",
+  "documentReplaceFile": "Sostituisci file",
+  "documentFileReplaced": "File sostituito",
+  "documentDelete": "Elimina",
+  "documentDeleteConfirm": "Eliminare questo documento? Il file viene tolto dal telefono.",
+  "documentNotFound": "Questo documento non esiste più",
+  "documentNoFile": "Nessun file scelto",
+  "documentUnsupported": "Formato non accettato: scegli un PDF o un'immagine (PNG, JPG, HEIC, WebP).",
+  "documentTooLarge": "Il file è troppo grande: il massimo è 50 MB."
 }

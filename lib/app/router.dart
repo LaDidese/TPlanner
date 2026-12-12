@@ -5,6 +5,9 @@ import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
 import 'package:tplanner/features/checklist/ui/checklist_screen.dart';
 import 'package:tplanner/features/checklist/ui/reorder_categories_screen.dart';
 import 'package:tplanner/core/utils/dates.dart';
+import 'package:tplanner/features/documents/ui/add_document_sheet.dart';
+import 'package:tplanner/features/documents/ui/document_form_screen.dart';
+import 'package:tplanner/features/documents/ui/documents_screen.dart';
 import 'package:tplanner/features/expenses/ui/expenses_screen.dart';
 import 'package:tplanner/features/itinerary/ui/item_form_screen.dart';
 import 'package:tplanner/features/itinerary/ui/itinerary_day_screen.dart';
@@ -36,6 +39,12 @@ import 'package:tplanner/features/trips/ui/trips_list_screen.dart';
 ///   /trips/:tripId/checklist/items/new?category=ID       nuova voce checklist
 ///   /trips/:tripId/checklist/items/:itemId               modifica voce checklist
 ///   /trips/:tripId/checklist/categories                  ordina categorie
+///   /trips/:tripId/more/documents                        documenti
+///   /trips/:tripId/more/documents/new?item=ID            nuovo documento
+///   /trips/:tripId/more/documents/:documentId/edit       modifica documento
+///
+/// Nel nuovo documento il file scelto arriva come `extra` (un
+/// PickedDocument), mai nell'indirizzo: il percorso è un dato personale.
 ///
 /// Le pagine dell'itinerario si aprono sopra la barra in basso.
 
@@ -89,7 +98,11 @@ final appRouter = GoRouter(
                   routes: _checklistRoutes,
                 ),
                 _tab('expenses', (id) => ExpensesScreen(tripId: id)),
-                _tab('more', (id) => TripMoreScreen(tripId: id)),
+                _tab(
+                  'more',
+                  (id) => TripMoreScreen(tripId: id),
+                  routes: _moreRoutes,
+                ),
               ],
             ),
           ],
@@ -188,6 +201,41 @@ final _itineraryRoutes = <RouteBase>[
         builder: (context, state) => StopFormScreen(
           tripId: state.pathParameters['tripId']!,
           stopId: state.pathParameters['stopId'],
+        ),
+      ),
+    ],
+  ),
+];
+
+/// Sottopagine della scheda Altro.
+final _moreRoutes = <RouteBase>[
+  GoRoute(
+    path: 'documents',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) =>
+        DocumentsScreen(tripId: state.pathParameters['tripId']!),
+    routes: [
+      GoRoute(
+        path: 'new',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final picked = state.extra is PickedDocument
+              ? state.extra! as PickedDocument
+              : null;
+          return DocumentFormScreen(
+            tripId: state.pathParameters['tripId']!,
+            sourcePath: picked?.path,
+            sourceIsPhoto: picked?.isPhoto ?? false,
+            initialItemId: state.uri.queryParameters['item'],
+          );
+        },
+      ),
+      GoRoute(
+        path: ':documentId/edit',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => DocumentFormScreen(
+          tripId: state.pathParameters['tripId']!,
+          documentId: state.pathParameters['documentId'],
         ),
       ),
     ],
