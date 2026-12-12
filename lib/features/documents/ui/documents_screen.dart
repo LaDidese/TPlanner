@@ -122,9 +122,7 @@ class DocumentsScreen extends ConsumerWidget {
                       tripEnd: trip.endDate,
                       today: today,
                     ),
-              // Fino al visualizzatore (passo successivo) il tocco apre
-              // il modulo.
-              onTap: () => context.push('$_base/${entry.document.id}/edit'),
+              onTap: () => context.push('$_base/${entry.document.id}'),
             ),
         ],
       );

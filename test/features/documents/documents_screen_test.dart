@@ -14,7 +14,9 @@ import 'package:tplanner/features/documents/data/document_file_store.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
 import 'package:tplanner/features/documents/data/document_repository.dart';
 import 'package:tplanner/features/documents/data/document_source_picker.dart';
+import 'package:tplanner/features/documents/data/screen_brightness_controller.dart';
 import 'package:tplanner/features/documents/ui/document_form_screen.dart';
+import 'package:tplanner/features/documents/ui/document_viewer_screen.dart';
 import 'package:tplanner/features/documents/ui/documents_screen.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
@@ -68,6 +70,11 @@ void main() {
           clockProvider.overrideWithValue(() => DateTime(2027, 5, 10, 9)),
           documentFileStoreProvider.overrideWithValue(store),
           documentSourcePickerProvider.overrideWithValue(picker),
+          // Niente luminosità vera né PDFium nei test.
+          screenBrightnessControllerProvider.overrideWithValue(_NoBrightness()),
+          documentPdfViewProvider.overrideWithValue(
+            (file, onError) => const Text('Vista PDF'),
+          ),
         ],
         child: const TPlannerApp(),
       ),
@@ -297,28 +304,58 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('Elimina con conferma: sparisce dall\'elenco e dal disco', (
-    tester,
-  ) async {
+  testWidgets('tocco: si apre il visualizzatore del documento', (tester) async {
     await openMore(tester);
     await addDocument(tester, 'Biglietto');
-    final fileName = (await savedDocuments(tester)).single.fileName;
-    final copy = File('${base.path}/documents/$fileName');
-    expect(copy.existsSync(), isTrue);
     await openDocuments(tester);
 
     await tester.tap(find.text('Biglietto'));
     await settleIo(tester);
-    await tester.tap(find.text('Elimina'));
-    await settle(tester);
-    // Il dialogo di conferma: il secondo "Elimina" è il suo pulsante.
-    await tester.tap(find.text('Elimina').last);
-    await settleIo(tester);
 
-    expect(find.byType(DocumentFormScreen), findsNothing);
-    expect(find.text('Biglietto'), findsNothing);
-    expect(await savedDocuments(tester), isEmpty);
-    expect(copy.existsSync(), isFalse);
+    expect(find.byType(DocumentViewerScreen), findsOneWidget);
+    expect(find.byTooltip('Mostra QR'), findsOneWidget);
     await closeDatabase(tester, db.close);
   });
+
+  testWidgets(
+    'Visualizzatore → Modifica → Elimina: torna all\'elenco, file tolto',
+    (tester) async {
+      await openMore(tester);
+      await addDocument(tester, 'Biglietto');
+      final fileName = (await savedDocuments(tester)).single.fileName;
+      final copy = File('${base.path}/documents/$fileName');
+      expect(copy.existsSync(), isTrue);
+      await openDocuments(tester);
+
+      await tester.tap(find.text('Biglietto'));
+      await settleIo(tester);
+      await tester.tap(find.byTooltip('Modifica'));
+      await settleIo(tester);
+      expect(find.byType(DocumentFormScreen), findsOneWidget);
+      await tester.tap(find.text('Elimina'));
+      await settle(tester);
+      // Il dialogo di conferma: il secondo "Elimina" è il suo pulsante.
+      await tester.tap(find.text('Elimina').last);
+      await settleIo(tester);
+
+      expect(find.byType(DocumentFormScreen), findsNothing);
+      // Anche il visualizzatore del documento cancellato si chiude.
+      expect(find.byType(DocumentViewerScreen), findsNothing);
+      expect(find.byType(DocumentsScreen), findsOneWidget);
+      expect(find.text('Questo documento non esiste più'), findsNothing);
+      expect(find.text('Biglietto'), findsNothing);
+      expect(await savedDocuments(tester), isEmpty);
+      expect(copy.existsSync(), isFalse);
+      await closeDatabase(tester, db.close);
+    },
+  );
+}
+
+/// Luminosità che non fa niente.
+class _NoBrightness implements ScreenBrightnessController {
+  @override
+  Future<void> setMax() async {}
+
+  @override
+  Future<void> reset() async {}
 }

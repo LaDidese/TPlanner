@@ -7,6 +7,7 @@ import 'package:tplanner/features/checklist/ui/reorder_categories_screen.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/features/documents/ui/add_document_sheet.dart';
 import 'package:tplanner/features/documents/ui/document_form_screen.dart';
+import 'package:tplanner/features/documents/ui/document_viewer_screen.dart';
 import 'package:tplanner/features/documents/ui/documents_screen.dart';
 import 'package:tplanner/features/expenses/ui/expenses_screen.dart';
 import 'package:tplanner/features/itinerary/ui/item_form_screen.dart';
@@ -41,6 +42,7 @@ import 'package:tplanner/features/trips/ui/trips_list_screen.dart';
 ///   /trips/:tripId/checklist/categories                  ordina categorie
 ///   /trips/:tripId/more/documents                        documenti
 ///   /trips/:tripId/more/documents/new?item=ID            nuovo documento
+///   /trips/:tripId/more/documents/:documentId            visualizzatore
 ///   /trips/:tripId/more/documents/:documentId/edit       modifica documento
 ///
 /// Nel nuovo documento il file scelto arriva come `extra` (un
@@ -231,12 +233,22 @@ final _moreRoutes = <RouteBase>[
         },
       ),
       GoRoute(
-        path: ':documentId/edit',
+        path: ':documentId',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => DocumentFormScreen(
+        builder: (context, state) => DocumentViewerScreen(
           tripId: state.pathParameters['tripId']!,
-          documentId: state.pathParameters['documentId'],
+          documentId: state.pathParameters['documentId']!,
         ),
+        routes: [
+          GoRoute(
+            path: 'edit',
+            parentNavigatorKey: rootNavigatorKey,
+            builder: (context, state) => DocumentFormScreen(
+              tripId: state.pathParameters['tripId']!,
+              documentId: state.pathParameters['documentId'],
+            ),
+          ),
+        ],
       ),
     ],
   ),

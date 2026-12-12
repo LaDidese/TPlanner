@@ -632,4 +632,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get documentTooLarge => 'Il file è troppo grande: il massimo è 50 MB.';
+
+  @override
+  String get documentShowQr => 'Mostra QR';
+
+  @override
+  String get documentEditAction => 'Modifica';
+
+  @override
+  String get documentFileMissing => 'File non trovato';
 }

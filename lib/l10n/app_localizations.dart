@@ -1122,6 +1122,24 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Il file è troppo grande: il massimo è 50 MB.'**
   String get documentTooLarge;
+
+  /// No description provided for @documentShowQr.
+  ///
+  /// In it, this message translates to:
+  /// **'Mostra QR'**
+  String get documentShowQr;
+
+  /// No description provided for @documentEditAction.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica'**
+  String get documentEditAction;
+
+  /// No description provided for @documentFileMissing.
+  ///
+  /// In it, this message translates to:
+  /// **'File non trovato'**
+  String get documentFileMissing;
 }
 
 class _AppLocalizationsDelegate

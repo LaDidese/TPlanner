@@ -48,6 +48,8 @@ dependencies:
   path_provider: ^2.1.6
   file_picker: ^13.6.1
   image_picker: ^1.2.4
+  pdfrx: ^3.7.0
+  screen_brightness: ^2.1.12
 
 dev_dependencies:
   flutter_test:
