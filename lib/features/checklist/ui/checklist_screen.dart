@@ -11,6 +11,7 @@ import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
 import 'package:tplanner/features/checklist/ui/category_name_dialog.dart';
+import 'package:tplanner/features/checklist/ui/checklist_done_bar.dart';
 import 'package:tplanner/features/checklist/ui/checklist_drag.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_row.dart';
 import 'package:tplanner/features/checklist/ui/checklist_section_view.dart';
@@ -44,9 +45,6 @@ class ChecklistScreen extends ConsumerStatefulWidget {
 }
 
 class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
-  /// Durata della barra in basso con Annulla.
-  static const _undoDuration = Duration(seconds: 4);
-
   /// Il repository, letto una volta sola: le scritture che finiscono dopo
   /// che la pagina è stata chiusa (es. la spunta dopo l'animazione del
   /// cerchio) non devono più usare `ref`.
@@ -82,56 +80,6 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
         if (mounted) showSaveError(context, e);
       });
 
-  /// Mostra in basso [message] con Annulla, al posto della barra di prima.
-  ///
-  /// Con [onAttach] c'è anche "Allega" (dopo una spunta). Le due azioni
-  /// sono pulsanti dentro la barra (SnackBarAction ne ammette una sola);
-  /// ognuna chiude la sua barra e non quella che nel frattempo l'ha
-  /// sostituita.
-  void _showUndo(
-    String message,
-    Future<void> Function() undo, {
-    VoidCallback? onAttach,
-  }) {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    // Colore delle azioni come quello di SnackBarAction: la barra ha lo
-    // sfondo scuro (inverso), i pulsanti il primario inverso.
-    final actionStyle = TextButton.styleFrom(
-      foregroundColor: Theme.of(context).colorScheme.inversePrimary,
-    );
-    late final ScaffoldFeatureController<SnackBar, SnackBarClosedReason> bar;
-
-    void run(VoidCallback action) {
-      bar.close();
-      action();
-    }
-
-    bar = messenger.showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Expanded(child: Text(message)),
-            if (onAttach != null)
-              TextButton(
-                style: actionStyle,
-                onPressed: () => run(onAttach),
-                child: Text(l10n.checklistAttach),
-              ),
-            TextButton(
-              style: actionStyle,
-              onPressed: () => run(() => _write(undo)),
-              child: Text(l10n.formCancel),
-            ),
-          ],
-        ),
-        duration: _undoDuration,
-        // Con un'azione la barra resterebbe finché non la si tocca.
-        persist: false,
-      ),
-    );
-  }
-
   /// "Allega" dalla barra di [item]: Da File / Da Foto, poi il modulo del
   /// documento con la voce già collegata. [item] è quello della barra
   /// toccata, non l'ultima voce spuntata.
@@ -163,10 +111,12 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
       return;
     }
     if (!done || !mounted) return;
-    _showUndo(
-      AppLocalizations.of(context).checklistItemCompletedSnack(item.title),
+    showChecklistDoneBar(
+      context,
+      message: AppLocalizations.of(context)
+          .checklistItemCompletedSnack(item.title),
       // Annulla rimette la voce dov'era, senza mandarla in fondo.
-      () => _repo.reopenItem(item.id),
+      undo: () => _repo.reopenItem(item.id),
       onAttach: () => _attach(item),
     );
   }
@@ -186,10 +136,14 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
       return;
     }
     if (!mounted) return;
-    _showUndo(l10n.checklistItemDeletedSnack(item.title), () async {
-      await repo.restoreItem(item.id);
-      if (mounted) setState(() => _hidden.remove(item.id));
-    });
+    showChecklistDoneBar(
+      context,
+      message: l10n.checklistItemDeletedSnack(item.title),
+      undo: () async {
+        await repo.restoreItem(item.id);
+        if (mounted) setState(() => _hidden.remove(item.id));
+      },
+    );
   }
 
   bool _isManual(ChecklistCategory c) =>
