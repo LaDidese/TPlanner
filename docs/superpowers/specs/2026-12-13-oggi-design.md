@@ -1,6 +1,6 @@
 # Schermata "Oggi" — design
 
-Data: 13 dicembre 2026. Stato: da approvare.
+Data: 13 dicembre 2026. Stato: approvato da Davide il 13 dicembre 2026.
 
 ## Perché
 "Oggi" è la prima scheda del viaggio ed è la vista del **durante**: una sola pagina con le cose
