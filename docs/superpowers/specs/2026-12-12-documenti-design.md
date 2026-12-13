@@ -155,3 +155,7 @@ Dopo la prova sul simulatore Davide ha deciso:
 - **Schermata "Oggi" (quando la costruiremo):** mostrerà i documenti collegati alle voci di
   oggi, così il biglietto è a portata di mano nel giorno in cui serve.
 Le sezioni "Scadenza" e le righe sulla scadenza qui sopra non valgono più.
+
+## Conferma del 13 dicembre 2026 — "Già nel viaggio"
+Davide conferma: "Già nel viaggio" mostra anche i documenti già collegati a un'altra voce,
+con la voce attuale come sottotitolo; sceglierne uno lo sposta sulla voce corrente.
