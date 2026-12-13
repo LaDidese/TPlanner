@@ -22,7 +22,7 @@ Widget fakeRadarMap(BuildContext context, RadarMapSpec spec) => Container(
       Text('frame ${spec.frameIndex}/${spec.frames.length}'),
       TextButton(
         key: const Key('fake-radar-move'),
-        onPressed: spec.onAreaChanged,
+        onPressed: spec.onNeedsWarmUp,
         child: const Text('sposta'),
       ),
     ],
@@ -64,6 +64,17 @@ const hold = Duration(milliseconds: 1500);
 
 String hhmm(DateTime utc) => DateFormat('HH:mm').format(utc.toLocal());
 
+/// Fonte finta che conta le richieste.
+class _CountingSource implements RadarSource {
+  int calls = 0;
+
+  @override
+  Future<RadarFrames> fetchFrames() async {
+    calls++;
+    return frames;
+  }
+}
+
 void main() {
   late List<Uri> opened;
 
@@ -74,6 +85,7 @@ void main() {
     required Stop stop,
     Stream<RadarFrames>? source,
     VoidCallback? onAddPosition,
+    bool ticking = true,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -91,7 +103,15 @@ void main() {
           Scaffold(
             body: ListView(
               children: [
-                RadarCard(stop: stop, onAddPosition: onAddPosition ?? () {}),
+                // TickerMode spento = pagina nascosta (IndexedStack, form
+                // aperto sopra).
+                TickerMode(
+                  enabled: ticking,
+                  child: RadarCard(
+                    stop: stop,
+                    onAddPosition: onAddPosition ?? () {},
+                  ),
+                ),
               ],
             ),
           ),
@@ -122,6 +142,43 @@ void main() {
     expect(find.byKey(const Key('fake-radar-map')), findsNothing);
     await tester.tap(find.text('Aggiungi la posizione della tappa'));
     expect(calls, 1);
+  });
+
+  testWidgets('senza posizione non scarica il radar', (tester) async {
+    final fake = _CountingSource();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          radarMapProvider.overrideWithValue(fakeRadarMap),
+          radarSourceProvider.overrideWithValue(fake),
+        ],
+        child: localizedApp(
+          Scaffold(
+            body: RadarCard(stop: stop(), onAddPosition: () {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Aggiungi la posizione della tappa'), findsOneWidget);
+    expect(fake.calls, 0);
+  });
+
+  testWidgets('pagina nascosta: l\'animazione si ferma, poi riparte', (
+    tester,
+  ) async {
+    await pumpCard(tester, stop: florence);
+    await tester.pump(warmStep);
+    expect(frameText(tester), 'frame 1/3');
+
+    await pumpCard(tester, stop: florence, ticking: false);
+    await tester.pump(const Duration(seconds: 5));
+    expect(frameText(tester), 'frame 1/3', reason: 'nascosta: ferma');
+
+    await pumpCard(tester, stop: florence);
+    await tester.pump(warmStep);
+    expect(frameText(tester), 'frame 2/3', reason: 'di nuovo visibile');
   });
 
   testWidgets('primo giro a 1 s per fotogramma, poi 500 ms', (tester) async {

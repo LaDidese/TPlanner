@@ -45,7 +45,7 @@ class RadarMapSpec {
     required this.maxZoom,
     required this.frames,
     required this.frameIndex,
-    this.onAreaChanged,
+    this.onNeedsWarmUp,
   });
 
   /// Centro dell'inquadratura iniziale; c'è anche il pallino della tappa.
@@ -63,10 +63,11 @@ class RadarMapSpec {
   /// Fotogramma da mostrare (gli altri restano trasparenti).
   final int frameIndex;
 
-  /// Chiamata quando la mappa si ferma su una zona nuova dopo un gesto
-  /// dell'utente: le tessere dei fotogrammi nascosti non sono ancora
-  /// scaricate, e la card rallenta il giro successivo ("riscaldamento").
-  final VoidCallback? onAreaChanged;
+  /// Chiamata quando le tessere dei fotogrammi nascosti non sono ancora
+  /// scaricate: la mappa si è fermata su una zona nuova dopo un gesto
+  /// dell'utente, oppure lo stile è stato (ri)caricato. La card rallenta
+  /// il giro successivo ("riscaldamento").
+  final VoidCallback? onNeedsWarmUp;
 }
 
 typedef RadarMapBuilder = Widget Function(
@@ -288,7 +289,7 @@ class _RadarMapViewState extends State<_RadarMapView> {
           onCameraIdle: () {
             if (!_userMoving) return;
             _userMoving = false;
-            widget.spec.onAreaChanged?.call();
+            widget.spec.onNeedsWarmUp?.call();
           },
           onStyleLoadedCallback: () {
             _styleLoaded = true;
@@ -300,6 +301,8 @@ class _RadarMapViewState extends State<_RadarMapView> {
             _timer?.cancel();
             if (mounted) setState(() => _timedOut = false);
             _sync();
+            // Layer appena ricreati: le loro tessere vanno riscaldate.
+            if (mounted) widget.spec.onNeedsWarmUp?.call();
           },
           // Nella pagina che scorre la mappa riceve solo i gesti a due dita:
           // un dito fa scorrere la pagina.

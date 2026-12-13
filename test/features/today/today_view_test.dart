@@ -138,6 +138,9 @@ void main() {
       expect(late.current, isNull);
       final ok = build(now: DateTime(2027, 3, 21, 11, 59), items: only);
       expect(ok.current!.item.id, 'nove');
+      // Esattamente 3 ore dopo l'inizio non è più in corso.
+      final edge = build(now: DateTime(2027, 3, 21, 12), items: only);
+      expect(edge.current, isNull);
     });
 
     test('quella delle 13 iniziata sostituisce quella delle 10', () {

@@ -64,26 +64,72 @@ class _RadarCardState extends ConsumerState<RadarCard> {
   /// Orari dei fotogrammi attuali, per riconoscere un elenco nuovo.
   List<DateTime> _frameTimes = const [];
 
+  /// Falso quando la pagina non si vede (TickerMode spento: Oggi nascosta
+  /// nell'IndexedStack o coperta da un form): l'animazione si ferma.
+  bool _ticking = true;
+
+  /// Ascolto dei fotogrammi, attivo solo se la tappa ha una posizione.
+  ProviderSubscription<AsyncValue<RadarFrames>>? _framesSub;
+
   @override
   void initState() {
     super.initState();
-    // Ascolto i fotogrammi per far partire (o correggere) l'animazione
-    // quando arrivano, senza effetti collaterali dentro build.
-    ref.listenManual<AsyncValue<RadarFrames>>(radarFramesProvider, (_, next) {
-      final frames = next.value?.frames ?? const <RadarFrame>[];
-      final times = [for (final f in frames) f.time];
-      if (listEquals(times, _frameTimes)) return;
-      _frameTimes = times;
-      // Elenco nuovo: un giro intero a passo lento.
-      _warmSteps = frames.length;
-      final count = frames.length;
-      if (count == _frameCount) return;
-      setState(() {
-        _frameCount = count;
-        if (_index >= count) _index = 0;
-      });
-      _schedule();
-    }, fireImmediately: true);
+    _syncFramesSubscription();
+  }
+
+  @override
+  void didUpdateWidget(RadarCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncFramesSubscription();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ticking = TickerMode.valuesOf(context).enabled;
+    if (ticking == _ticking) return;
+    _ticking = ticking;
+    // Spento: _schedule annulla il timer; acceso: riprende il giro.
+    _schedule();
+  }
+
+  /// Si iscrive ai fotogrammi solo con la posizione della tappa: senza,
+  /// la card mostra solo l'invito e il radar non si scarica.
+  void _syncFramesSubscription() {
+    final wanted = widget.stop?.position != null;
+    if (wanted && _framesSub == null) {
+      // Ascolto i fotogrammi per far partire (o correggere) l'animazione
+      // quando arrivano, senza effetti collaterali dentro build.
+      _framesSub = ref.listenManual<AsyncValue<RadarFrames>>(
+        radarFramesProvider,
+        (_, next) => _onFrames(next),
+        fireImmediately: true,
+      );
+    } else if (!wanted && _framesSub != null) {
+      _framesSub!.close();
+      _framesSub = null;
+      _timer?.cancel();
+      _timer = null;
+      _frameTimes = const [];
+      _frameCount = 0;
+      _index = 0;
+    }
+  }
+
+  void _onFrames(AsyncValue<RadarFrames> next) {
+    final frames = next.value?.frames ?? const <RadarFrame>[];
+    final times = [for (final f in frames) f.time];
+    if (listEquals(times, _frameTimes)) return;
+    _frameTimes = times;
+    // Elenco nuovo: un giro intero a passo lento.
+    _warmSteps = frames.length;
+    final count = frames.length;
+    if (count == _frameCount) return;
+    setState(() {
+      _frameCount = count;
+      if (_index >= count) _index = 0;
+    });
+    _schedule();
   }
 
   @override
@@ -96,7 +142,7 @@ class _RadarCardState extends ConsumerState<RadarCard> {
   void _schedule() {
     _timer?.cancel();
     _timer = null;
-    if (!_playing || _frameCount < 2) return;
+    if (!_playing || !_ticking || _frameCount < 2) return;
     final last = _index >= _frameCount - 1;
     final delay = last
         ? radarLastFramePause
@@ -111,9 +157,9 @@ class _RadarCardState extends ConsumerState<RadarCard> {
     });
   }
 
-  /// La mappa si è fermata su una zona nuova: un giro a passo lento,
-  /// a partire dal fotogramma attuale.
-  void _onAreaChanged() {
+  /// Tessere da riscaldare (zona nuova o stile ricaricato): un giro a
+  /// passo lento, a partire dal fotogramma attuale.
+  void _onNeedsWarmUp() {
     _warmSteps = _frameCount;
     _schedule();
   }
@@ -181,7 +227,7 @@ class _RadarCardState extends ConsumerState<RadarCard> {
                 maxZoom: (data?.maxZoom ?? 7).toDouble(),
                 frames: frames,
                 frameIndex: index,
-                onAreaChanged: _onAreaChanged,
+                onNeedsWarmUp: _onNeedsWarmUp,
               ),
             ),
           ),

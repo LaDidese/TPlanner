@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -122,5 +123,32 @@ void main() {
     final sub = c.listen(todayTickProvider, (_, _) {});
     await Future<void>.delayed(const Duration(milliseconds: 20));
     expect(sub.read().requireValue, fakeNow);
+  });
+
+  testWidgets('al ritorno nell\'app todayTickProvider emette subito l\'ora', (
+    tester,
+  ) async {
+    var now = DateTime(2027, 5, 14, 23, 0, 30);
+    final c = ProviderContainer(
+      overrides: [clockProvider.overrideWithValue(() => now)],
+    );
+    addTearDown(c.dispose);
+    final sub = c.listen(todayTickProvider, (_, _) {});
+    await tester.pump();
+    expect(sub.read().requireValue, now);
+
+    // Telefono in tasca tutta la notte, poi si riapre l'app (gli stati
+    // passano uno alla volta, come sul telefono).
+    void go(AppLifecycleState state) =>
+        tester.binding.handleAppLifecycleStateChanged(state);
+    go(AppLifecycleState.inactive);
+    go(AppLifecycleState.hidden);
+    go(AppLifecycleState.paused);
+    now = DateTime(2027, 5, 15, 7, 12, 5);
+    go(AppLifecycleState.hidden);
+    go(AppLifecycleState.inactive);
+    go(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(sub.read().requireValue, now, reason: 'niente attesa del minuto');
   });
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/clock.dart';
@@ -10,6 +11,8 @@ import 'today_view.dart';
 
 /// "Adesso", aggiornato a ogni cambio di minuto: emette subito l'ora
 /// corrente, poi riparte con un timer allineato al minuto successivo.
+/// Quando l'app torna in primo piano emette subito l'ora e riallinea il
+/// timer: dopo una notte col telefono in tasca Oggi non resta fermo a ieri.
 final todayTickProvider = StreamProvider<DateTime>((ref) {
   final clock = ref.watch(clockProvider);
   final controller = StreamController<DateTime>();
@@ -27,9 +30,19 @@ final todayTickProvider = StreamProvider<DateTime>((ref) {
     });
   }
 
+  void emitNow() {
+    timer?.cancel();
+    if (controller.isClosed) return;
+    controller.add(clock());
+    schedule();
+  }
+
+  final lifecycle = AppLifecycleListener(onResume: emitNow);
+
   controller.add(clock());
   schedule();
   ref.onDispose(() {
+    lifecycle.dispose();
     timer?.cancel();
     controller.close();
   });
