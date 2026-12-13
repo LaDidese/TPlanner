@@ -58,3 +58,28 @@ final tripItemDocumentsProvider =
       }
       return byItem;
     });
+
+/// Documenti collegati a una voce della checklist (parametro:
+/// checklistItemId).
+final checklistItemDocumentsProvider =
+    StreamProvider.family<List<Document>, String>((ref, checklistItemId) {
+      return ref
+          .watch(documentRepositoryProvider)
+          .watchChecklistItemDocuments(checklistItemId);
+    });
+
+/// Documenti di un viaggio raggruppati per voce di checklist collegata
+/// (parametro: tripId): checklistItemId → documenti, nello stesso ordine di
+/// [documentsProvider]. Mentre i documenti si caricano la mappa è vuota.
+final tripChecklistDocumentsProvider =
+    Provider.family<Map<String, List<Document>>, String>((ref, tripId) {
+      final documents = ref.watch(documentsProvider(tripId)).value ?? [];
+      final byItem = <String, List<Document>>{};
+      for (final doc in documents) {
+        final checklistItemId = doc.checklistItemId;
+        if (checklistItemId != null) {
+          (byItem[checklistItemId] ??= []).add(doc);
+        }
+      }
+      return byItem;
+    });

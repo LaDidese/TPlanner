@@ -3369,6 +3369,17 @@ class $DocumentsTable extends Documents
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _checklistItemIdMeta = const VerificationMeta(
+    'checklistItemId',
+  );
+  @override
+  late final GeneratedColumn<String> checklistItemId = GeneratedColumn<String>(
+    'checklist_item_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _expiresAtMeta = const VerificationMeta(
     'expiresAt',
   );
@@ -3391,6 +3402,7 @@ class $DocumentsTable extends Documents
     kind,
     fileName,
     itemId,
+    checklistItemId,
     expiresAt,
   ];
   @override
@@ -3456,6 +3468,15 @@ class $DocumentsTable extends Documents
         itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta),
       );
     }
+    if (data.containsKey('checklist_item_id')) {
+      context.handle(
+        _checklistItemIdMeta,
+        checklistItemId.isAcceptableOrUnknown(
+          data['checklist_item_id']!,
+          _checklistItemIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('expires_at')) {
       context.handle(
         _expiresAtMeta,
@@ -3509,6 +3530,10 @@ class $DocumentsTable extends Documents
         DriftSqlType.string,
         data['${effectivePrefix}item_id'],
       ),
+      checklistItemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}checklist_item_id'],
+      ),
       expiresAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}expires_at'],
@@ -3549,6 +3574,10 @@ class Document extends DataClass implements Insertable<Document> {
   /// Voce dell'itinerario collegata (`ItineraryItems.id`), se c'è.
   final String? itemId;
 
+  /// Voce della checklist collegata (`ChecklistItems.id`), se c'è.
+  /// Indipendente da [itemId]: un documento può avere entrambi i link.
+  final String? checklistItemId;
+
   /// Scadenza facoltativa, come mezzanotte UTC (vedi `calendarDateUtc`).
   final DateTime? expiresAt;
   const Document({
@@ -3561,6 +3590,7 @@ class Document extends DataClass implements Insertable<Document> {
     required this.kind,
     required this.fileName,
     this.itemId,
+    this.checklistItemId,
     this.expiresAt,
   });
   @override
@@ -3583,6 +3613,9 @@ class Document extends DataClass implements Insertable<Document> {
     if (!nullToAbsent || itemId != null) {
       map['item_id'] = Variable<String>(itemId);
     }
+    if (!nullToAbsent || checklistItemId != null) {
+      map['checklist_item_id'] = Variable<String>(checklistItemId);
+    }
     if (!nullToAbsent || expiresAt != null) {
       map['expires_at'] = Variable<DateTime>(expiresAt);
     }
@@ -3604,6 +3637,9 @@ class Document extends DataClass implements Insertable<Document> {
       itemId: itemId == null && nullToAbsent
           ? const Value.absent()
           : Value(itemId),
+      checklistItemId: checklistItemId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checklistItemId),
       expiresAt: expiresAt == null && nullToAbsent
           ? const Value.absent()
           : Value(expiresAt),
@@ -3627,6 +3663,7 @@ class Document extends DataClass implements Insertable<Document> {
       ),
       fileName: serializer.fromJson<String>(json['fileName']),
       itemId: serializer.fromJson<String?>(json['itemId']),
+      checklistItemId: serializer.fromJson<String?>(json['checklistItemId']),
       expiresAt: serializer.fromJson<DateTime?>(json['expiresAt']),
     );
   }
@@ -3645,6 +3682,7 @@ class Document extends DataClass implements Insertable<Document> {
       ),
       'fileName': serializer.toJson<String>(fileName),
       'itemId': serializer.toJson<String?>(itemId),
+      'checklistItemId': serializer.toJson<String?>(checklistItemId),
       'expiresAt': serializer.toJson<DateTime?>(expiresAt),
     };
   }
@@ -3659,6 +3697,7 @@ class Document extends DataClass implements Insertable<Document> {
     DocumentKind? kind,
     String? fileName,
     Value<String?> itemId = const Value.absent(),
+    Value<String?> checklistItemId = const Value.absent(),
     Value<DateTime?> expiresAt = const Value.absent(),
   }) => Document(
     id: id ?? this.id,
@@ -3670,6 +3709,9 @@ class Document extends DataClass implements Insertable<Document> {
     kind: kind ?? this.kind,
     fileName: fileName ?? this.fileName,
     itemId: itemId.present ? itemId.value : this.itemId,
+    checklistItemId: checklistItemId.present
+        ? checklistItemId.value
+        : this.checklistItemId,
     expiresAt: expiresAt.present ? expiresAt.value : this.expiresAt,
   );
   Document copyWithCompanion(DocumentsCompanion data) {
@@ -3683,6 +3725,9 @@ class Document extends DataClass implements Insertable<Document> {
       kind: data.kind.present ? data.kind.value : this.kind,
       fileName: data.fileName.present ? data.fileName.value : this.fileName,
       itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      checklistItemId: data.checklistItemId.present
+          ? data.checklistItemId.value
+          : this.checklistItemId,
       expiresAt: data.expiresAt.present ? data.expiresAt.value : this.expiresAt,
     );
   }
@@ -3699,6 +3744,7 @@ class Document extends DataClass implements Insertable<Document> {
           ..write('kind: $kind, ')
           ..write('fileName: $fileName, ')
           ..write('itemId: $itemId, ')
+          ..write('checklistItemId: $checklistItemId, ')
           ..write('expiresAt: $expiresAt')
           ..write(')'))
         .toString();
@@ -3715,6 +3761,7 @@ class Document extends DataClass implements Insertable<Document> {
     kind,
     fileName,
     itemId,
+    checklistItemId,
     expiresAt,
   );
   @override
@@ -3730,6 +3777,7 @@ class Document extends DataClass implements Insertable<Document> {
           other.kind == this.kind &&
           other.fileName == this.fileName &&
           other.itemId == this.itemId &&
+          other.checklistItemId == this.checklistItemId &&
           other.expiresAt == this.expiresAt);
 }
 
@@ -3743,6 +3791,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
   final Value<DocumentKind> kind;
   final Value<String> fileName;
   final Value<String?> itemId;
+  final Value<String?> checklistItemId;
   final Value<DateTime?> expiresAt;
   final Value<int> rowid;
   const DocumentsCompanion({
@@ -3755,6 +3804,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     this.kind = const Value.absent(),
     this.fileName = const Value.absent(),
     this.itemId = const Value.absent(),
+    this.checklistItemId = const Value.absent(),
     this.expiresAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -3768,6 +3818,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     required DocumentKind kind,
     required String fileName,
     this.itemId = const Value.absent(),
+    this.checklistItemId = const Value.absent(),
     this.expiresAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : tripId = Value(tripId),
@@ -3784,6 +3835,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     Expression<String>? kind,
     Expression<String>? fileName,
     Expression<String>? itemId,
+    Expression<String>? checklistItemId,
     Expression<DateTime>? expiresAt,
     Expression<int>? rowid,
   }) {
@@ -3797,6 +3849,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
       if (kind != null) 'kind': kind,
       if (fileName != null) 'file_name': fileName,
       if (itemId != null) 'item_id': itemId,
+      if (checklistItemId != null) 'checklist_item_id': checklistItemId,
       if (expiresAt != null) 'expires_at': expiresAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -3812,6 +3865,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     Value<DocumentKind>? kind,
     Value<String>? fileName,
     Value<String?>? itemId,
+    Value<String?>? checklistItemId,
     Value<DateTime?>? expiresAt,
     Value<int>? rowid,
   }) {
@@ -3825,6 +3879,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
       kind: kind ?? this.kind,
       fileName: fileName ?? this.fileName,
       itemId: itemId ?? this.itemId,
+      checklistItemId: checklistItemId ?? this.checklistItemId,
       expiresAt: expiresAt ?? this.expiresAt,
       rowid: rowid ?? this.rowid,
     );
@@ -3862,6 +3917,9 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     if (itemId.present) {
       map['item_id'] = Variable<String>(itemId.value);
     }
+    if (checklistItemId.present) {
+      map['checklist_item_id'] = Variable<String>(checklistItemId.value);
+    }
     if (expiresAt.present) {
       map['expires_at'] = Variable<DateTime>(expiresAt.value);
     }
@@ -3883,6 +3941,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
           ..write('kind: $kind, ')
           ..write('fileName: $fileName, ')
           ..write('itemId: $itemId, ')
+          ..write('checklistItemId: $checklistItemId, ')
           ..write('expiresAt: $expiresAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -5527,6 +5586,7 @@ typedef $$DocumentsTableCreateCompanionBuilder = DocumentsCompanion Function({
   required DocumentKind kind,
   required String fileName,
   Value<String?> itemId,
+  Value<String?> checklistItemId,
   Value<DateTime?> expiresAt,
   Value<int> rowid,
 });
@@ -5540,6 +5600,7 @@ typedef $$DocumentsTableUpdateCompanionBuilder = DocumentsCompanion Function({
   Value<DocumentKind> kind,
   Value<String> fileName,
   Value<String?> itemId,
+  Value<String?> checklistItemId,
   Value<DateTime?> expiresAt,
   Value<int> rowid,
 });
@@ -5596,6 +5657,11 @@ class $$DocumentsTableFilterComposer
 
   ColumnFilters<String> get itemId => $composableBuilder(
     column: $table.itemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get checklistItemId => $composableBuilder(
+    column: $table.checklistItemId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5659,6 +5725,11 @@ class $$DocumentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get checklistItemId => $composableBuilder(
+    column: $table.checklistItemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get expiresAt => $composableBuilder(
     column: $table.expiresAt,
     builder: (column) => ColumnOrderings(column),
@@ -5701,6 +5772,11 @@ class $$DocumentsTableAnnotationComposer
   GeneratedColumn<String> get itemId =>
       $composableBuilder(column: $table.itemId, builder: (column) => column);
 
+  GeneratedColumn<String> get checklistItemId => $composableBuilder(
+    column: $table.checklistItemId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get expiresAt =>
       $composableBuilder(column: $table.expiresAt, builder: (column) => column);
 }
@@ -5742,6 +5818,7 @@ class $$DocumentsTableTableManager
                 Value<DocumentKind> kind = const Value.absent(),
                 Value<String> fileName = const Value.absent(),
                 Value<String?> itemId = const Value.absent(),
+                Value<String?> checklistItemId = const Value.absent(),
                 Value<DateTime?> expiresAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DocumentsCompanion(
@@ -5754,6 +5831,7 @@ class $$DocumentsTableTableManager
                 kind: kind,
                 fileName: fileName,
                 itemId: itemId,
+                checklistItemId: checklistItemId,
                 expiresAt: expiresAt,
                 rowid: rowid,
               ),
@@ -5768,6 +5846,7 @@ class $$DocumentsTableTableManager
                 required DocumentKind kind,
                 required String fileName,
                 Value<String?> itemId = const Value.absent(),
+                Value<String?> checklistItemId = const Value.absent(),
                 Value<DateTime?> expiresAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DocumentsCompanion.insert(
@@ -5780,6 +5859,7 @@ class $$DocumentsTableTableManager
                 kind: kind,
                 fileName: fileName,
                 itemId: itemId,
+                checklistItemId: checklistItemId,
                 expiresAt: expiresAt,
                 rowid: rowid,
               ),

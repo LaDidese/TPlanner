@@ -53,7 +53,7 @@ Obiettivo: pubblicarla sull'App Store. Prima iOS, poi Android con lo stesso codi
 - `Expense`: id, tripId, payerId, amountMinor, currency, fxRateToBase, category, date, note
 - `ExpenseShare`: expenseId, memberId, shareMinor
 - `Document`: id, tripId, title, kind (`pdf` | `image`),
-  fileName (relativo alla cartella `documents/` dell'app, es. `<id>.pdf`), itemId? (voce dell'itinerario collegata), expiresAt? (non usato per ora)
+  fileName (relativo alla cartella `documents/` dell'app, es. `<id>.pdf`), itemId? (voce dell'itinerario collegata), checklistItemId? (voce della checklist collegata), expiresAt? (non usato per ora)
 - `Proposal` / `Vote`: proposta di tappa o di attività e voti del gruppo, con la decisione dell'organizzatore
 
 ## Struttura delle cartelle

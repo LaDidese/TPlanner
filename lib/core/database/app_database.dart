@@ -39,7 +39,7 @@ class AppDatabase extends _$AppDatabase {
   /// 4. `sort_mode` sulle categorie e `position` sulle voci della checklist;
   /// 5. tabella `documents` (documenti offline).
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   /// Come passare da una versione all'altra senza perdere i dati.
   ///
@@ -111,6 +111,11 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 5) {
         await m.createTable(documents);
+      }
+      // Il collegamento alla checklist: solo per chi aveva già la tabella
+      // (da v5); da prima la tabella nasce già con la colonna.
+      if (from >= 5 && from < 6) {
+        await m.addColumn(documents, documents.checklistItemId);
       }
     },
   );

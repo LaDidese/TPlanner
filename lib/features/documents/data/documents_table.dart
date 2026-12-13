@@ -28,6 +28,10 @@ class Documents extends Table with SyncColumns {
   /// Voce dell'itinerario collegata (`ItineraryItems.id`), se c'è.
   TextColumn get itemId => text().nullable()();
 
+  /// Voce della checklist collegata (`ChecklistItems.id`), se c'è.
+  /// Indipendente da [itemId]: un documento può avere entrambi i link.
+  TextColumn get checklistItemId => text().nullable()();
+
   /// Scadenza facoltativa, come mezzanotte UTC (vedi `calendarDateUtc`).
   DateTimeColumn get expiresAt => dateTime().nullable()();
 

@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/documents/data/document_file_store.dart';
 import 'package:tplanner/features/documents/data/document_repository.dart';
 import 'package:tplanner/features/documents/data/documents_table.dart';
@@ -185,6 +186,91 @@ void main() {
     expect(await repo.watchItemDocuments('item-1').first, isEmpty);
     expect((await repo.watchDocument(id).first)!.itemId, isNull);
   });
+
+  test('createDocument salva checklistItemId', () async {
+    final id = await repo.createDocument(
+      tripId: 't',
+      sourcePath: await source('a.pdf', [1]),
+      title: 'A',
+      checklistItemId: 'check-1',
+    );
+    final doc = (await repo.watchDocument(id).first)!;
+    expect(doc.checklistItemId, 'check-1');
+    expect(doc.itemId, isNull);
+  });
+
+  test('linkToChecklistItem collega, scollega e aggiorna updatedAt', () async {
+    final id = await repo.createDocument(
+      tripId: 't',
+      sourcePath: await source('a.pdf', [1]),
+      title: 'A',
+    );
+    final before = (await repo.watchDocument(id).first)!.updatedAt;
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    await repo.linkToChecklistItem(id, 'check-1');
+    final linked = (await repo.watchDocument(id).first)!;
+    expect(linked.checklistItemId, 'check-1');
+    expect(linked.updatedAt.isAfter(before), isTrue);
+    expect(
+      (await repo.watchChecklistItemDocuments('check-1').first).single.id,
+      id,
+    );
+    await repo.linkToChecklistItem(id, null);
+    expect(await repo.watchChecklistItemDocuments('check-1').first, isEmpty);
+    expect((await repo.watchDocument(id).first)!.checklistItemId, isNull);
+  });
+
+  test('watchChecklistItemDocuments esclude i documenti cancellati', () async {
+    final id = await repo.createDocument(
+      tripId: 't',
+      sourcePath: await source('a.pdf', [1]),
+      title: 'A',
+      checklistItemId: 'check-1',
+    );
+    await repo.deleteDocument(id);
+    expect(await repo.watchChecklistItemDocuments('check-1').first, isEmpty);
+  });
+
+  test('updateDocument lascia invariato checklistItemId', () async {
+    final id = await repo.createDocument(
+      tripId: 't',
+      sourcePath: await source('a.pdf', [1]),
+      title: 'A',
+      checklistItemId: 'check-1',
+    );
+    await repo.updateDocument(id, title: 'B', itemId: 'item-1');
+    final doc = (await repo.watchDocument(id).first)!;
+    expect(doc.checklistItemId, 'check-1');
+    expect(doc.itemId, 'item-1');
+  });
+
+  test(
+    'deleteItem e restoreItem della checklist non toccano il link',
+    () async {
+      final checklist = ChecklistRepository(db);
+      final catId = await checklist.createCategory(tripId: 't', name: 'Cat');
+      final checkId = await checklist.createItem(
+        tripId: 't',
+        categoryId: catId,
+        title: 'Passaporto',
+      );
+      final id = await repo.createDocument(
+        tripId: 't',
+        sourcePath: await source('a.pdf', [1]),
+        title: 'A',
+        checklistItemId: checkId,
+      );
+      await checklist.deleteItem(checkId);
+      expect((await repo.watchDocument(id).first)!.checklistItemId, checkId);
+      await checklist.restoreItem(checkId);
+      final doc = (await repo.watchDocument(id).first)!;
+      expect(doc.checklistItemId, checkId);
+      expect(
+        (await repo.watchChecklistItemDocuments(checkId).first).single.id,
+        id,
+      );
+    },
+  );
 
   test('deleteDocument: deletedAt e file tolto', () async {
     final id = await repo.createDocument(

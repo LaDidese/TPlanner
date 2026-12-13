@@ -45,6 +45,19 @@ class DocumentRepository {
     return query.watch();
   }
 
+  /// Documenti non cancellati collegati a una voce della checklist.
+  Stream<List<Document>> watchChecklistItemDocuments(String checklistItemId) {
+    final query = _db.select(_db.documents)
+      ..where(
+        (d) => d.checklistItemId.equals(checklistItemId) & d.deletedAt.isNull(),
+      )
+      ..orderBy([
+        (d) => OrderingTerm.asc(d.title.collate(Collate.noCase)),
+        (d) => OrderingTerm.asc(d.createdAt),
+      ]);
+    return query.watch();
+  }
+
   /// Copia il file nell'app, poi crea la riga; restituisce l'ID.
   ///
   /// Se la copia fallisce non si crea niente; se fallisce la riga, il file
@@ -54,6 +67,7 @@ class DocumentRepository {
     required String sourcePath,
     required String title,
     String? itemId,
+    String? checklistItemId,
   }) async {
     final id = newId();
     final fileName = await _files.import(sourcePath, id);
@@ -68,6 +82,7 @@ class DocumentRepository {
               kind: documentKindForPath(fileName)!,
               fileName: fileName,
               itemId: Value(itemId),
+              checklistItemId: Value(checklistItemId),
             ),
           );
     } catch (_) {
@@ -78,7 +93,8 @@ class DocumentRepository {
   }
 
   /// Modifica titolo e voce collegata. [itemId] si scrive sempre, anche
-  /// quando è null. La scadenza (`expiresAt`) non si tocca: l'app non la
+  /// quando è null. Il collegamento alla checklist (`checklistItemId`) non
+  /// si tocca: si cambia solo con [linkToChecklistItem]. La scadenza (`expiresAt`) non si tocca: l'app non la
   /// usa più, ma il valore già salvato resta com'è.
   Future<void> updateDocument(
     String id, {
@@ -125,6 +141,16 @@ class DocumentRepository {
   Future<void> linkToItem(String id, String? itemId) async {
     await (_db.update(_db.documents)..where((d) => d.id.equals(id))).write(
       DocumentsCompanion(itemId: Value(itemId), updatedAt: Value(nowUtc())),
+    );
+  }
+
+  /// Collega il documento a una voce della checklist, o lo scollega con null.
+  Future<void> linkToChecklistItem(String id, String? checklistItemId) async {
+    await (_db.update(_db.documents)..where((d) => d.id.equals(id))).write(
+      DocumentsCompanion(
+        checklistItemId: Value(checklistItemId),
+        updatedAt: Value(nowUtc()),
+      ),
     );
   }
 
