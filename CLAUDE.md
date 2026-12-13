@@ -98,6 +98,9 @@ Ogni funzionalità ha due sottocartelle:
 5. Firebase: accesso con Apple, inviti, sincronizzazione, proposte e voti, attività, notifiche.
 
 ## Convenzioni
+- **Design: tutto ciò che si crea o si modifica segue Material Design 3** (componenti, colori dai
+  ruoli del `ColorScheme`, scala tipografica, forme, spazi, movimento). Regola decisa da Davide il
+  13/12/2026. Le regole pratiche sono in `docs/design/linee-guida.md`.
 - Esegui `flutter analyze` e `dart format .` prima di dire che un passo è finito.
 - Aggiungi test per la logica: calcolo dei saldi, conversione di valuta, date.
 - Non aggiungere pacchetti senza spiegare perché servono e chiedere conferma.
