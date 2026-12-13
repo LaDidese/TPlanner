@@ -17,4 +17,4 @@ Uri windyUri(double lat, double lng) =>
 
 /// Indicazioni stradali verso [place] con Mappe di Apple.
 Uri appleMapsDirectionsUri(String place) =>
-    Uri.https('maps.apple.com', '/', {'daddr': place});
+    Uri.parse('https://maps.apple.com/?daddr=${Uri.encodeComponent(place)}');

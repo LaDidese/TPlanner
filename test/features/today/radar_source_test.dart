@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -55,6 +53,12 @@ void main() {
       'rete assente': MockClient((_) async => throw http.ClientException('x')),
       'JSON senza radar': MockClient((_) async => http.Response('{}', 200)),
       'JSON non valido': MockClient((_) async => http.Response('<html>', 200)),
+      'percorso mancante': MockClient(
+        (_) async => http.Response(
+          '{"host":"https://h","radar":{"past":[{"time":1}]}}',
+          200,
+        ),
+      ),
       'past vuoto': MockClient(
         (_) async => http.Response(
           '{"host":"https://h","radar":{"past":[],"nowcast":[]}}',
@@ -73,34 +77,82 @@ void main() {
   });
 
   group('radarFramesProvider', () {
-    test('scarica subito; un errore diventa AsyncError', () async {
-      var fail = false;
+    RadarFrames frames(String attribution) =>
+        RadarFrames(frames: const [], maxZoom: 7, attribution: attribution);
+
+    // Risultati in sequenza: un'eccezione indica un errore.
+    ({
+      ProviderContainer container,
+      List<AsyncValue<RadarFrames>> seen,
+      _FakeSource fake,
+    })
+    setup(List<Object> results) {
+      var i = 0;
       final fake = _FakeSource(() async {
-        if (fail) throw const RadarUnavailableException('no');
-        return const RadarFrames(frames: [], maxZoom: 7, attribution: 'x');
+        final r = results[i < results.length ? i : results.length - 1];
+        i++;
+        if (r is RadarFrames) return r;
+        throw r;
       });
       final container = ProviderContainer(
         overrides: [radarSourceProvider.overrideWithValue(fake)],
       );
       addTearDown(container.dispose);
-
-      final completer = Completer<AsyncValue<RadarFrames>>();
-      container.listen(radarFramesProvider, (_, next) {
-        if (!completer.isCompleted && !next.isLoading) completer.complete(next);
-      }, fireImmediately: true);
-      expect((await completer.future).hasValue, isTrue);
-      expect(fake.calls, 1);
-
-      fail = true;
-      final container2 = ProviderContainer(
-        overrides: [radarSourceProvider.overrideWithValue(fake)],
+      final seen = <AsyncValue<RadarFrames>>[];
+      container.listen(
+        radarFramesProvider,
+        (_, next) => seen.add(next),
+        fireImmediately: true,
       );
-      addTearDown(container2.dispose);
-      final c2 = Completer<AsyncValue<RadarFrames>>();
-      container2.listen(radarFramesProvider, (_, next) {
-        if (!c2.isCompleted && !next.isLoading) c2.complete(next);
-      }, fireImmediately: true);
-      expect((await c2.future).hasError, isTrue);
+      return (container: container, seen: seen, fake: fake);
+    }
+
+    const err = RadarUnavailableException('no');
+
+    testWidgets('errore all inizio, poi dopo 1 minuto arrivano i dati', (
+      tester,
+    ) async {
+      final t = setup([err, frames('a')]);
+      await tester.pump();
+      expect(t.container.read(radarFramesProvider).hasError, isTrue);
+      await tester.pump(const Duration(seconds: 59));
+      expect(t.fake.calls, 1);
+      await tester.pump(const Duration(seconds: 2));
+      final state = t.container.read(radarFramesProvider);
+      expect(state.value?.attribution, 'a');
+      expect(t.fake.calls, 2);
+    });
+
+    testWidgets('dati e poi errore: restano i vecchi dati', (tester) async {
+      final t = setup([frames('a'), err]);
+      await tester.pump();
+      await tester.pump(const Duration(minutes: 10));
+      expect(t.fake.calls, 2);
+      final state = t.container.read(radarFramesProvider);
+      expect(state.hasError, isFalse);
+      expect(state.value?.attribution, 'a');
+      // continua a riprovare ogni 10 minuti
+      await tester.pump(const Duration(minutes: 10));
+      expect(t.fake.calls, 3);
+    });
+
+    testWidgets('dati e poi nuovi dati dopo 10 minuti', (tester) async {
+      final t = setup([frames('a'), frames('b')]);
+      await tester.pump();
+      expect(t.container.read(radarFramesProvider).value?.attribution, 'a');
+      await tester.pump(const Duration(minutes: 9));
+      expect(t.fake.calls, 1);
+      await tester.pump(const Duration(minutes: 1));
+      expect(t.container.read(radarFramesProvider).value?.attribution, 'b');
+    });
+
+    testWidgets('con il provider smaltito non si scarica più', (tester) async {
+      final t = setup([frames('a')]);
+      await tester.pump();
+      expect(t.fake.calls, 1);
+      t.container.dispose();
+      await tester.pump(const Duration(minutes: 30));
+      expect(t.fake.calls, 1);
     });
   });
 }

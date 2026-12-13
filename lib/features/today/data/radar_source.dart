@@ -78,7 +78,8 @@ class RainViewerSource implements RadarSource {
                 (item['time'] as int) * 1000,
                 isUtc: true,
               ),
-              tileUrlTemplate: '$host${item['path']}/256/{z}/{x}/{y}/2/1_1.png',
+              tileUrlTemplate:
+                  '$host${item['path'] as String}/256/{z}/{x}/{y}/2/1_1.png',
             ),
         ],
         maxZoom: _maxZoom,
@@ -99,17 +100,60 @@ final radarSourceProvider = Provider<RadarSource>((ref) {
   return RainViewerSource(client);
 });
 
+/// Ogni quanto si aggiorna il radar (sostituibile nei test).
+final radarRefreshIntervalProvider = Provider<Duration>(
+  (ref) => const Duration(minutes: 10),
+);
+
+/// Attesa prima di riprovare se non si è ancora ricevuto nulla.
+final radarRetryIntervalProvider = Provider<Duration>(
+  (ref) => const Duration(minutes: 1),
+);
+
 /// Fotogrammi del radar: subito e poi ogni 10 minuti finché qualcuno
-/// ascolta. Un errore diventa `AsyncError` (la pagina mostra "Radar non
-/// disponibile").
+/// ascolta. Se non c'è ancora nessun dato un errore diventa `AsyncError`
+/// (la pagina mostra "Radar non disponibile") e si riprova dopo 1 minuto;
+/// se invece c'erano già dati si tengono quelli e si riprova al giro
+/// normale. Il sondaggio non si ferma mai per un errore e si annulla
+/// quando nessuno ascolta più.
 final radarFramesProvider = StreamProvider.autoDispose<RadarFrames>(
-  (ref) async* {
+  (ref) {
     final source = ref.watch(radarSourceProvider);
-    while (true) {
-      yield await source.fetchFrames();
-      await Future<void>.delayed(const Duration(minutes: 10));
+    final refresh = ref.watch(radarRefreshIntervalProvider);
+    final retryAfter = ref.watch(radarRetryIntervalProvider);
+    final controller = StreamController<RadarFrames>();
+    Timer? timer;
+    var disposed = false;
+    var hasData = false;
+
+    Future<void> poll() async {
+      Duration next;
+      try {
+        final frames = await source.fetchFrames();
+        if (disposed) return;
+        hasData = true;
+        controller.add(frames);
+        next = refresh;
+      } catch (e, st) {
+        if (disposed) return;
+        if (hasData) {
+          next = refresh;
+        } else {
+          controller.addError(e, st);
+          next = retryAfter;
+        }
+      }
+      timer = Timer(next, poll);
     }
+
+    ref.onDispose(() {
+      disposed = true;
+      timer?.cancel();
+      controller.close();
+    });
+    poll();
+    return controller.stream;
   },
-  // Niente tentativi automatici: l'errore si mostra subito.
+  // Niente tentativi automatici di Riverpod: ci pensa il sondaggio.
   retry: (_, _) => null,
 );

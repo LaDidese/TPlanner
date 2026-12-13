@@ -12,9 +12,9 @@ void main() {
 
   test('appleMapsDirectionsUri codifica spazi e virgole', () {
     final uri = appleMapsDirectionsUri('Fushimi Inari, Kyoto');
-    expect(uri.host, 'maps.apple.com');
-    expect(uri.queryParameters['daddr'], 'Fushimi Inari, Kyoto');
-    expect(uri.toString(), isNot(contains(' ')));
-    expect(uri.toString(), contains('daddr=Fushimi'));
+    expect(
+      uri.toString(),
+      'https://maps.apple.com/?daddr=Fushimi%20Inari%2C%20Kyoto',
+    );
   });
 }
