@@ -448,6 +448,59 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
+  testWidgets('modifica: voce della checklist cancellata a modulo aperto, '
+      '"Nessuna" senza errori e collegamento tenuto', (tester) async {
+    await prepare(tester);
+    final id = await addDocument(tester, 'Biglietto');
+    final checklistId = await addChecklistItem(tester, 'Biglietti aerei');
+    await tester.runAsync(() => docs.linkToChecklistItem(id, checklistId));
+    await openForm(tester, documentId: id);
+    expect(inChecklistField('Biglietti aerei'), findsOneWidget);
+
+    await tester.runAsync(
+      () => ChecklistRepository(db).deleteItem(checklistId),
+    );
+    await settleIo(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(inChecklistField('Nessuna'), findsOneWidget);
+    await tester.tap(saveButton());
+    await settleIo(tester);
+
+    expect((await savedDocuments(tester)).single.checklistItemId, checklistId);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('voce dell\'itinerario cancellata a modulo aperto: "Nessuna" '
+      'senza errori', (tester) async {
+    await prepare(tester);
+    final hotel = await addItem(tester, 'Hotel', DateTime(2027, 5, 13));
+    await openForm(
+      tester,
+      sourcePath: writeSource(tmp, 'Prenotazione.pdf'),
+      initialItemId: hotel,
+    );
+    final itemField = find.byType(DropdownButtonFormField<String?>).first;
+    expect(
+      find.descendant(of: itemField, matching: find.text('Giorno 1 · Hotel')),
+      findsOneWidget,
+    );
+
+    await tester.runAsync(() => itinerary.deleteItem(hotel));
+    await settleIo(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(
+      find.descendant(of: itemField, matching: find.text('Nessuna')),
+      findsOneWidget,
+    );
+    await tester.tap(saveButton());
+    await settleIo(tester);
+
+    expect((await savedDocuments(tester)).single.itemId, isNull);
+    await closeDatabase(tester, db.close);
+  });
+
   testWidgets('voce della checklist spuntata: nel menu ha il segno ✓', (
     tester,
   ) async {

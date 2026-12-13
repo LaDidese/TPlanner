@@ -174,6 +174,10 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
 
   /// La voce della checklist da salvare: quella scelta, se esiste ancora
   /// (potrebbe essere stata cancellata mentre il modulo era aperto).
+  /// La voce dell'itinerario scelta, se c'è ancora in [view].
+  String? _liveItemId(ItineraryView view) =>
+      _allItems(view).any((i) => i.id == _itemId) ? _itemId : null;
+
   String? _liveChecklistItemId() {
     final view = ref.read(checklistViewProvider(widget.tripId)).value;
     if (view == null) return null;
@@ -198,7 +202,9 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
         await repo.updateDocument(
           widget.documentId!,
           title: _titleController.text,
-          itemId: _itemId,
+          itemId: _liveItemId(
+            ref.read(itineraryViewProvider(widget.tripId)).value ?? _view!,
+          ),
         );
         if (_checklistTouched) {
           await repo.linkToChecklistItem(
@@ -211,7 +217,9 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
           tripId: widget.tripId,
           sourcePath: widget.sourcePath!,
           title: _titleController.text,
-          itemId: _itemId,
+          itemId: _liveItemId(
+            ref.read(itineraryViewProvider(widget.tripId)).value ?? _view!,
+          ),
           checklistItemId: _liveChecklistItemId(),
         );
       }
@@ -337,8 +345,11 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
     return choices;
   }
 
-  Widget _itemField(AppLocalizations l10n, ItineraryView view) {
+  Widget _itemField(AppLocalizations l10n, ItineraryView openedView) {
     final theme = Theme.of(context);
+    // Le voci di adesso: una voce cancellata a modulo aperto sparisce.
+    final view =
+        ref.watch(itineraryViewProvider(widget.tripId)).value ?? openedView;
     final choices = _itemChoices(
       view,
       Localizations.localeOf(context).toString(),
@@ -377,9 +388,16 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
               ),
     ];
 
+    // Il valore mostrato è sempre una delle righe: una voce cancellata a
+    // modulo aperto vale come "Nessuna". La chiave ricrea il campo quando
+    // il valore cambia da fuori, così il menu non resta su una voce che
+    // non c'è più.
+    final selected = _liveItemId(view);
+
     return DropdownButtonFormField<String?>(
+      key: ValueKey(('item', selected)),
       isExpanded: true,
-      initialValue: _itemId,
+      initialValue: selected,
       decoration: InputDecoration(labelText: l10n.documentItem),
       items: [
         for (final (value, child, _) in entries)
@@ -462,6 +480,8 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
         : null;
 
     return DropdownButtonFormField<String?>(
+      // Come nel menu dell'itinerario: campo ricreato se il valore cambia.
+      key: ValueKey(('checklist', selected)),
       isExpanded: true,
       initialValue: selected,
       decoration: InputDecoration(labelText: l10n.documentChecklistItem),
