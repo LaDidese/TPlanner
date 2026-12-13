@@ -593,21 +593,6 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get documentExpiresAt => 'Scadenza';
-
-  @override
-  String get documentExpiresNone => 'Nessuna';
-
-  @override
-  String get documentExpiresPick => 'Scegli…';
-
-  @override
-  String get documentExpired => 'Scaduto';
-
-  @override
-  String get documentExpiresBeforeTripEnd => 'Scade prima della fine';
-
-  @override
   String get documentReplaceFile => 'Sostituisci file';
 
   @override

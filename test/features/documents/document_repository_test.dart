@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -44,7 +44,6 @@ void main() {
       sourcePath: path,
       title: '  Biglietto ',
       itemId: 'item-1',
-      expiresAt: DateTime(2027, 4, 10, 18, 30),
     );
 
     final doc = (await repo.watchDocuments('t').first).single;
@@ -53,7 +52,7 @@ void main() {
     expect(doc.kind, DocumentKind.pdf);
     expect(doc.fileName, '$id.pdf');
     expect(doc.itemId, 'item-1');
-    expect(doc.expiresAt, DateTime.utc(2027, 4, 10));
+    expect(doc.expiresAt, isNull);
     expect(await stored('$id.pdf').readAsBytes(), [1, 2, 3]);
 
     expect((await repo.watchDocument(id).first)?.id, id);
@@ -98,35 +97,35 @@ void main() {
     expect(await db.select(db.documents).get(), isEmpty);
   });
 
-  test('updateDocument scrive titolo, voce e scadenza (anche null)', () async {
-    final path = await source('a.pdf', [1]);
-    final id = await repo.createDocument(
-      tripId: 't',
-      sourcePath: path,
-      title: 'A',
-      itemId: 'item-1',
-      expiresAt: DateTime.utc(2027, 4, 10),
-    );
-    final before = (await repo.watchDocument(id).first)!;
-    await Future<void>.delayed(const Duration(milliseconds: 5));
+  test(
+    'updateDocument scrive titolo e voce (anche null), lascia expiresAt',
+    () async {
+      final path = await source('a.pdf', [1]);
+      final id = await repo.createDocument(
+        tripId: 't',
+        sourcePath: path,
+        title: 'A',
+        itemId: 'item-1',
+      );
+      // La scadenza non si imposta più dall'app: la scrivo direttamente.
+      await (db.update(db.documents)..where((d) => d.id.equals(id))).write(
+        DocumentsCompanion(expiresAt: Value(DateTime.utc(2027, 4, 10))),
+      );
+      final before = (await repo.watchDocument(id).first)!;
+      await Future<void>.delayed(const Duration(milliseconds: 5));
 
-    await repo.updateDocument(id, title: ' B ', itemId: null, expiresAt: null);
-    final after = (await repo.watchDocument(id).first)!;
-    expect(after.title, 'B');
-    expect(after.itemId, isNull);
-    expect(after.expiresAt, isNull);
-    expect(after.updatedAt.isAfter(before.updatedAt), isTrue);
+      await repo.updateDocument(id, title: ' B ', itemId: null);
+      final after = (await repo.watchDocument(id).first)!;
+      expect(after.title, 'B');
+      expect(after.itemId, isNull);
+      expect(after.expiresAt, DateTime.utc(2027, 4, 10));
+      expect(after.updatedAt.isAfter(before.updatedAt), isTrue);
 
-    await repo.updateDocument(
-      id,
-      title: 'B',
-      itemId: 'item-2',
-      expiresAt: DateTime(2027, 5, 1, 23, 59),
-    );
-    final again = (await repo.watchDocument(id).first)!;
-    expect(again.itemId, 'item-2');
-    expect(again.expiresAt, DateTime.utc(2027, 5, 1));
-  });
+      await repo.updateDocument(id, title: 'B', itemId: 'item-2');
+      final again = (await repo.watchDocument(id).first)!;
+      expect(again.itemId, 'item-2');
+    },
+  );
 
   test('replaceFile pdf → png: kind, fileName e vecchio file tolto', () async {
     final id = await repo.createDocument(

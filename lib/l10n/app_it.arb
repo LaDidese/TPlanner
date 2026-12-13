@@ -281,11 +281,6 @@
       "date": { "type": "String" }
     }
   },
-  "documentExpiresAt": "Scadenza",
-  "documentExpiresNone": "Nessuna",
-  "documentExpiresPick": "Scegli…",
-  "documentExpired": "Scaduto",
-  "documentExpiresBeforeTripEnd": "Scade prima della fine",
   "documentReplaceFile": "Sostituisci file",
   "documentFileReplaced": "File sostituito",
   "documentDelete": "Elimina",

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,7 +94,6 @@ void main() {
     String title, {
     String file = 'doc.pdf',
     String? itemId,
-    DateTime? expiresAt,
   }) async {
     final path = writeSource(tmp, file);
     return (await tester.runAsync(
@@ -103,7 +102,6 @@ void main() {
         sourcePath: path,
         title: title,
         itemId: itemId,
-        expiresAt: expiresAt,
       ),
     ))!;
   }
@@ -286,21 +284,23 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('scadenze: "Scaduto" e "prima della fine", con l\'icona', (
+  testWidgets('scadenza passata: nessun testo di scadenza nella riga', (
     tester,
   ) async {
     await openMore(tester);
-    await addDocument(tester, 'Vecchio', expiresAt: DateTime(2027, 5, 9));
-    await addDocument(tester, 'Visto', expiresAt: DateTime(2027, 5, 14));
-    await addDocument(tester, 'Passaporto', expiresAt: DateTime(2027, 5, 15));
+    final id = await addDocument(tester, 'Passaporto');
+    // La scadenza non si imposta più dall'app: la scrivo direttamente.
+    await tester.runAsync(
+      () => (db.update(db.documents)..where((d) => d.id.equals(id))).write(
+        DocumentsCompanion(expiresAt: Value(DateTime.utc(2020, 1, 1))),
+      ),
+    );
     await openDocuments(tester);
 
-    expect(find.text('Scaduto'), findsOneWidget);
-    expect(find.text('Scade prima della fine'), findsOneWidget);
-    expect(find.byIcon(Icons.warning_amber), findsNWidgets(2));
-    final expired = tester.widget<Text>(find.text('Scaduto'));
-    final context = tester.element(find.byType(DocumentsScreen));
-    expect(expired.style?.color, Theme.of(context).colorScheme.error);
+    expect(find.text('Passaporto'), findsOneWidget);
+    expect(find.text('Scaduto'), findsNothing);
+    expect(find.textContaining('Scade'), findsNothing);
+    expect(find.byIcon(Icons.warning_amber), findsNothing);
     await closeDatabase(tester, db.close);
   });
 

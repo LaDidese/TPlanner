@@ -4,15 +4,12 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
-import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/dates.dart';
-import 'package:tplanner/features/documents/data/document_expiry.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
 import 'package:tplanner/features/documents/ui/add_document_sheet.dart';
 import 'package:tplanner/features/documents/ui/document_kind_icon.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_view.dart';
-import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
 /// Dove sta una voce dell'itinerario: numero del giorno (null se la data
@@ -105,8 +102,6 @@ class DocumentsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final documents = ref.watch(documentsProvider(tripId));
     final view = ref.watch(itineraryViewProvider(tripId));
-    final trip = ref.watch(tripProvider(tripId)).value;
-    final today = ref.watch(clockProvider)();
 
     final Widget body;
     if (documents.hasError || view.hasError) {
@@ -131,13 +126,6 @@ class DocumentsScreen extends ConsumerWidget {
           for (final entry in entries)
             _DocumentTile(
               entry: entry,
-              expiry: trip == null
-                  ? null
-                  : documentExpiry(
-                      expiresAt: entry.document.expiresAt,
-                      tripEnd: trip.endDate,
-                      today: today,
-                    ),
               onTap: () => context.push('$_base/${entry.document.id}'),
             ),
         ],
@@ -201,14 +189,9 @@ class _EmptyDocuments extends StatelessWidget {
 }
 
 class _DocumentTile extends StatelessWidget {
-  const _DocumentTile({
-    required this.entry,
-    required this.expiry,
-    required this.onTap,
-  });
+  const _DocumentTile({required this.entry, required this.onTap});
 
   final DocumentEntry entry;
-  final DocumentExpiry? expiry;
   final VoidCallback onTap;
 
   @override
@@ -221,45 +204,7 @@ class _DocumentTile extends StatelessWidget {
       subtitle: subtitle == null
           ? null
           : Text(subtitle, overflow: TextOverflow.ellipsis, maxLines: 2),
-      trailing: expiry == null ? null : _ExpiryWarning(expiry: expiry!),
       onTap: onTap,
-    );
-  }
-}
-
-/// Avviso di scadenza: sempre colore di errore **e** icona, mai solo il
-/// colore (linee guida).
-class _ExpiryWarning extends StatelessWidget {
-  const _ExpiryWarning({required this.expiry});
-
-  final DocumentExpiry expiry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final color = theme.colorScheme.error;
-    final text = switch (expiry) {
-      DocumentExpiry.expired => l10n.documentExpired,
-      DocumentExpiry.beforeTripEnd => l10n.documentExpiresBeforeTripEnd,
-    };
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 120),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 4,
-        children: [
-          Icon(Icons.warning_amber, size: 16, color: color),
-          Flexible(
-            child: Text(
-              text,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: color),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

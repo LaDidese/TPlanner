@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -120,16 +120,10 @@ void main() {
     WidgetTester tester,
     String title, {
     String file = 'doc.pdf',
-    DateTime? expiresAt,
   }) async {
     final path = writeSource(tmp, file);
     return (await tester.runAsync(
-      () => docs.createDocument(
-        tripId: tripId,
-        sourcePath: path,
-        title: title,
-        expiresAt: expiresAt,
-      ),
+      () => docs.createDocument(tripId: tripId, sourcePath: path, title: title),
     ))!;
   }
 
@@ -233,32 +227,27 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('scadenza dal calendario, poi "Nessuna" la toglie', (
+  testWidgets('modifica: il modulo non ha la scadenza e salvando la tiene', (
     tester,
   ) async {
     await prepare(tester);
     final id = await addDocument(tester, 'Passaporto');
+    // La scadenza non si imposta più dall'app: la scrivo direttamente.
+    await tester.runAsync(
+      () => (db.update(db.documents)..where((d) => d.id.equals(id))).write(
+        DocumentsCompanion(expiresAt: Value(DateTime.utc(2027, 5, 20))),
+      ),
+    );
     await openForm(tester, documentId: id);
 
     expect(find.text('Modifica documento'), findsOneWidget);
-    await tester.tap(find.text('Scegli…'));
-    await settle(tester);
-    await tester.tap(find.text('20'));
-    await tester.tap(find.text('OK'));
-    await settle(tester);
+    expect(find.text('Scadenza'), findsNothing);
     await tester.tap(saveButton());
     await settleIo(tester);
     expect(
       (await savedDocuments(tester)).single.expiresAt,
       DateTime.utc(2027, 5, 20),
     );
-
-    await openForm(tester, documentId: id);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Nessuna'));
-    await settle(tester);
-    await tester.tap(saveButton());
-    await settleIo(tester);
-    expect((await savedDocuments(tester)).single.expiresAt, isNull);
     await closeDatabase(tester, db.close);
   });
 

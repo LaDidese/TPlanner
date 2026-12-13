@@ -1045,36 +1045,6 @@ abstract class AppLocalizations {
   /// **'Giorno {number} · {date}'**
   String documentDayHeader(int number, String date);
 
-  /// No description provided for @documentExpiresAt.
-  ///
-  /// In it, this message translates to:
-  /// **'Scadenza'**
-  String get documentExpiresAt;
-
-  /// No description provided for @documentExpiresNone.
-  ///
-  /// In it, this message translates to:
-  /// **'Nessuna'**
-  String get documentExpiresNone;
-
-  /// No description provided for @documentExpiresPick.
-  ///
-  /// In it, this message translates to:
-  /// **'Scegli…'**
-  String get documentExpiresPick;
-
-  /// No description provided for @documentExpired.
-  ///
-  /// In it, this message translates to:
-  /// **'Scaduto'**
-  String get documentExpired;
-
-  /// No description provided for @documentExpiresBeforeTripEnd.
-  ///
-  /// In it, this message translates to:
-  /// **'Scade prima della fine'**
-  String get documentExpiresBeforeTripEnd;
-
   /// No description provided for @documentReplaceFile.
   ///
   /// In it, this message translates to:

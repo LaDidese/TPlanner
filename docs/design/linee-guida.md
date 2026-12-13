@@ -175,8 +175,6 @@ destra, 16 px sopra la barra in basso.
 - Elenco di righe (`ListTile`): icona del tipo a sinistra, titolo e, se il
   documento è collegato a una voce, sottotitolo "Giorno 2 · Treno" (stesso
   formato nel foglio "Già nel viaggio").
-- Avviso di scadenza nello slot a destra: **colore `error` e icona**
-  `warning_amber` insieme, mai solo il colore.
 - FAB **esteso** "Aggiungi documento" in basso a destra (c'è solo se l'elenco
   non è vuoto, con 96 px di spazio in fondo alla lista).
 - Stato vuoto: icona grande, frase in `onSurfaceVariant` e `FilledButton` con

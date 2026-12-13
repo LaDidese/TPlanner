@@ -3,8 +3,6 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
-import 'package:tplanner/core/utils/clock.dart';
-import 'package:tplanner/core/utils/date_input.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/documents/data/document_file_store.dart';
@@ -63,7 +61,6 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
   /// caricate (e finché il modulo non è stato riempito).
   ItineraryView? _view;
   String? _itemId;
-  DateTime? _expiresAt;
   bool _saving = false;
 
   bool get _isEdit => widget.documentId != null;
@@ -119,7 +116,6 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
       _itemId = itemIds.contains(wanted) ? wanted : null;
       if (doc != null) {
         _titleController.text = doc.title;
-        _expiresAt = doc.expiresAt;
       }
     });
   }
@@ -145,30 +141,6 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
     super.dispose();
   }
 
-  /// Il calendario lavora con date locali: converto da e verso la
-  /// mezzanotte UTC che salviamo nel database.
-  static DateTime _local(DateTime utcDay) =>
-      DateTime(utcDay.year, utcDay.month, utcDay.day);
-
-  Future<void> _pickDate() async {
-    final today = calendarDateUtc(ref.read(clockProvider)());
-    final initial = _expiresAt ?? today;
-    final first = initial.isBefore(DateTime.utc(2000))
-        ? initial
-        : DateTime.utc(2000);
-    final last = initial.isAfter(DateTime.utc(2100))
-        ? initial
-        : DateTime.utc(2100);
-    final picked = await showDatePicker(
-      context: context,
-      calendarDelegate: const AppCalendarDelegate(),
-      initialDate: _local(initial),
-      firstDate: _local(first),
-      lastDate: _local(last),
-    );
-    if (picked != null) setState(() => _expiresAt = calendarDateUtc(picked));
-  }
-
   Future<void> _save() async {
     // Prima il titolo: se manca non si copia nemmeno il file.
     if (!_formKey.currentState!.validate()) return;
@@ -180,7 +152,6 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
           widget.documentId!,
           title: _titleController.text,
           itemId: _itemId,
-          expiresAt: _expiresAt,
         );
       } else {
         await repo.createDocument(
@@ -188,7 +159,6 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
           sourcePath: widget.sourcePath!,
           title: _titleController.text,
           itemId: _itemId,
-          expiresAt: _expiresAt,
         );
       }
       if (mounted) Navigator.of(context).pop();
@@ -374,48 +344,6 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
     );
   }
 
-  Widget _expiryField(AppLocalizations l10n) {
-    final expiresAt = _expiresAt;
-    final localizations = MaterialLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InkWell(
-          onTap: _pickDate,
-          borderRadius: BorderRadius.circular(4),
-          child: InputDecorator(
-            decoration: InputDecoration(
-              labelText: l10n.documentExpiresAt,
-              suffixIcon: const Icon(Icons.event),
-            ),
-            child: Text(
-              expiresAt == null
-                  ? l10n.documentExpiresNone
-                  : localizations.formatFullDate(_local(expiresAt)),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            ChoiceChip(
-              label: Text(l10n.documentExpiresPick),
-              selected: expiresAt != null,
-              onSelected: (_) => _pickDate(),
-            ),
-            ChoiceChip(
-              label: Text(l10n.documentExpiresNone),
-              selected: expiresAt == null,
-              onSelected: (_) => setState(() => _expiresAt = null),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -459,8 +387,6 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                   ),
                   const SizedBox(height: 8),
                   _itemField(l10n, view),
-                  const SizedBox(height: 24),
-                  _expiryField(l10n),
                   const SizedBox(height: 32),
                   FilledButton.icon(
                     onPressed: canSave ? _save : null,

@@ -54,7 +54,6 @@ class DocumentRepository {
     required String sourcePath,
     required String title,
     String? itemId,
-    DateTime? expiresAt,
   }) async {
     final id = newId();
     final fileName = await _files.import(sourcePath, id);
@@ -69,9 +68,6 @@ class DocumentRepository {
               kind: documentKindForPath(fileName)!,
               fileName: fileName,
               itemId: Value(itemId),
-              expiresAt: Value(
-                expiresAt == null ? null : calendarDateUtc(expiresAt),
-              ),
             ),
           );
     } catch (_) {
@@ -81,19 +77,18 @@ class DocumentRepository {
     return id;
   }
 
-  /// Modifica titolo, voce collegata e scadenza. [itemId] ed [expiresAt]
-  /// si scrivono sempre, anche quando sono null.
+  /// Modifica titolo e voce collegata. [itemId] si scrive sempre, anche
+  /// quando è null. La scadenza (`expiresAt`) non si tocca: l'app non la
+  /// usa più, ma il valore già salvato resta com'è.
   Future<void> updateDocument(
     String id, {
     required String title,
     required String? itemId,
-    required DateTime? expiresAt,
   }) async {
     await (_db.update(_db.documents)..where((d) => d.id.equals(id))).write(
       DocumentsCompanion(
         title: Value(title.trim()),
         itemId: Value(itemId),
-        expiresAt: Value(expiresAt == null ? null : calendarDateUtc(expiresAt)),
         updatedAt: Value(nowUtc()),
       ),
     );
