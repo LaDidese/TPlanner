@@ -578,6 +578,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get documentItemNone => 'Nessuna';
 
   @override
+  String get documentChecklistItem => 'Voce della checklist';
+
+  @override
   String documentItemDay(int number, String title) {
     return 'Giorno $number · $title';
   }

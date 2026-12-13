@@ -184,13 +184,18 @@ destra, 16 px sopra la barra in basso.
   lo stesso comando.
 
 ### Modulo del documento
-- Titolo e menu "Voce collegata" (voce dell'itinerario). Se il documento è
-  collegato a una voce della checklist ancora viva, sotto c'è una riga
-  (`ListTile`) con l'icona `checklist_outlined` e "Checklist · titolo".
-- In modifica la riga ha a destra l'`IconButton` "Scollega" (`link_off`):
-  scollegare vale subito, senza "Salva". In creazione (es. da "Allega" nella
-  checklist) la riga è di sola lettura, senza pulsante: il collegamento si
-  salva con il documento.
+- Titolo, menu "Voce collegata" (voce dell'itinerario) e sotto il menu
+  "Voce della checklist", costruito allo stesso modo (`isExpanded`, testi su una
+  riga con i puntini): "Nessuna" e poi le voci del viaggio raggruppate per
+  categoria, con intestazioni non selezionabili (`titleSmall` in `primary`),
+  nell'ordine della pagina Checklist (prima le da fare, poi le fatte). Le voci
+  fatte hanno a destra l'icona `done` (18 px, `primary`). Nel campo chiuso
+  c'è solo il titolo della voce.
+- La scelta vale al Salva, sia per i documenti nuovi sia in modifica. Da
+  Altro → Documenti il menu parte da "Nessuna"; da "Allega" nella checklist
+  dalla voce di partenza. Una voce collegata e poi cancellata si vede come
+  "Nessuna"; se non si tocca il menu, salvando il collegamento nel database
+  resta com'è.
 
 ### Visualizzatore di documenti
 - A tutto schermo: immagine con zoom (`InteractiveViewer`) o PDF a pagine. Nella

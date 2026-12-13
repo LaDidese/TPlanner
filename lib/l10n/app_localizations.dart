@@ -1027,6 +1027,12 @@ abstract class AppLocalizations {
   /// **'Nessuna'**
   String get documentItemNone;
 
+  /// No description provided for @documentChecklistItem.
+  ///
+  /// In it, this message translates to:
+  /// **'Voce della checklist'**
+  String get documentChecklistItem;
+
   /// No description provided for @documentItemDay.
   ///
   /// In it, this message translates to:

@@ -33,6 +33,9 @@ void main() {
   late FakeDocumentSourcePicker picker;
   late String tripId;
 
+  /// Categorie della checklist già create nel test: nome → ID.
+  final categories = <String, String>{};
+
   setUp(() {
     tmp = Directory.systemTemp.createTempSync('tplanner_doc_form_');
     base = Directory('${tmp.path}/app')..createSync();
@@ -44,6 +47,7 @@ void main() {
   /// Database con un viaggio dal 13 al 15 maggio 2027 ("oggi" è il 10).
   Future<void> prepare(WidgetTester tester) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    categories.clear();
     db = AppDatabase(NativeDatabase.memory());
     docs = DocumentRepository(db, DocumentFileStore(() async => base));
     itinerary = ItineraryRepository(db);
@@ -68,8 +72,9 @@ void main() {
     bool sourceIsPhoto = false,
     String? initialItemId,
     String? initialChecklistItemId,
+    double width = 393,
   }) async {
-    tester.view.physicalSize = const Size(1179, 4000);
+    tester.view.physicalSize = Size(width * 3, 4000);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -200,7 +205,7 @@ void main() {
     );
     await openForm(tester, sourcePath: writeSource(tmp, 'Biglietto.pdf'));
 
-    await tester.tap(find.byType(DropdownButtonFormField<String?>));
+    await tester.tap(find.byType(DropdownButtonFormField<String?>).first);
     await settle(tester);
     expect(find.textContaining('Giorno 1'), findsWidgets);
     expect(find.textContaining('Giorno 2'), findsWidgets);
@@ -254,39 +259,77 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
-  /// Crea una voce della checklist (in una categoria nuova) e ne restituisce
-  /// l'ID.
-  Future<String> addChecklistItem(WidgetTester tester, String title) async {
+  /// Crea una voce della checklist nella categoria [category] (creata se
+  /// serve) e ne restituisce l'ID.
+  Future<String> addChecklistItem(
+    WidgetTester tester,
+    String title, {
+    String category = 'Altro',
+    bool done = false,
+  }) async {
     return (await tester.runAsync(() async {
       final repo = ChecklistRepository(db);
-      final category = await repo.createCategory(tripId: tripId, name: 'Altro');
-      return repo.createItem(
+      final categoryId = categories[category] ??= await repo.createCategory(
         tripId: tripId,
-        categoryId: category,
+        name: category,
+      );
+      final id = await repo.createItem(
+        tripId: tripId,
+        categoryId: categoryId,
         title: title,
       );
+      if (done) await repo.setDone(id, true);
+      return id;
     }))!;
   }
 
-  testWidgets('modifica: voce di checklist collegata, riga e Scollega', (
+  Finder checklistField() => find.widgetWithText(
+    DropdownButtonFormField<String?>,
+    'Voce della checklist',
+  );
+
+  /// Il testo mostrato nel menu della checklist chiuso.
+  Finder inChecklistField(String text) =>
+      find.descendant(of: checklistField(), matching: find.text(text));
+
+  Future<void> chooseChecklist(WidgetTester tester, String label) async {
+    await tester.tap(checklistField());
+    await settle(tester);
+    await tester.tap(find.text(label).last);
+    await settle(tester);
+  }
+
+  testWidgets('nuovo da Altro: menu della checklist per categoria, salvato', (
     tester,
   ) async {
     await prepare(tester);
-    final id = await addDocument(tester, 'Biglietto');
-    final checklistId = await addChecklistItem(tester, 'Biglietti aerei');
-    await tester.runAsync(() => docs.linkToChecklistItem(id, checklistId));
-    await openForm(tester, documentId: id);
+    await addChecklistItem(tester, 'Passaporto', category: 'Documenti');
+    final flights = await addChecklistItem(
+      tester,
+      'Biglietti aerei',
+      category: 'Viaggio',
+    );
+    await openForm(tester, sourcePath: writeSource(tmp, 'Biglietto.pdf'));
 
-    expect(find.text('Checklist · Biglietti aerei'), findsOneWidget);
-    await tester.tap(find.byTooltip('Scollega'));
+    expect(inChecklistField('Nessuna'), findsOneWidget);
+    await tester.tap(checklistField());
+    await settle(tester);
+    expect(find.text('Documenti'), findsWidgets);
+    expect(find.text('Viaggio'), findsWidgets);
+    // Le intestazioni delle categorie non si possono scegliere.
+    await tester.tap(find.text('Viaggio').last);
+    await settle(tester);
+    await tester.tap(find.text('Biglietti aerei').last);
+    await settle(tester);
+    expect(inChecklistField('Biglietti aerei'), findsOneWidget);
+    await tester.tap(saveButton());
     await settleIo(tester);
 
-    expect(find.text('Checklist · Biglietti aerei'), findsNothing);
-    expect((await savedDocuments(tester)).single.checklistItemId, isNull);
+    expect((await savedDocuments(tester)).single.checklistItemId, flights);
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('nuovo: voce di checklist da collegare, riga senza Scollega', (
+  testWidgets('nuovo da "Allega": la voce della checklist è già scelta', (
     tester,
   ) async {
     await prepare(tester);
@@ -297,12 +340,17 @@ void main() {
       initialChecklistItemId: checklistId,
     );
 
-    expect(find.text('Checklist · Biglietti aerei'), findsOneWidget);
+    expect(inChecklistField('Biglietti aerei'), findsOneWidget);
+    expect(find.text('Checklist · Biglietti aerei'), findsNothing);
     expect(find.byTooltip('Scollega'), findsNothing);
+    await tester.tap(saveButton());
+    await settleIo(tester);
+
+    expect((await savedDocuments(tester)).single.checklistItemId, checklistId);
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('nuovo: voce di checklist cancellata, nessuna riga', (
+  testWidgets('nuovo: voce di checklist cancellata, il menu dice "Nessuna"', (
     tester,
   ) async {
     await prepare(tester);
@@ -316,13 +364,70 @@ void main() {
       initialChecklistItemId: checklistId,
     );
 
-    expect(find.textContaining('Checklist ·'), findsNothing);
+    expect(inChecklistField('Nessuna'), findsOneWidget);
+    await tester.tap(saveButton());
+    await settleIo(tester);
+
+    expect((await savedDocuments(tester)).single.checklistItemId, isNull);
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('modifica: voce di checklist cancellata, nessuna riga', (
+  testWidgets('modifica: altra voce della checklist, salvata con Salva', (
     tester,
   ) async {
+    await prepare(tester);
+    final id = await addDocument(tester, 'Biglietto');
+    final first = await addChecklistItem(tester, 'Biglietti aerei');
+    final second = await addChecklistItem(tester, 'Assicurazione');
+    await tester.runAsync(() => docs.linkToChecklistItem(id, first));
+    await openForm(tester, documentId: id);
+
+    expect(inChecklistField('Biglietti aerei'), findsOneWidget);
+    await chooseChecklist(tester, 'Assicurazione');
+    // Prima del Salva non cambia nulla.
+    expect((await savedDocuments(tester)).single.checklistItemId, first);
+    await tester.tap(saveButton());
+    await settleIo(tester);
+
+    expect((await savedDocuments(tester)).single.checklistItemId, second);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('modifica: "Nessuna" scollega la voce al Salva', (tester) async {
+    await prepare(tester);
+    final id = await addDocument(tester, 'Biglietto');
+    final checklistId = await addChecklistItem(tester, 'Biglietti aerei');
+    await tester.runAsync(() => docs.linkToChecklistItem(id, checklistId));
+    await openForm(tester, documentId: id);
+
+    await chooseChecklist(tester, 'Nessuna');
+    await tester.tap(saveButton());
+    await settleIo(tester);
+
+    expect((await savedDocuments(tester)).single.checklistItemId, isNull);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('modifica: uscendo senza salvare la voce resta com\'era', (
+    tester,
+  ) async {
+    await prepare(tester);
+    final id = await addDocument(tester, 'Biglietto');
+    final checklistId = await addChecklistItem(tester, 'Biglietti aerei');
+    await tester.runAsync(() => docs.linkToChecklistItem(id, checklistId));
+    await openForm(tester, documentId: id);
+
+    await chooseChecklist(tester, 'Nessuna');
+    await tester.tap(find.byType(CloseButton));
+    await settleIo(tester);
+
+    expect(find.text('Pagina sotto'), findsOneWidget);
+    expect((await savedDocuments(tester)).single.checklistItemId, checklistId);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('modifica: voce collegata cancellata, "Nessuna" e collegamento '
+      'tenuto se non si tocca il menu', (tester) async {
     await prepare(tester);
     final id = await addDocument(tester, 'Biglietto');
     final checklistId = await addChecklistItem(tester, 'Biglietti aerei');
@@ -332,18 +437,62 @@ void main() {
     });
     await openForm(tester, documentId: id);
 
-    expect(find.textContaining('Checklist ·'), findsNothing);
+    expect(inChecklistField('Nessuna'), findsOneWidget);
+    await tester.enterText(titleField(), 'Biglietto aereo');
+    await tester.tap(saveButton());
+    await settleIo(tester);
+
+    final saved = (await savedDocuments(tester)).single;
+    expect(saved.title, 'Biglietto aereo');
+    expect(saved.checklistItemId, checklistId);
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('modifica: senza collegamento alla checklist, nessuna riga', (
+  testWidgets('voce della checklist spuntata: nel menu ha il segno ✓', (
     tester,
   ) async {
     await prepare(tester);
-    final id = await addDocument(tester, 'Biglietto');
-    await openForm(tester, documentId: id);
+    await addChecklistItem(tester, 'Passaporto');
+    await addChecklistItem(tester, 'Biglietti aerei', done: true);
+    await openForm(tester, sourcePath: writeSource(tmp, 'Biglietto.pdf'));
 
-    expect(find.textContaining('Checklist ·'), findsNothing);
+    expect(find.byIcon(Icons.done), findsNothing);
+    await tester.tap(checklistField());
+    await settle(tester);
+
+    expect(find.byIcon(Icons.done), findsOneWidget);
+    final row = find.ancestor(
+      of: find.byIcon(Icons.done),
+      matching: find.byType(Row),
+    );
+    expect(
+      find.descendant(of: row.first, matching: find.text('Biglietti aerei')),
+      findsOneWidget,
+    );
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('320 px: titolo lungo nella checklist senza overflow', (
+    tester,
+  ) async {
+    await prepare(tester);
+    final long = 'Biglietti aerei di andata e ritorno ' * 4;
+    final checklistId = await addChecklistItem(
+      tester,
+      long.trim(),
+      category: 'Una categoria dal nome davvero molto lungo per il menu',
+      done: true,
+    );
+    await openForm(
+      tester,
+      sourcePath: writeSource(tmp, 'Biglietto.pdf'),
+      initialChecklistItemId: checklistId,
+      width: 320,
+    );
+
+    await tester.tap(checklistField());
+    await settle(tester);
+    expect(tester.takeException(), isNull);
     await closeDatabase(tester, db.close);
   });
 

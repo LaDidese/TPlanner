@@ -260,6 +260,7 @@
   "documentPhotoTitle": "Immagine",
   "documentItem": "Voce collegata",
   "documentItemNone": "Nessuna",
+  "documentChecklistItem": "Voce della checklist",
   "documentItemDay": "Giorno {number} · {title}",
   "@documentItemDay": {
     "placeholders": {
