@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/dates.dart';
+import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
 import 'package:tplanner/features/documents/ui/add_document_sheet.dart';
 import 'package:tplanner/features/documents/ui/document_kind_icon.dart';
@@ -67,10 +68,22 @@ List<DocumentEntry> sortDocuments(
 
 /// Dove è collegato un documento ("Giorno 2 · Treno"), o null se non lo è.
 /// Stesso formato dell'elenco in Altro e del foglio "Già nel viaggio".
-String? documentPlaceLabel(BuildContext context, DocumentEntry entry) {
-  final item = entry.item;
-  if (item == null) return null;
+///
+/// Se il documento non è collegato all'itinerario ma a una voce della
+/// checklist ancora viva, [checklistTitle] ne è il titolo ("Checklist ·
+/// Biglietti aerei"). La voce dell'itinerario ha sempre la precedenza.
+String? documentPlaceLabel(
+  BuildContext context,
+  DocumentEntry entry, {
+  String? checklistTitle,
+}) {
   final l10n = AppLocalizations.of(context);
+  final item = entry.item;
+  if (item == null) {
+    return checklistTitle == null
+        ? null
+        : l10n.documentChecklistPlace(checklistTitle);
+  }
   final day = entry.day;
   return day != null
       ? l10n.documentItemDay(day, item.title)
@@ -102,6 +115,11 @@ class DocumentsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final documents = ref.watch(documentsProvider(tripId));
     final view = ref.watch(itineraryViewProvider(tripId));
+    // Le voci cancellate non ci sono: il documento vale come non collegato.
+    final checklistTitles = {
+      for (final i in ref.watch(checklistItemsProvider(tripId)).value ?? [])
+        i.id: i.title,
+    };
 
     final Widget body;
     if (documents.hasError || view.hasError) {
@@ -126,6 +144,7 @@ class DocumentsScreen extends ConsumerWidget {
           for (final entry in entries)
             _DocumentTile(
               entry: entry,
+              checklistTitle: checklistTitles[entry.document.checklistItemId],
               onTap: () => context.push('$_base/${entry.document.id}'),
             ),
         ],
@@ -189,14 +208,23 @@ class _EmptyDocuments extends StatelessWidget {
 }
 
 class _DocumentTile extends StatelessWidget {
-  const _DocumentTile({required this.entry, required this.onTap});
+  const _DocumentTile({
+    required this.entry,
+    required this.checklistTitle,
+    required this.onTap,
+  });
 
   final DocumentEntry entry;
+  final String? checklistTitle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final subtitle = documentPlaceLabel(context, entry);
+    final subtitle = documentPlaceLabel(
+      context,
+      entry,
+      checklistTitle: checklistTitle,
+    );
 
     return ListTile(
       leading: Icon(documentKindIcon(entry.document.kind), size: 20),

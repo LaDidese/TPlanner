@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
+import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/documents/data/document_file_store.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
 import 'package:tplanner/features/documents/data/document_repository.dart';
@@ -248,6 +249,65 @@ void main() {
       (await savedDocuments(tester)).single.expiresAt,
       DateTime.utc(2027, 5, 20),
     );
+    await closeDatabase(tester, db.close);
+  });
+
+  /// Crea una voce della checklist (in una categoria nuova) e ne restituisce
+  /// l'ID.
+  Future<String> addChecklistItem(WidgetTester tester, String title) async {
+    return (await tester.runAsync(() async {
+      final repo = ChecklistRepository(db);
+      final category = await repo.createCategory(tripId: tripId, name: 'Altro');
+      return repo.createItem(
+        tripId: tripId,
+        categoryId: category,
+        title: title,
+      );
+    }))!;
+  }
+
+  testWidgets('modifica: voce di checklist collegata, riga e Scollega', (
+    tester,
+  ) async {
+    await prepare(tester);
+    final id = await addDocument(tester, 'Biglietto');
+    final checklistId = await addChecklistItem(tester, 'Biglietti aerei');
+    await tester.runAsync(() => docs.linkToChecklistItem(id, checklistId));
+    await openForm(tester, documentId: id);
+
+    expect(find.text('Checklist · Biglietti aerei'), findsOneWidget);
+    await tester.tap(find.byTooltip('Scollega'));
+    await settleIo(tester);
+
+    expect(find.text('Checklist · Biglietti aerei'), findsNothing);
+    expect((await savedDocuments(tester)).single.checklistItemId, isNull);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('modifica: voce di checklist cancellata, nessuna riga', (
+    tester,
+  ) async {
+    await prepare(tester);
+    final id = await addDocument(tester, 'Biglietto');
+    final checklistId = await addChecklistItem(tester, 'Biglietti aerei');
+    await tester.runAsync(() async {
+      await docs.linkToChecklistItem(id, checklistId);
+      await ChecklistRepository(db).deleteItem(checklistId);
+    });
+    await openForm(tester, documentId: id);
+
+    expect(find.textContaining('Checklist ·'), findsNothing);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('modifica: senza collegamento alla checklist, nessuna riga', (
+    tester,
+  ) async {
+    await prepare(tester);
+    final id = await addDocument(tester, 'Biglietto');
+    await openForm(tester, documentId: id);
+
+    expect(find.textContaining('Checklist ·'), findsNothing);
     await closeDatabase(tester, db.close);
   });
 

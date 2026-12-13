@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
+import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/documents/data/document_file_store.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
 import 'package:tplanner/features/documents/ui/add_document_sheet.dart';
@@ -288,6 +289,44 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
     return choices;
   }
 
+  /// In modifica: la riga "Checklist · titolo" con il pulsante per
+  /// toglierla. Niente riga se il documento non è collegato o se la voce è
+  /// stata cancellata. Scollegare vale subito, come "Sostituisci file".
+  Widget? _checklistRow(AppLocalizations l10n) {
+    if (!_isEdit) return null;
+    final checklistItemId = ref
+        .watch(documentProvider(widget.documentId!))
+        .value
+        ?.checklistItemId;
+    if (checklistItemId == null) return null;
+    final items = ref.watch(checklistItemsProvider(widget.tripId)).value ?? [];
+    final title = items
+        .where((i) => i.id == checklistItemId)
+        .map((i) => i.title)
+        .firstOrNull;
+    if (title == null) return null;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.checklist),
+      title: Text(l10n.documentChecklistPlace(title)),
+      trailing: IconButton(
+        tooltip: l10n.itemDocumentsUnlink,
+        icon: const Icon(Icons.link_off),
+        onPressed: _saving ? null : _unlinkChecklist,
+      ),
+    );
+  }
+
+  Future<void> _unlinkChecklist() async {
+    try {
+      await ref
+          .read(documentRepositoryProvider)
+          .linkToChecklistItem(widget.documentId!, null);
+    } catch (e) {
+      _failed(e);
+    }
+  }
+
   Widget _itemField(AppLocalizations l10n, ItineraryView view) {
     final theme = Theme.of(context);
     final choices = _itemChoices(
@@ -392,6 +431,10 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                   ),
                   const SizedBox(height: 8),
                   _itemField(l10n, view),
+                  if (_checklistRow(l10n) case final row?) ...[
+                    const SizedBox(height: 8),
+                    row,
+                  ],
                   const SizedBox(height: 32),
                   FilledButton.icon(
                     onPressed: canSave ? _save : null,

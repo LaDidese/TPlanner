@@ -10,6 +10,7 @@ import 'package:tplanner/app/app.dart';
 import 'package:tplanner/app/router.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
+import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/documents/data/document_file_store.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
 import 'package:tplanner/features/documents/data/document_repository.dart';
@@ -139,6 +140,71 @@ void main() {
 
   Finder saveButton() =>
       find.descendant(of: find.byType(AppBar), matching: find.text('Salva'));
+
+  Future<String> addChecklistItem(WidgetTester tester, String title) async {
+    return (await tester.runAsync(() async {
+      final repo = ChecklistRepository(db);
+      final category = await repo.createCategory(tripId: tripId, name: 'Altro');
+      return repo.createItem(
+        tripId: tripId,
+        categoryId: category,
+        title: title,
+      );
+    }))!;
+  }
+
+  List<String?> listedSubtitles(WidgetTester tester) => tester
+      .widgetList<ListTile>(
+        find.descendant(
+          of: find.byType(DocumentsScreen),
+          matching: find.byType(ListTile),
+        ),
+      )
+      .map((tile) => (tile.subtitle as Text?)?.data)
+      .toList();
+
+  testWidgets('collegato solo alla checklist: "Checklist · titolo"', (
+    tester,
+  ) async {
+    await openMore(tester);
+    final doc = await addDocument(tester, 'Biglietto');
+    final checklistId = await addChecklistItem(tester, 'Biglietti aerei');
+    await tester.runAsync(() => docs.linkToChecklistItem(doc, checklistId));
+    await openDocuments(tester);
+
+    expect(listedSubtitles(tester), ['Checklist · Biglietti aerei']);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('collegato a itinerario e checklist: vince l\'itinerario', (
+    tester,
+  ) async {
+    await openMore(tester);
+    final item = await addItem(tester, 'Treno', DateTime(2027, 5, 14));
+    final doc = await addDocument(tester, 'Biglietto', itemId: item);
+    final checklistId = await addChecklistItem(tester, 'Biglietti aerei');
+    await tester.runAsync(() => docs.linkToChecklistItem(doc, checklistId));
+    await openDocuments(tester);
+
+    expect(listedSubtitles(tester), ['Giorno 2 · Treno']);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('voce di checklist cancellata: nessun sottotitolo', (
+    tester,
+  ) async {
+    await openMore(tester);
+    final doc = await addDocument(tester, 'Biglietto');
+    final checklistId = await addChecklistItem(tester, 'Biglietti aerei');
+    await tester.runAsync(() async {
+      await docs.linkToChecklistItem(doc, checklistId);
+      await ChecklistRepository(db).deleteItem(checklistId);
+    });
+    await openDocuments(tester);
+
+    expect(listedSubtitles(tester), [null]);
+    await closeDatabase(tester, db.close);
+  });
 
   testWidgets('Altro → Documenti apre l\'elenco vuoto con il pulsante', (
     tester,
