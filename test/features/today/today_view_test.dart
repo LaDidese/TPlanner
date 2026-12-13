@@ -46,15 +46,20 @@ ItineraryItem item(String id, int day, {int? minutes, int created = 0}) =>
       notes: '',
     );
 
-ChecklistCategory cat(String id, int position) => ChecklistCategory(
+ChecklistCategory cat(
+  String id,
+  int position, {
+  ChecklistCategoryKind kind = ChecklistCategoryKind.during,
+  String sortMode = 'due',
+}) => ChecklistCategory(
   id: id,
   createdAt: d(1),
   updatedAt: d(1),
   tripId: 't',
   name: id,
-  kind: ChecklistCategoryKind.preparation,
+  kind: kind,
   position: position,
-  sortMode: 'due',
+  sortMode: sortMode,
 );
 
 ChecklistItem todo(
@@ -63,6 +68,7 @@ ChecklistItem todo(
   DateTime? due,
   bool done = false,
   int created = 0,
+  int position = 0,
 }) => ChecklistItem(
   id: id,
   createdAt: d(1).add(Duration(minutes: created)),
@@ -72,7 +78,7 @@ ChecklistItem todo(
   title: id,
   dueDate: due,
   done: done,
-  position: 0,
+  position: position,
 );
 
 TodayView build({
@@ -225,5 +231,97 @@ void main() {
       stops: [stop('a', 20, 25)],
     );
     expect(withStop.isEmpty, isFalse);
+  });
+
+  group('preparation', () {
+    // Preparazione in ordine manuale: l'ordine della Checklist è position.
+    final categories = [
+      cat('p', 0, kind: ChecklistCategoryKind.preparation, sortMode: 'manual'),
+      cat('a', 1),
+    ];
+    List<String> prepIds(TodayView v) => [for (final t in v.preparation) t.id];
+    List<String> todoIds(TodayView v) => [for (final t in v.todos) t.id];
+
+    test('prima della partenza: in ritardo, con scadenza, senza data', () {
+      final view = build(
+        now: DateTime(2027, 3, 8, 9),
+        categories: categories,
+        todos: [
+          todo('senza-2', categoryId: 'p', position: 2),
+          todo('futura-12', categoryId: 'p', due: d(12), position: 1),
+          todo('oggi', categoryId: 'p', due: d(8), position: 3),
+          todo('ritardo-5', categoryId: 'p', due: d(5), position: 4),
+          todo('senza-0', categoryId: 'p', position: 0),
+          todo('ritardo-2', categoryId: 'p', due: d(2), position: 5),
+          todo('fatta', categoryId: 'p', due: d(2), done: true),
+          todo('fatta-senza', categoryId: 'p', done: true),
+        ],
+      );
+      expect(prepIds(view), [
+        'ritardo-2',
+        'ritardo-5',
+        'oggi',
+        'futura-12',
+        'senza-0',
+        'senza-2',
+      ]);
+      // Le voci di preparazione non vanno mai in Da fare oggi.
+      expect(view.todos, isEmpty);
+      expect(view.isEmpty, isFalse);
+    });
+
+    test('il giorno prima c\'è anche una voce in ritardo', () {
+      final view = build(
+        now: DateTime(2027, 3, 19, 9),
+        categories: categories,
+        todos: [todo('ritardo', categoryId: 'p', due: d(10))],
+      );
+      expect(prepIds(view), ['ritardo']);
+      expect(view.todos, isEmpty);
+    });
+
+    test('dal primo giorno di viaggio sparisce, anche se non spuntata', () {
+      final prep = [
+        todo('ritardo', categoryId: 'p', due: d(10)),
+        todo('oggi', categoryId: 'p', due: d(20)),
+        todo('senza', categoryId: 'p'),
+      ];
+      final during = build(
+        now: DateTime(2027, 3, 20, 0, 1),
+        categories: categories,
+        todos: prep,
+      );
+      expect(during.preparation, isEmpty);
+      expect(during.todos, isEmpty);
+      final after = build(
+        now: DateTime(2027, 3, 26, 9),
+        categories: categories,
+        todos: prep,
+      );
+      expect(after.preparation, isEmpty);
+      expect(after.todos, isEmpty);
+    });
+
+    test('voce di Durante in ritardo prima della partenza: in todos', () {
+      final view = build(
+        now: DateTime(2027, 3, 8, 9),
+        categories: categories,
+        todos: [
+          todo('durante', due: d(7)),
+          todo('prep', categoryId: 'p', due: d(7)),
+        ],
+      );
+      expect(todoIds(view), ['durante']);
+      expect(prepIds(view), ['prep']);
+    });
+
+    test('solo preparazione: la pagina non è vuota', () {
+      final view = build(
+        now: DateTime(2027, 3, 8, 9),
+        categories: categories,
+        todos: [todo('senza', categoryId: 'p')],
+      );
+      expect(view.isEmpty, isFalse);
+    });
   });
 }

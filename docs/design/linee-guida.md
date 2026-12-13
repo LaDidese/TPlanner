@@ -304,10 +304,15 @@ Una sola pagina (`SingleChildScrollView`, margini 16 ai lati, 8 in alto e tra i 
   successive, poi "In giornata" con quelle senza orario; pulsante tonale
   "Biglietto" se la voce ha documenti. Durante il viaggio, se oggi non ci sono
   voci: "Niente in programma oggi" con "Aggiungi una voce".
-- **Da fare oggi**: voci della checklist non fatte in scadenza oggi o in
-  ritardo (⚠ e `error`), con il cerchio da spuntare (la barra con Allega e
-  Annulla della Checklist), la graffetta se hanno documenti; il tocco apre la
-  voce. Vale anche prima e dopo il viaggio.
+- **Da fare oggi**: voci di "Durante il viaggio" non fatte in scadenza oggi
+  o in ritardo (⚠ e `error`), con il cerchio da spuntare (la barra con Allega
+  e Annulla della Checklist), la graffetta se hanno documenti; il tocco apre
+  la voce. Vale anche prima e dopo il viaggio.
+- **Preparazione viaggio** (solo prima della partenza, dal primo giorno
+  sparisce): tutte le voci di "Preparazione viaggio" non fatte, anche senza
+  data; prima le scadute (⚠, dalla più vecchia), poi quelle con scadenza
+  (crescente), poi senza data nell'ordine della Checklist. Stesso titolo
+  (`titleMedium`) e stesse righe di Da fare oggi, subito sotto.
 - **Stato vuoto** (nessuna tappa, voce o cosa da fare): intestazione, icona
   `wb_sunny_outlined` e "Niente per oggi"; durante il viaggio anche
   "Aggiungi una voce".
@@ -356,4 +361,4 @@ Icona grande (64) in `primary`, una frase in `bodyLarge` che dice cosa fare
 | Icona per tipo di voce, riga di voce | `lib/features/itinerary/ui/itinerary_item_tile.dart` |
 | Riga della checklist (cerchio, swipe), sezione richiudibile | `lib/features/checklist/ui/checklist_item_row.dart`, `checklist_section_view.dart` |
 | Barra "completata" con Allega e Annulla | `lib/features/checklist/ui/checklist_done_bar.dart` |
-| Pagina Oggi, card Adesso, Dopo e Da fare oggi, radar | `lib/features/today/ui/` |
+| Pagina Oggi, card Adesso, Dopo, Da fare oggi e Preparazione viaggio, radar | `lib/features/today/ui/` |

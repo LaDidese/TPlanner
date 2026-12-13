@@ -165,12 +165,14 @@ class TodayNothingPlanned extends StatelessWidget {
   }
 }
 
-/// Sezione "Da fare oggi": voci della checklist in scadenza oggi o in
-/// ritardo (con l'avviso e il colore `error`), con il cerchio da spuntare
-/// e la graffetta se hanno documenti. Il tocco apre la voce.
+/// Sezione di voci della checklist: "Da fare oggi" (in scadenza oggi o in
+/// ritardo) e "Preparazione viaggio" (prima della partenza). Le voci in
+/// ritardo hanno l'avviso e il colore `error`; ogni riga ha il cerchio da
+/// spuntare e la graffetta se ha documenti. Il tocco apre la voce.
 class TodayTodosSection extends StatelessWidget {
   const TodayTodosSection({
     super.key,
+    required this.title,
     required this.tripId,
     required this.todos,
     required this.now,
@@ -179,6 +181,8 @@ class TodayTodosSection extends StatelessWidget {
     required this.onTap,
   });
 
+  /// Titolo della sezione.
+  final String title;
   final String tripId;
   final List<ChecklistItem> todos;
 
@@ -192,14 +196,13 @@ class TodayTodosSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
-          child: Text(l10n.todayTodos, style: theme.textTheme.titleMedium),
+          child: Text(title, style: theme.textTheme.titleMedium),
         ),
         for (final item in todos)
           _TodoRow(
@@ -219,7 +222,7 @@ class TodayTodosSection extends StatelessWidget {
   }
 }
 
-/// Una voce di "Da fare oggi", come la riga della Checklist ma senza
+/// Una voce di [TodayTodosSection], come la riga della Checklist ma senza
 /// swipe né trascinamento.
 class _TodoRow extends StatelessWidget {
   const _TodoRow({

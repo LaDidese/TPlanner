@@ -167,6 +167,25 @@ void main() {
     ),
   ))!;
 
+  /// Una voce della categoria "Preparazione viaggio", con o senza data.
+  Future<String> addPrep(
+    WidgetTester tester,
+    String title, [
+    DateTime? due,
+  ]) async => (await tester.runAsync(() async {
+    final prepId = await fixedCategoryId(
+      db,
+      tripId,
+      ChecklistCategoryKind.preparation,
+    );
+    return checklist.createItem(
+      tripId: tripId,
+      categoryId: prepId,
+      title: title,
+      dueDate: due,
+    );
+  }))!;
+
   Future<String> addDocument(
     WidgetTester tester,
     String title, {
@@ -618,6 +637,105 @@ void main() {
         locationOf(tester, find.byType(DocumentViewerScreen)),
         '/trips/$tripId/today/documents/$docId',
       );
+      await closeDb(tester);
+    });
+  });
+
+  group('Preparazione viaggio', () {
+    testWidgets('prima della partenza: righe con ⚠, graffetta e cerchio; '
+        'spunta con Allega e Annulla', (tester) async {
+      await createTrip(tester);
+      await addStop(tester);
+      final passport = await addPrep(
+        tester,
+        'Passaporto',
+        DateTime(2027, 3, 1),
+      );
+      await addPrep(tester, 'Valigia');
+      await addDocument(tester, 'Copia', checklistItemId: passport);
+      await openApp(tester, DateTime(2027, 3, 3, 9));
+
+      expect(find.text('Preparazione viaggio'), findsOneWidget);
+      // Nessuna voce di Durante: niente "Da fare oggi".
+      expect(find.text('Da fare oggi'), findsNothing);
+      expect(find.text('Passaporto'), findsOneWidget);
+      expect(find.text('Valigia'), findsOneWidget);
+      // La voce in ritardo ha l'avviso e la graffetta.
+      final late = find.ancestor(
+        of: find.byIcon(Icons.warning_amber),
+        matching: find.byType(ListTile),
+      );
+      expect(
+        find.descendant(of: late, matching: find.text('Passaporto')),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Documenti allegati'), findsOneWidget);
+      expect(find.byType(ChecklistCircle), findsNWidgets(2));
+      // In ritardo prima della voce senza data.
+      expect(
+        tester.getTopLeft(find.text('Passaporto')).dy,
+        lessThan(tester.getTopLeft(find.text('Valigia')).dy),
+      );
+
+      final circle = find.descendant(
+        of: find.ancestor(
+          of: find.text('Valigia'),
+          matching: find.byType(ListTile),
+        ),
+        matching: find.byType(ChecklistCircle),
+      );
+      await tester.ensureVisible(circle);
+      await tester.tap(circle);
+      await settleIo(tester);
+      expect(find.text('Valigia'), findsNothing);
+      expect(find.text('«Valigia» completata'), findsOneWidget);
+      expect(snackButton('Allega'), findsOneWidget);
+      expect(snackButton('Annulla'), findsOneWidget);
+
+      await tester.tap(snackButton('Annulla'));
+      await settleIo(tester);
+      expect(find.text('Valigia'), findsOneWidget);
+      await closeDb(tester);
+    });
+
+    testWidgets('tocco → il modulo della voce sotto Oggi', (tester) async {
+      await createTrip(tester);
+      final id = await addPrep(tester, 'Valigia');
+      await openApp(tester, DateTime(2027, 3, 3, 9));
+
+      await tester.ensureVisible(find.text('Valigia'));
+      await tester.tap(find.text('Valigia'));
+      await settleIo(tester);
+      expect(
+        locationOf(tester, find.byType(ChecklistItemFormScreen)),
+        '/trips/$tripId/today/checklist/$id',
+      );
+      await closeDb(tester);
+    });
+
+    testWidgets('Da fare oggi sta sopra Preparazione viaggio', (tester) async {
+      await createTrip(tester);
+      await addTodo(tester, 'Assicurazione', DateTime(2027, 3, 3));
+      await addPrep(tester, 'Valigia');
+      await openApp(tester, DateTime(2027, 3, 3, 9));
+
+      expect(find.text('Da fare oggi'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Da fare oggi')).dy,
+        lessThan(tester.getTopLeft(find.text('Preparazione viaggio')).dy),
+      );
+      await closeDb(tester);
+    });
+
+    testWidgets('durante il viaggio la sezione non c\'è', (tester) async {
+      await romeDay(tester);
+      await addPrep(tester, 'Valigia', DateTime(2027, 3, 10));
+      await addPrep(tester, 'Ombrello');
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30));
+
+      expect(find.text('Preparazione viaggio'), findsNothing);
+      expect(find.text('Valigia'), findsNothing);
+      expect(find.text('Ombrello'), findsNothing);
       await closeDb(tester);
     });
   });

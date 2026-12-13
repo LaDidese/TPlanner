@@ -33,8 +33,8 @@ const _compactScreenHeight = 667.0;
 /// La scheda "Oggi": la giornata del viaggio in una pagina.
 ///
 /// Dall'alto: intestazione (data, giorno o conto alla rovescia, tappa),
-/// radar della pioggia, card Adesso/Prossimo, riquadro Dopo e Da fare
-/// oggi. Si aggiorna da sola a ogni cambio di minuto (todayTickProvider).
+/// radar della pioggia, card Adesso/Prossimo, riquadro Dopo, Da fare oggi
+/// e (prima della partenza) Preparazione viaggio. Si aggiorna da sola a ogni cambio di minuto (todayTickProvider).
 class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key, required this.tripId});
 
@@ -58,7 +58,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     _repo = ref.read(checklistRepositoryProvider);
   }
 
-  /// Spunta una voce di "Da fare oggi"; dopo la spunta la stessa barra
+  /// Spunta una voce di "Da fare oggi" o "Preparazione viaggio"; dopo la spunta la stessa barra
   /// della Checklist ("completata" con Allega e Annulla).
   ///
   /// La voce spuntata sparisce dall'elenco (e magari tutta la sezione):
@@ -118,7 +118,21 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final current = view.current;
     final hasLater = view.laterTimed.isNotEmpty || view.untimed.isNotEmpty;
 
+    final l10n = AppLocalizations.of(context);
+
     void openItem(ItineraryItem item) => context.go('$_base/items/${item.id}');
+
+    // "Da fare oggi" e "Preparazione viaggio": stesse righe, titolo diverso.
+    Widget todoSection(String title, List<ChecklistItem> items) =>
+        TodayTodosSection(
+          title: title,
+          tripId: _tripId,
+          todos: items,
+          now: now,
+          documents: checklistDocs,
+          onToggle: _setDone,
+          onTap: (item) => context.go('$_base/checklist/${item.id}'),
+        );
 
     // Con testo grande o uno schermo più basso di un iPhone SE il radar si
     // abbassa, così la card Adesso non finisce sotto il bordo.
@@ -156,15 +170,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         ),
       if (view.phase == TodayPhase.during && !view.hasDayItems && !view.isEmpty)
         TodayNothingPlanned(onAdd: () => _addItem(context, now)),
-      if (view.todos.isNotEmpty)
-        TodayTodosSection(
-          tripId: _tripId,
-          todos: view.todos,
-          now: now,
-          documents: checklistDocs,
-          onToggle: _setDone,
-          onTap: (item) => context.go('$_base/checklist/${item.id}'),
-        ),
+      if (view.todos.isNotEmpty) todoSection(l10n.todayTodos, view.todos),
+      if (view.preparation.isNotEmpty)
+        todoSection(l10n.checklistCategoryPreparation, view.preparation),
     ];
     // La pagina è corta: niente lista "pigra", così il radar non viene
     // smontato (e la sua animazione ripartita) scorrendo.

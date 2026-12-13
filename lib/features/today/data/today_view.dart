@@ -1,5 +1,6 @@
 import '../../../core/database/app_database.dart';
 import '../../../core/utils/dates.dart';
+import '../../checklist/data/checklist_tables.dart';
 import '../../checklist/data/checklist_view.dart';
 import '../../itinerary/data/itinerary_view.dart';
 
@@ -33,6 +34,7 @@ class TodayView {
     required this.laterTimed,
     required this.untimed,
     required this.todos,
+    required this.preparation,
     required this.hasDayItems,
   });
 
@@ -59,8 +61,13 @@ class TodayView {
   /// Voci di oggi senza orario.
   final List<ItineraryItem> untimed;
 
-  /// Voci della checklist da fare, in scadenza oggi o in ritardo.
+  /// Voci di "Durante il viaggio" da fare, in scadenza oggi o in ritardo.
   final List<ChecklistItem> todos;
+
+  /// Voci di "Preparazione viaggio" non spuntate, solo prima della
+  /// partenza: in ritardo e con scadenza (dalla più vecchia), poi senza
+  /// data nell'ordine della Checklist.
+  final List<ChecklistItem> preparation;
 
   /// True se oggi (durante il viaggio) c'è almeno una voce, anche se
   /// nessuna è più da mostrare (es. oltre 3 ore dall'ultima).
@@ -71,6 +78,7 @@ class TodayView {
       laterTimed.isEmpty &&
       untimed.isEmpty &&
       todos.isEmpty &&
+      preparation.isEmpty &&
       radarStop == null;
 }
 
@@ -94,6 +102,10 @@ TodayView buildTodayView({
       : TodayPhase.during;
 
   final itinerary = buildItineraryView(trip: trip, stops: stops, items: items);
+  final checklist = buildChecklistView(
+    categories: categories,
+    items: checklistItems,
+  );
 
   ItineraryDay? day;
   Stop? stop;
@@ -141,31 +153,53 @@ TodayView buildTodayView({
     current: current,
     laterTimed: laterTimed,
     untimed: untimed,
-    todos: _todos(categories, checklistItems, today),
+    todos: _todos(checklist, today),
+    preparation: phase == TodayPhase.before
+        ? _preparation(checklist)
+        : const [],
     hasDayItems:
         day != null && (day.timed.isNotEmpty || day.untimed.isNotEmpty),
   );
 }
 
-/// Voci non fatte con scadenza fino a oggi, per scadenza e poi
-/// nell'ordine della Checklist.
-List<ChecklistItem> _todos(
-  List<ChecklistCategory> categories,
-  List<ChecklistItem> items,
-  DateTime today,
-) {
-  final view = buildChecklistView(categories: categories, items: items);
-  final ordered = [for (final section in view.sections) ...section.active]
-      .where((i) => i.dueDate != null && !i.dueDate!.isAfter(today))
-      .toList();
+/// Le voci non fatte delle categorie [kind], nell'ordine della Checklist.
+List<ChecklistItem> _active(ChecklistView view, ChecklistCategoryKind kind) => [
+  for (final section in view.sections)
+    if (section.category.kind == kind) ...section.active,
+];
+
+/// Ordina per scadenza crescente; a parità, e per le voci senza data
+/// (in fondo), vale l'ordine di partenza.
+List<ChecklistItem> _byDueStable(List<ChecklistItem> items) {
   // List.sort non è stabile: l'indice mantiene l'ordine della Checklist.
-  final indexed = ordered.indexed.toList()
+  final indexed = items.indexed.toList()
     ..sort((a, b) {
-      final byDue = a.$2.dueDate!.compareTo(b.$2.dueDate!);
-      return byDue != 0 ? byDue : a.$1.compareTo(b.$1);
+      final da = a.$2.dueDate, db = b.$2.dueDate;
+      if (da != null && db != null) {
+        final byDue = da.compareTo(db);
+        if (byDue != 0) return byDue;
+      } else if (da != null || db != null) {
+        return da != null ? -1 : 1;
+      }
+      return a.$1.compareTo(b.$1);
     });
   return [for (final e in indexed) e.$2];
 }
+
+/// Voci di "Durante il viaggio" non fatte con scadenza fino a oggi, per
+/// scadenza e poi nell'ordine della Checklist.
+List<ChecklistItem> _todos(ChecklistView view, DateTime today) => _byDueStable(
+  _active(
+    view,
+    ChecklistCategoryKind.during,
+  ).where((i) => i.dueDate != null && !i.dueDate!.isAfter(today)).toList(),
+);
+
+/// Tutte le voci di "Preparazione viaggio" non fatte: con data per
+/// scadenza (le scadute sono le più vecchie, quindi vengono prima), poi
+/// senza data nell'ordine della Checklist.
+List<ChecklistItem> _preparation(ChecklistView view) =>
+    _byDueStable(_active(view, ChecklistCategoryKind.preparation));
 
 Stop? _firstStop(List<Stop> stops) {
   Stop? best;
