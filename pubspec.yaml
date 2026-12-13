@@ -50,6 +50,7 @@ dependencies:
   image_picker: ^1.2.4
   pdfrx: ^3.7.0
   screen_brightness: ^2.1.12
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
