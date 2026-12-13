@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
 import 'package:tplanner/features/checklist/ui/checklist_screen.dart';
-import 'package:tplanner/features/checklist/ui/reorder_categories_screen.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/features/documents/ui/add_document_sheet.dart';
 import 'package:tplanner/features/documents/ui/document_form_screen.dart';
@@ -212,12 +211,6 @@ final _checklistRoutes = <RouteBase>[
       tripId: state.pathParameters['tripId']!,
       itemId: state.pathParameters['itemId'],
     ),
-  ),
-  GoRoute(
-    path: 'categories',
-    parentNavigatorKey: rootNavigatorKey,
-    builder: (context, state) =>
-        ReorderCategoriesScreen(tripId: state.pathParameters['tripId']!),
   ),
   ..._documentRoutes('checklist', prefix: 'documents/'),
 ];

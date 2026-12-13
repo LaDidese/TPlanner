@@ -16,6 +16,18 @@ final checklistCategoriesProvider =
       return ref.watch(checklistRepositoryProvider).watchCategories(tripId);
     });
 
+/// Crea le due categorie fisse del viaggio se mancano (parametro: tripId).
+///
+/// La Checklist lo legge all'apertura: il provider non si scarta da solo,
+/// quindi la scrittura avviene una volta per viaggio finché l'app resta
+/// aperta, non a ogni ricostruzione della pagina.
+final checklistFixedCategoriesProvider = FutureProvider.family<void, String>((
+  ref,
+  tripId,
+) {
+  return ref.read(checklistRepositoryProvider).ensureFixedCategories(tripId);
+});
+
 /// Voci di un viaggio (parametro: tripId).
 final checklistItemsProvider =
     StreamProvider.family<List<ChecklistItem>, String>((ref, tripId) {

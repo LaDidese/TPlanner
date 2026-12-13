@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
+import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/documents/data/document_file_store.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
 import 'package:tplanner/features/documents/data/document_repository.dart';
@@ -20,6 +21,7 @@ import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 
+import '../../helpers/fixed_categories.dart';
 import '../../helpers/localized_app.dart';
 import '../../helpers/settle.dart';
 import 'documents_test_helpers.dart';
@@ -33,9 +35,6 @@ void main() {
   late FakeDocumentSourcePicker picker;
   late String tripId;
 
-  /// Categorie della checklist già create nel test: nome → ID.
-  final categories = <String, String>{};
-
   setUp(() {
     tmp = Directory.systemTemp.createTempSync('tplanner_doc_form_');
     base = Directory('${tmp.path}/app')..createSync();
@@ -47,7 +46,6 @@ void main() {
   /// Database con un viaggio dal 13 al 15 maggio 2027 ("oggi" è il 10).
   Future<void> prepare(WidgetTester tester) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-    categories.clear();
     db = AppDatabase(NativeDatabase.memory());
     docs = DocumentRepository(db, DocumentFileStore(() async => base));
     itinerary = ItineraryRepository(db);
@@ -258,20 +256,17 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
-  /// Crea una voce della checklist nella categoria [category] (creata se
-  /// serve) e ne restituisce l'ID.
+  /// Crea una voce della checklist nella categoria fissa [kind] e ne
+  /// restituisce l'ID.
   Future<String> addChecklistItem(
     WidgetTester tester,
     String title, {
-    String category = 'Altro',
+    ChecklistCategoryKind kind = ChecklistCategoryKind.preparation,
     bool done = false,
   }) async {
     return (await tester.runAsync(() async {
       final repo = ChecklistRepository(db);
-      final categoryId = categories[category] ??= await repo.createCategory(
-        tripId: tripId,
-        name: category,
-      );
+      final categoryId = await fixedCategoryId(db, tripId, kind);
       final id = await repo.createItem(
         tripId: tripId,
         categoryId: categoryId,
@@ -302,21 +297,21 @@ void main() {
     tester,
   ) async {
     await prepare(tester);
-    await addChecklistItem(tester, 'Passaporto', category: 'Documenti');
+    await addChecklistItem(tester, 'Passaporto');
     final flights = await addChecklistItem(
       tester,
       'Biglietti aerei',
-      category: 'Viaggio',
+      kind: ChecklistCategoryKind.during,
     );
     await openForm(tester, sourcePath: writeSource(tmp, 'Biglietto.pdf'));
 
     expect(inChecklistField('Nessuna'), findsOneWidget);
     await tester.tap(checklistField());
     await settle(tester);
-    expect(find.text('Documenti'), findsWidgets);
-    expect(find.text('Viaggio'), findsWidgets);
+    expect(find.text('Preparazione viaggio'), findsWidgets);
+    expect(find.text('Durante il viaggio'), findsWidgets);
     // Le intestazioni delle categorie non si possono scegliere.
-    await tester.tap(find.text('Viaggio').last);
+    await tester.tap(find.text('Durante il viaggio').last);
     await settle(tester);
     await tester.tap(find.text('Biglietti aerei').last);
     await settle(tester);
@@ -529,12 +524,7 @@ void main() {
   ) async {
     await prepare(tester);
     final long = 'Biglietti aerei di andata e ritorno ' * 4;
-    final checklistId = await addChecklistItem(
-      tester,
-      long.trim(),
-      category: 'Una categoria dal nome davvero molto lungo per il menu',
-      done: true,
-    );
+    final checklistId = await addChecklistItem(tester, long.trim(), done: true);
     await openForm(
       tester,
       sourcePath: writeSource(tmp, 'Biglietto.pdf'),

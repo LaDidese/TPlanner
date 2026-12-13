@@ -28,7 +28,7 @@ import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 import 'package:tplanner/features/trips/ui/trip_shell.dart';
 
-import '../../helpers/named_categories.dart';
+import '../../helpers/fixed_categories.dart';
 import '../../helpers/settle.dart';
 import '../documents/documents_test_helpers.dart';
 
@@ -52,7 +52,7 @@ void main() {
 
   tearDown(() => tmp.deleteSync(recursive: true));
 
-  /// Viaggio con la categoria "Da prenotare" e le voci [items], nell'ordine;
+  /// Viaggio con le voci [items] in "Preparazione viaggio", nell'ordine;
   /// apre l'app vera sulla scheda Checklist.
   Future<void> openApp(
     WidgetTester tester, {
@@ -76,12 +76,9 @@ void main() {
         baseCurrency: 'EUR',
       ),
     ))!;
-    await tester.runAsync(
-      () => useNamedCategories(db, tripId, const ['Da prenotare']),
-    );
     final categoryId = (await tester.runAsync(
-      () => checklist.watchCategories(tripId).first,
-    ))!.single.id;
+      () => fixedCategoryId(db, tripId),
+    ))!;
     if (manual) {
       await tester.runAsync(
         () => checklist.setSortMode(categoryId, ChecklistSortMode.manual),

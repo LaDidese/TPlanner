@@ -17,33 +17,25 @@ import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_row.dart';
 import 'package:tplanner/features/checklist/ui/checklist_screen.dart';
 import 'package:tplanner/features/checklist/ui/checklist_section_view.dart';
-import 'package:tplanner/features/checklist/ui/reorder_categories_screen.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 
 import '../../helpers/localized_app.dart';
-import '../../helpers/named_categories.dart';
 import '../../helpers/settle.dart';
 
-/// Le sei categorie pronte di un viaggio nuovo, nell'ordine.
-const _defaults = [
-  'Da prenotare',
-  'Documenti',
-  'Vestiti',
-  'Igiene',
-  'Elettronica',
-  'Varie',
-];
+/// Le due categorie fisse di ogni viaggio, nell'ordine.
+const _prep = 'Preparazione viaggio';
+const _during = 'Durante il viaggio';
 
 void main() {
   late AppDatabase db;
   late ChecklistRepository repo;
   late String tripId;
 
-  /// ID delle categorie per nome.
+  /// ID delle categorie per nome mostrato.
   late Map<String, String> categoryIds;
 
-  /// Crea un viaggio con le categorie pronte e le voci [items] (titolo,
+  /// Crea un viaggio (con le due categorie fisse) e le voci [items] (titolo,
   /// categoria, scadenza), poi apre la scheda Checklist nell'app vera.
   /// "Oggi" è il 10 maggio 2027.
   Future<void> openChecklist(
@@ -63,11 +55,13 @@ void main() {
         baseCurrency: 'EUR',
       ),
     ))!;
-    await tester.runAsync(() => useNamedCategories(db, tripId, _defaults));
     final cats = (await tester.runAsync(
       () => repo.watchCategories(tripId).first,
     ))!;
-    categoryIds = {for (final c in cats) c.name: c.id};
+    categoryIds = {
+      for (final c in cats)
+        c.kind == ChecklistCategoryKind.preparation ? _prep : _during: c.id,
+    };
     for (final (title, category, due) in items) {
       await tester.runAsync(
         () => repo.createItem(
@@ -137,36 +131,19 @@ void main() {
     await settle(tester);
   }
 
-  /// Il ⋮ in alto, sopra le sezioni.
-  Future<void> openTopMenu(WidgetTester tester) async {
-    await tester.tap(find.byIcon(Icons.more_vert).first);
-    await settle(tester);
-  }
-
-  Finder inScreen(Finder finder) =>
-      find.descendant(of: find.byType(ChecklistScreen), matching: finder);
-
-  testWidgets('sezioni in ordine, conteggi, totale e categorie vuote', (
-    tester,
-  ) async {
+  testWidgets('sezioni in ordine, conteggi e totale', (tester) async {
     await openChecklist(
       tester,
-      items: [
-        ('Hotel', 'Da prenotare', null),
-        ('Passaporto', 'Documenti', null),
-      ],
+      items: [('Hotel', _prep, null), ('Passaporto', _during, null)],
     );
 
-    final ys = [
-      for (final name in _defaults) tester.getTopLeft(find.text(name)).dy,
-    ];
-    for (var i = 1; i < ys.length; i++) {
-      expect(ys[i - 1], lessThan(ys[i]), reason: _defaults[i]);
-    }
+    expect(
+      tester.getTopLeft(find.text(_prep)).dy,
+      lessThan(tester.getTopLeft(find.text(_during)).dy),
+    );
     expect(find.text('0/1'), findsNWidgets(2));
-    expect(find.text('0/0'), findsNWidgets(4));
     expect(find.text('0/2'), findsOneWidget);
-    expect(find.text('Nessuna voce'), findsNWidgets(4));
+    expect(find.text('Nessuna voce'), findsNothing);
     expect(find.text('Hotel'), findsOneWidget);
     expect(find.text('Passaporto'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -177,10 +154,7 @@ void main() {
       'Annulla la rimette tra le attive', (tester) async {
     await openChecklist(
       tester,
-      items: [
-        ('Hotel', 'Da prenotare', null),
-        ('Passaporto', 'Documenti', null),
-      ],
+      items: [('Hotel', _prep, null), ('Passaporto', _during, null)],
     );
 
     await tester.tap(circleOf('Hotel'));
@@ -208,7 +182,7 @@ void main() {
       'rimette nella stessa categoria e posizione', (tester) async {
     await openChecklist(
       tester,
-      items: [('Hotel', 'Da prenotare', null), ('Treno', 'Da prenotare', null)],
+      items: [('Hotel', _prep, null), ('Treno', _prep, null)],
     );
     final before = await savedItem(tester, 'Hotel');
 
@@ -238,7 +212,7 @@ void main() {
   });
 
   testWidgets('swipe a destra: voce completata', (tester) async {
-    await openChecklist(tester, items: [('Hotel', 'Da prenotare', null)]);
+    await openChecklist(tester, items: [('Hotel', _prep, null)]);
 
     await tester.drag(find.text('Hotel'), const Offset(600, 0));
     await settle(tester);
@@ -257,7 +231,7 @@ void main() {
   testWidgets('swipe a destra su una voce fatta: torna tra le attive', (
     tester,
   ) async {
-    await openChecklist(tester, items: [('Hotel', 'Da prenotare', null)]);
+    await openChecklist(tester, items: [('Hotel', _prep, null)]);
     await completeItem(tester, 'Hotel');
     await tester.tap(find.text('Completata (1)'));
     await settle(tester);
@@ -277,7 +251,7 @@ void main() {
   ) async {
     await openChecklist(
       tester,
-      items: [('Hotel', 'Da prenotare', null), ('Treno', 'Da prenotare', null)],
+      items: [('Hotel', _prep, null), ('Treno', _prep, null)],
     );
     await completeItem(tester, 'Hotel');
     expect(find.text('Hotel'), findsNothing);
@@ -305,23 +279,20 @@ void main() {
     final semantics = tester.ensureSemantics();
     await openChecklist(
       tester,
-      items: [
-        ('Hotel', 'Da prenotare', null),
-        ('Passaporto', 'Documenti', null),
-      ],
+      items: [('Hotel', _prep, null), ('Passaporto', _during, null)],
     );
     // Il nodo dell'intestazione dice cosa fa il tocco.
-    String? headerHint() => tester.getSemantics(find.text('Documenti')).hint;
+    String? headerHint() => tester.getSemantics(find.text(_during)).hint;
     expect(headerHint(), 'Chiudi la categoria');
 
-    await tester.tap(find.text('Documenti'));
+    await tester.tap(find.text(_during));
     await settle(tester);
     expect(find.text('Passaporto'), findsNothing);
     expect(find.text('Hotel'), findsOneWidget);
     expect(find.text('0/1'), findsNWidgets(2)); // il conteggio resta
     expect(headerHint(), 'Apri la categoria');
 
-    await tester.tap(find.text('Documenti'));
+    await tester.tap(find.text(_during));
     await settle(tester);
     expect(find.text('Passaporto'), findsOneWidget);
     expect(headerHint(), 'Chiudi la categoria');
@@ -334,10 +305,7 @@ void main() {
     (tester) async {
       await openChecklist(
         tester,
-        items: [
-          ('Hotel', 'Da prenotare', null),
-          ('Passaporto', 'Documenti', null),
-        ],
+        items: [('Hotel', _prep, null), ('Passaporto', _during, null)],
       );
 
       await tester.tap(circleOf('Hotel'));
@@ -345,8 +313,8 @@ void main() {
 
       expect(find.text('Completata (1)'), findsOneWidget);
       expect(find.text('1/1'), findsOneWidget);
-      // La categoria non sembra vuota: "Nessuna voce" solo nelle 4 vuote.
-      expect(find.text('Nessuna voce'), findsNWidgets(4));
+      // La categoria non sembra vuota: niente "Nessuna voce".
+      expect(find.text('Nessuna voce'), findsNothing);
       await closeDatabase(tester, db.close);
     },
   );
@@ -355,7 +323,7 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    await openChecklist(tester, items: [('Hotel', 'Da prenotare', null)]);
+    await openChecklist(tester, items: [('Hotel', _prep, null)]);
 
     expect(
       tester.getSemantics(circleOf('Hotel')),
@@ -376,8 +344,8 @@ void main() {
     await openChecklist(
       tester,
       items: [
-        ('Hotel', 'Da prenotare', DateTime.utc(2027, 5, 9)),
-        ('Passaporto', 'Documenti', DateTime.utc(2027, 5, 10)),
+        ('Hotel', _prep, DateTime.utc(2027, 5, 9)),
+        ('Passaporto', _during, DateTime.utc(2027, 5, 10)),
       ],
     );
 
@@ -400,202 +368,23 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('⋮ → Rinomina: il nuovo nome compare', (tester) async {
-    await openChecklist(tester);
-
-    await openCategoryMenu(tester, 'Vestiti');
-    await tester.tap(find.text('Rinomina'));
-    await settle(tester);
-    expect(find.text('Nome della categoria'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField), 'Abiti');
-    await tester.tap(find.text('Salva'));
-    await settle(tester);
-
-    expect(find.text('Abiti'), findsOneWidget);
-    expect(find.text('Vestiti'), findsNothing);
-    final saved = await savedCategories(tester);
-    expect(saved[2].name, 'Abiti');
-    await closeDatabase(tester, db.close);
-  });
-
-  testWidgets('Cancella con voci: conferma; Annulla non cancella', (
-    tester,
-  ) async {
-    await openChecklist(
-      tester,
-      items: [
-        ('Passaporto', 'Documenti', null),
-        ('Visto', 'Documenti', null),
-        ('Hotel', 'Da prenotare', null),
-      ],
-    );
-
-    await openCategoryMenu(tester, 'Documenti');
-    await tester.tap(find.text('Cancella'));
-    await settle(tester);
-    expect(
-      find.text('Cancellare «Documenti» e le sue 2 voci?'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Annulla'));
-    await settle(tester);
-    expect(find.text('Documenti'), findsOneWidget);
-    expect(await savedItems(tester), hasLength(3));
-
-    await openCategoryMenu(tester, 'Documenti');
-    await tester.tap(find.text('Cancella'));
-    await settle(tester);
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text('Cancella'),
-      ),
-    );
-    await settle(tester);
-
-    expect(find.text('Documenti'), findsNothing);
-    expect(find.text('Passaporto'), findsNothing);
-    expect((await savedItems(tester)).single.title, 'Hotel');
-    expect(await savedCategories(tester), hasLength(5));
-    await closeDatabase(tester, db.close);
-  });
-
-  testWidgets('Cancella una categoria vuota: sparisce senza conferma', (
-    tester,
-  ) async {
-    await openChecklist(tester);
-
-    await openCategoryMenu(tester, 'Igiene');
-    await tester.tap(find.text('Cancella'));
-    await settle(tester);
-
-    expect(find.byType(AlertDialog), findsNothing);
-    expect(find.text('Igiene'), findsNothing);
-    expect(await savedCategories(tester), hasLength(5));
-    await closeDatabase(tester, db.close);
-  });
-
-  testWidgets('nessuna categoria: messaggio; il + chiede prima la categoria', (
-    tester,
-  ) async {
-    await openChecklist(tester);
-    for (final id in categoryIds.values) {
-      await tester.runAsync(() => repo.deleteCategory(id));
-    }
-    await settle(tester);
-
-    expect(
-      find.text('Nessuna categoria. Creane una per iniziare.'),
-      findsOneWidget,
-    );
-    expect(inScreen(find.text('Nuova categoria')), findsOneWidget);
-
-    await tester.tap(find.byIcon(Icons.add));
-    await settle(tester);
-    expect(find.text('Nome della categoria'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField), 'Snack');
-    await tester.tap(find.text('Salva'));
-    await settle(tester);
-
-    final saved = await savedCategories(tester);
-    expect(saved.single.name, 'Snack');
-    // Poi si apre il modulo della voce, con quella categoria.
-    expect(find.byType(ChecklistItemFormScreen), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(DropdownButtonFormField<String>),
-        matching: find.text('Snack'),
-      ),
-      findsOneWidget,
-    );
-    await closeDatabase(tester, db.close);
-  });
-
-  testWidgets('nessuna categoria: Annulla nel dialogo non crea nulla', (
-    tester,
-  ) async {
-    await openChecklist(tester);
-    for (final id in categoryIds.values) {
-      await tester.runAsync(() => repo.deleteCategory(id));
-    }
-    await settle(tester);
-
-    await tester.tap(inScreen(find.text('Nuova categoria')));
-    await settle(tester);
-    await tester.tap(find.text('Annulla'));
-    await settle(tester);
-
-    expect(await savedCategories(tester), isEmpty);
-    expect(find.byType(ChecklistItemFormScreen), findsNothing);
-    await closeDatabase(tester, db.close);
-  });
-
-  testWidgets('⋮ in alto → Nuova categoria: compare in fondo', (tester) async {
-    await openChecklist(tester);
-
-    await openTopMenu(tester);
-    await tester.tap(find.text('Nuova categoria'));
-    await settle(tester);
-    await tester.enterText(find.byType(TextFormField), 'Snack');
-    await tester.tap(find.text('Salva'));
-    await settle(tester);
-
-    expect(
-      tester.getTopLeft(find.text('Snack')).dy,
-      greaterThan(tester.getTopLeft(find.text('Varie')).dy),
-    );
-    expect((await savedCategories(tester)).last.name, 'Snack');
-    await closeDatabase(tester, db.close);
-  });
-
-  testWidgets('⋮ in alto → Ordina categorie apre la pagina', (tester) async {
-    await openChecklist(tester);
-
-    await openTopMenu(tester);
-    await tester.tap(find.text('Ordina categorie'));
-    await settle(tester);
-
-    expect(find.byType(ReorderCategoriesScreen), findsOneWidget);
-    await closeDatabase(tester, db.close);
-  });
-
-  testWidgets('"Aggiungi voce qui" apre il modulo con quella categoria', (
-    tester,
-  ) async {
-    await openChecklist(tester);
-
-    await openCategoryMenu(tester, 'Vestiti');
-    await tester.tap(find.text('Aggiungi voce qui'));
-    await settle(tester);
-
-    expect(find.byType(ChecklistItemFormScreen), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(DropdownButtonFormField<String>),
-        matching: find.text('Vestiti'),
-      ),
-      findsOneWidget,
-    );
-    await closeDatabase(tester, db.close);
-  });
-
   testWidgets('spostare una voce aggiorna i conteggi di entrambe le sezioni', (
     tester,
   ) async {
     await openChecklist(
       tester,
-      items: [
-        ('Hotel', 'Da prenotare', null),
-        ('Passaporto', 'Documenti', null),
-      ],
+      items: [('Hotel', _prep, null), ('Passaporto', _during, null)],
     );
 
     await tester.tap(find.text('Hotel'));
     await settle(tester);
     expect(find.byType(ChecklistItemFormScreen), findsOneWidget);
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
-    await settle(tester);
-    await tester.tap(find.text('Documenti').last);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ChecklistItemFormScreen),
+        matching: find.text(_during),
+      ),
+    );
     await settle(tester);
     await tester.tap(
       find.descendant(of: find.byType(AppBar), matching: find.text('Salva')),
@@ -603,98 +392,11 @@ void main() {
     await settle(tester);
 
     expect(find.byType(ChecklistItemFormScreen), findsNothing);
-    expect(find.text('0/2'), findsNWidgets(2)); // Documenti e totale
+    expect(find.text('0/2'), findsNWidgets(2)); // Durante e totale
     expect(find.text('0/1'), findsNothing);
-    expect(find.text('Nessuna voce'), findsNWidgets(5));
+    expect(find.text('Nessuna voce'), findsOneWidget); // Preparazione
     final hotelY = tester.getTopLeft(find.text('Hotel')).dy;
-    expect(hotelY, greaterThan(tester.getTopLeft(find.text('Documenti')).dy));
-    expect(hotelY, lessThan(tester.getTopLeft(find.text('Vestiti')).dy));
-    await closeDatabase(tester, db.close);
-  });
-
-  testWidgets('Ordina categorie: la prima trascinata in fondo è salvata', (
-    tester,
-  ) async {
-    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-    db = AppDatabase(NativeDatabase.memory());
-    repo = ChecklistRepository(db);
-    tripId = (await tester.runAsync(
-      () => TripRepository(db).createTrip(
-        title: 'Toscana',
-        destination: '',
-        startDate: DateTime(2027, 5, 13),
-        endDate: DateTime(2027, 5, 15),
-        timeZone: 'Europe/Rome',
-        baseCurrency: 'EUR',
-      ),
-    ))!;
-    await tester.runAsync(
-      () => useNamedCategories(db, tripId, const [
-        'Documenti',
-        'Vestiti',
-        'Varie',
-      ]),
-    );
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [appDatabaseProvider.overrideWithValue(db)],
-        child: localizedApp(ReorderCategoriesScreen(tripId: tripId)),
-      ),
-    );
-    await settle(tester);
-
-    expect(find.text('Ordina categorie'), findsOneWidget);
-    final handle = find.byIcon(Icons.drag_handle).first;
-    final gesture = await tester.startGesture(tester.getCenter(handle));
-    await tester.pump(const Duration(milliseconds: 100));
-    for (var i = 0; i < 10; i++) {
-      await gesture.moveBy(const Offset(0, 30));
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    await gesture.up();
-    await settle(tester);
-
-    expect(
-      [for (final c in await savedCategories(tester)) c.name],
-      ['Vestiti', 'Varie', 'Documenti'],
-    );
-    final ys = [
-      for (final name in ['Vestiti', 'Varie', 'Documenti'])
-        tester.getTopLeft(find.text(name)).dy,
-    ];
-    expect(ys[0], lessThan(ys[1]));
-    expect(ys[1], lessThan(ys[2]));
-    await closeDatabase(tester, db.close);
-  });
-
-  testWidgets('Ordina categorie senza categorie: messaggio, non pagina vuota', (
-    tester,
-  ) async {
-    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-    db = AppDatabase(NativeDatabase.memory());
-    tripId = (await tester.runAsync(
-      () => TripRepository(db).createTrip(
-        title: 'Toscana',
-        destination: '',
-        startDate: DateTime(2027, 5, 13),
-        endDate: DateTime(2027, 5, 15),
-        timeZone: 'Europe/Rome',
-        baseCurrency: 'EUR',
-      ),
-    ))!;
-    await tester.runAsync(() => useNamedCategories(db, tripId, const []));
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [appDatabaseProvider.overrideWithValue(db)],
-        child: localizedApp(ReorderCategoriesScreen(tripId: tripId)),
-      ),
-    );
-    await settle(tester);
-
-    expect(
-      find.text('Nessuna categoria. Creane una per iniziare.'),
-      findsOneWidget,
-    );
+    expect(hotelY, greaterThan(tester.getTopLeft(find.text(_during)).dy));
     await closeDatabase(tester, db.close);
   });
 
@@ -759,27 +461,27 @@ void main() {
     await openChecklist(
       tester,
       items: [
-        ('Costume', 'Vestiti', DateTime.utc(2027, 5, 20)),
-        ('Giacca', 'Vestiti', null),
-        ('Calze', 'Vestiti', DateTime.utc(2027, 5, 12)),
+        ('Costume', _during, DateTime.utc(2027, 5, 20)),
+        ('Giacca', _during, null),
+        ('Calze', _during, DateTime.utc(2027, 5, 12)),
       ],
     );
     expectShownInOrder(tester, ['Calze', 'Costume', 'Giacca']);
-    expect(find.text('· per scadenza'), findsNWidgets(6));
+    expect(find.text('· per scadenza'), findsNWidgets(2));
     expect(find.byIcon(Icons.drag_handle), findsNothing);
 
-    await openCategoryMenu(tester, 'Vestiti');
+    await openCategoryMenu(tester, _during);
     expect(find.text('Ordina per scadenza'), findsOneWidget);
     await tester.tap(find.text('Ordine manuale'));
     await settle(tester);
 
-    final vestitiId = categoryIds['Vestiti']!;
+    final vestitiId = categoryIds[_during]!;
     final saved = (await savedCategories(tester))
         .firstWhere((c) => c.id == vestitiId);
     expect(saved.sortModeValue, ChecklistSortMode.manual);
     expectShownInOrder(tester, ['Calze', 'Costume', 'Giacca']);
     expect(find.text('· manuale'), findsOneWidget);
-    expect(find.text('· per scadenza'), findsNWidgets(5));
+    expect(find.text('· per scadenza'), findsOneWidget);
     // La maniglia c'è solo nelle categorie manuali.
     expect(find.byIcon(Icons.drag_handle), findsNWidgets(3));
 
@@ -791,7 +493,7 @@ void main() {
     await settle(tester);
     expectShownInOrder(tester, ['Giacca', 'Calze', 'Costume']);
 
-    await openCategoryMenu(tester, 'Vestiti');
+    await openCategoryMenu(tester, _during);
     await tester.tap(find.text('Ordina per scadenza'));
     await settle(tester);
 
@@ -807,12 +509,12 @@ void main() {
     await openChecklist(
       tester,
       items: [
-        ('Giacca', 'Vestiti', null),
-        ('Calze', 'Vestiti', null),
-        ('Costume', 'Vestiti', null),
+        ('Giacca', _during, null),
+        ('Calze', _during, null),
+        ('Costume', _during, null),
       ],
     );
-    await setManual(tester, 'Vestiti');
+    await setManual(tester, _during);
 
     final costume = tester.getRect(rowOf('Costume'));
     await dragItem(
@@ -821,7 +523,7 @@ void main() {
       Offset(costume.center.dx, costume.bottom - 6),
     );
 
-    expect(await savedOrder(tester, 'Vestiti'), ['Calze', 'Costume', 'Giacca']);
+    expect(await savedOrder(tester, _during), ['Calze', 'Costume', 'Giacca']);
     expectShownInOrder(tester, ['Calze', 'Costume', 'Giacca']);
     expect(tester.takeException(), isNull);
     await closeDatabase(tester, db.close);
@@ -833,12 +535,12 @@ void main() {
     await openChecklist(
       tester,
       items: [
-        ('Giacca', 'Vestiti', null),
-        ('Calze', 'Vestiti', null),
-        ('Costume', 'Vestiti', null),
+        ('Giacca', _during, null),
+        ('Calze', _during, null),
+        ('Costume', _during, null),
       ],
     );
-    await setManual(tester, 'Vestiti');
+    await setManual(tester, _during);
     final before = await savedItems(tester);
 
     // Premuta e lasciata senza muoversi.
@@ -849,11 +551,11 @@ void main() {
       giacca,
       whileHeld: () => expect(find.text('Giacca'), findsNWidgets(2)),
     );
-    expect(await savedOrder(tester, 'Vestiti'), ['Giacca', 'Calze', 'Costume']);
+    expect(await savedOrder(tester, _during), ['Giacca', 'Calze', 'Costume']);
 
     // Un po' più in basso, ma ancora sulla propria riga (sbiadita).
     await dragItem(tester, 'Giacca', giacca + const Offset(0, 12));
-    expect(await savedOrder(tester, 'Vestiti'), ['Giacca', 'Calze', 'Costume']);
+    expect(await savedOrder(tester, _during), ['Giacca', 'Calze', 'Costume']);
     final after = await savedItems(tester);
     for (final item in after) {
       final old = before.firstWhere((i) => i.id == item.id);
@@ -869,15 +571,15 @@ void main() {
     await openChecklist(
       tester,
       items: [
-        ('Giacca', 'Vestiti', null),
-        ('Calze', 'Vestiti', null),
-        ('Spazzolino', 'Igiene', null),
-        ('Dentifricio', 'Igiene', null),
-        ('Shampoo', 'Igiene', null),
+        ('Giacca', _prep, null),
+        ('Calze', _prep, null),
+        ('Spazzolino', _during, null),
+        ('Dentifricio', _during, null),
+        ('Shampoo', _during, null),
       ],
     );
-    await setManual(tester, 'Vestiti');
-    await setManual(tester, 'Igiene');
+    await setManual(tester, _prep);
+    await setManual(tester, _during);
 
     // Metà alta di Dentifricio: prima di lei.
     final target = tester.getRect(rowOf('Dentifricio'));
@@ -885,15 +587,15 @@ void main() {
 
     expect(
       (await savedItem(tester, 'Giacca')).categoryId,
-      categoryIds['Igiene'],
+      categoryIds[_during],
     );
-    expect(await savedOrder(tester, 'Igiene'), [
+    expect(await savedOrder(tester, _during), [
       'Spazzolino',
       'Giacca',
       'Dentifricio',
       'Shampoo',
     ]);
-    expect(await savedOrder(tester, 'Vestiti'), ['Calze']);
+    expect(await savedOrder(tester, _prep), ['Calze']);
     expectShownInOrder(tester, ['Spazzolino', 'Giacca', 'Dentifricio']);
     await closeDatabase(tester, db.close);
   });
@@ -902,17 +604,17 @@ void main() {
       'fondo a quella categoria', (tester) async {
     await openChecklist(
       tester,
-      items: [('Hotel', 'Da prenotare', null), ('Ombrello', 'Varie', null)],
+      items: [('Hotel', _prep, null), ('Ombrello', _during, null)],
     );
-    await setManual(tester, 'Varie');
-    await tester.tap(find.text('Varie'));
+    await setManual(tester, _during);
+    await tester.tap(find.text(_during));
     await settle(tester);
     expect(find.text('Ombrello'), findsNothing);
 
-    await dragItem(tester, 'Hotel', tester.getCenter(find.text('Varie')));
+    await dragItem(tester, 'Hotel', tester.getCenter(find.text(_during)));
 
-    expect((await savedItem(tester, 'Hotel')).categoryId, categoryIds['Varie']);
-    expect(await savedOrder(tester, 'Varie'), ['Ombrello', 'Hotel']);
+    expect((await savedItem(tester, 'Hotel')).categoryId, categoryIds[_during]);
+    expect(await savedOrder(tester, _during), ['Ombrello', 'Hotel']);
     expect(find.text('Hotel'), findsNothing); // la categoria resta chiusa
     expect(find.text('0/2'), findsNWidgets(2)); // Varie e totale
     await closeDatabase(tester, db.close);
@@ -921,16 +623,13 @@ void main() {
   testWidgets('trascinata in una categoria vuota per scadenza: ci entra', (
     tester,
   ) async {
-    await openChecklist(tester, items: [('Hotel', 'Da prenotare', null)]);
+    await openChecklist(tester, items: [('Hotel', _prep, null)]);
 
-    await dragItem(tester, 'Hotel', tester.getCenter(find.text('Elettronica')));
+    await dragItem(tester, 'Hotel', tester.getCenter(find.text(_during)));
 
-    expect(
-      (await savedItem(tester, 'Hotel')).categoryId,
-      categoryIds['Elettronica'],
-    );
+    expect((await savedItem(tester, 'Hotel')).categoryId, categoryIds[_during]);
     final hotelY = tester.getTopLeft(find.text('Hotel')).dy;
-    expect(hotelY, greaterThan(tester.getTopLeft(find.text('Elettronica')).dy));
+    expect(hotelY, greaterThan(tester.getTopLeft(find.text(_during)).dy));
     await closeDatabase(tester, db.close);
   });
 
@@ -939,9 +638,9 @@ void main() {
     await openChecklist(
       tester,
       items: [
-        ('Hotel', 'Da prenotare', DateTime.utc(2027, 5, 12)),
-        ('Treno', 'Da prenotare', DateTime.utc(2027, 5, 11)),
-        ('Cena', 'Da prenotare', null),
+        ('Hotel', _prep, DateTime.utc(2027, 5, 12)),
+        ('Treno', _prep, DateTime.utc(2027, 5, 11)),
+        ('Cena', _prep, null),
       ],
     );
     final before = await savedItems(tester);
@@ -969,7 +668,7 @@ void main() {
   testWidgets('le voci completate non si trascinano', (tester) async {
     await openChecklist(
       tester,
-      items: [('Hotel', 'Da prenotare', null), ('Treno', 'Documenti', null)],
+      items: [('Hotel', _prep, null), ('Treno', _during, null)],
     );
     await completeItem(tester, 'Hotel');
     await tester.tap(find.text('Completata (1)'));
@@ -978,12 +677,12 @@ void main() {
     await dragItem(
       tester,
       'Hotel',
-      tester.getCenter(find.text('Varie')),
+      tester.getCenter(find.text(_during)),
       whileHeld: () => expect(find.text('Hotel'), findsOneWidget),
     );
 
     final hotel = await savedItem(tester, 'Hotel');
-    expect(hotel.categoryId, categoryIds['Da prenotare']);
+    expect(hotel.categoryId, categoryIds[_prep]);
     expect(hotel.done, isTrue);
     await closeDatabase(tester, db.close);
   });
@@ -1019,12 +718,12 @@ void main() {
     await openChecklist(
       tester,
       items: [
-        ('Giacca', 'Vestiti', null),
-        ('Calze', 'Vestiti', null),
-        ('Costume', 'Vestiti', null),
+        ('Giacca', _during, null),
+        ('Calze', _during, null),
+        ('Costume', _during, null),
       ],
     );
-    await setManual(tester, 'Vestiti');
+    await setManual(tester, _during);
 
     await tester.tap(circleOf('Giacca'));
     await settle(tester);
@@ -1034,14 +733,14 @@ void main() {
     await settle(tester);
 
     expect((await savedItem(tester, 'Giacca')).done, isFalse);
-    expect(await savedOrder(tester, 'Vestiti'), ['Giacca', 'Calze', 'Costume']);
+    expect(await savedOrder(tester, _during), ['Giacca', 'Calze', 'Costume']);
     expectShownInOrder(tester, ['Giacca', 'Calze', 'Costume']);
     await closeDatabase(tester, db.close);
   });
 
   testWidgets('pagina chiusa durante l\'animazione del cerchio: la spunta si '
       'salva senza errori', (tester) async {
-    await openChecklist(tester, items: [('Hotel', 'Da prenotare', null)]);
+    await openChecklist(tester, items: [('Hotel', _prep, null)]);
 
     await tester.tap(circleOf('Hotel'));
     await tester.pump(const Duration(milliseconds: 50));
@@ -1069,13 +768,13 @@ void main() {
     await openChecklist(
       tester,
       items: [
-        ('Hotel', 'Da prenotare', null),
-        ('Passaporto', 'Documenti', null),
-        ('Calze', 'Vestiti', null),
+        ('Hotel', _prep, null),
+        ('Passaporto', _during, null),
+        ('Calze', _prep, null),
       ],
     );
     await completeItem(tester, 'Calze');
-    await tester.tap(find.text('Documenti'));
+    await tester.tap(find.text(_during));
     await tester.tap(find.text('Completata (1)'));
     await settle(tester);
     expect(find.text('Passaporto'), findsNothing);
@@ -1095,15 +794,15 @@ void main() {
 
   testWidgets('chiudere la categoria mentre si scrive nell\'aggiunta veloce '
       'salva la voce', (tester) async {
-    await openChecklist(tester, items: [('Passaporto', 'Documenti', null)]);
-    await typeQuickAdd(tester, 'Documenti', 'Ombrello');
+    await openChecklist(tester, items: [('Passaporto', _during, null)]);
+    await typeQuickAdd(tester, _during, 'Ombrello');
 
-    await tester.tap(find.text('Documenti'));
+    await tester.tap(find.text(_during));
     await settle(tester);
 
     expect(find.text('Passaporto'), findsNothing); // categoria chiusa
     final ombrello = await savedItem(tester, 'Ombrello');
-    expect(ombrello.categoryId, categoryIds['Documenti']);
+    expect(ombrello.categoryId, categoryIds[_during]);
     expect(tester.takeException(), isNull);
     await closeDatabase(tester, db.close);
   });
@@ -1111,18 +810,18 @@ void main() {
   testWidgets('chiudere la categoria con testo troppo lungo non lo perde', (
     tester,
   ) async {
-    await openChecklist(tester, items: [('Passaporto', 'Documenti', null)]);
+    await openChecklist(tester, items: [('Passaporto', _during, null)]);
     final long = 'x' * 201;
-    await typeQuickAdd(tester, 'Documenti', long);
+    await typeQuickAdd(tester, _during, long);
 
-    await tester.tap(find.text('Documenti'));
+    await tester.tap(find.text(_during));
     await settle(tester);
     expect(find.text('Passaporto'), findsNothing);
-    await tester.tap(find.text('Documenti'));
+    await tester.tap(find.text(_during));
     await settle(tester);
 
     expect(
-      find.descendant(of: sectionOf('Documenti'), matching: find.text(long)),
+      find.descendant(of: sectionOf(_during), matching: find.text(long)),
       findsOneWidget,
     );
     expect(await savedItems(tester), hasLength(1));
@@ -1131,35 +830,16 @@ void main() {
 
   testWidgets('spuntare l\'ultima voce attiva con l\'aggiunta veloce aperta: '
       'il testo resta nel campo', (tester) async {
-    await openChecklist(tester, items: [('Passaporto', 'Documenti', null)]);
-    await typeQuickAdd(tester, 'Documenti', 'Ombrello');
+    await openChecklist(tester, items: [('Passaporto', _during, null)]);
+    await typeQuickAdd(tester, _during, 'Ombrello');
 
     await completeItem(tester, 'Passaporto');
 
     expect(find.text('Completata (1)'), findsOneWidget);
     expect(
-      find.descendant(
-        of: sectionOf('Documenti'),
-        matching: find.text('Ombrello'),
-      ),
+      find.descendant(of: sectionOf(_during), matching: find.text('Ombrello')),
       findsOneWidget,
     );
-    await closeDatabase(tester, db.close);
-  });
-
-  testWidgets('cancellare la categoria toglie la barra Annulla della voce '
-      'eliminata', (tester) async {
-    await openChecklist(tester, items: [('Passaporto', 'Documenti', null)]);
-    await tester.drag(find.text('Passaporto'), const Offset(-600, 0));
-    await settle(tester);
-    expect(find.text('«Passaporto» eliminata'), findsOneWidget);
-
-    await openCategoryMenu(tester, 'Documenti');
-    await tester.tap(find.text('Cancella'));
-    await settle(tester);
-
-    expect(find.text('Documenti'), findsNothing);
-    expect(find.text('«Passaporto» eliminata'), findsNothing);
     await closeDatabase(tester, db.close);
   });
 

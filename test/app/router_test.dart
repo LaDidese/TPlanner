@@ -76,7 +76,7 @@ void main() {
     });
 
     test('le sottopagine della checklist hanno una rotta con il tripId', () {
-      for (final path in ['items/new', 'items/x1', 'categories']) {
+      for (final path in ['items/new', 'items/x1']) {
         final match = appRouter.configuration.findMatch(
           Uri.parse('/trips/abc/checklist/$path'),
         );

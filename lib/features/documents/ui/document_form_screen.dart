@@ -7,6 +7,7 @@ import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
+import 'package:tplanner/features/checklist/ui/checklist_category_label.dart';
 import 'package:tplanner/features/documents/data/document_file_store.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
 import 'package:tplanner/features/documents/ui/add_document_sheet.dart';
@@ -436,7 +437,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
         (
           headerValue(index),
           Text(
-            section.category.name,
+            checklistCategoryLabel(l10n, section.category),
             style: theme.textTheme.titleSmall?.copyWith(
               color: theme.colorScheme.primary,
             ),

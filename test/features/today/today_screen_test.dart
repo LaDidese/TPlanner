@@ -16,6 +16,7 @@ import 'package:tplanner/core/map/radar_map.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/external_links.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
+import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_row.dart';
 import 'package:tplanner/features/documents/data/document_file_store.dart';
@@ -37,7 +38,7 @@ import 'package:tplanner/features/today/ui/today_screen.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 
-import '../../helpers/named_categories.dart';
+import '../../helpers/fixed_categories.dart';
 import '../../helpers/settle.dart';
 import '../documents/documents_test_helpers.dart';
 
@@ -116,12 +117,9 @@ void main() {
         baseCurrency: 'EUR',
       ),
     ))!;
-    await tester.runAsync(
-      () => useNamedCategories(db, tripId, const ['Da fare']),
-    );
     categoryId = (await tester.runAsync(
-      () => checklist.watchCategories(tripId).first,
-    ))!.single.id;
+      () => fixedCategoryId(db, tripId, ChecklistCategoryKind.during),
+    ))!;
   }
 
   Future<String> addStop(

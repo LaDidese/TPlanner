@@ -24,6 +24,7 @@ import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 
+import '../../helpers/fixed_categories.dart';
 import '../../helpers/settle.dart';
 import 'documents_test_helpers.dart';
 
@@ -143,7 +144,7 @@ void main() {
   Future<String> addChecklistItem(WidgetTester tester, String title) async {
     return (await tester.runAsync(() async {
       final repo = ChecklistRepository(db);
-      final category = await repo.createCategory(tripId: tripId, name: 'Altro');
+      final category = await fixedCategoryId(db, tripId);
       return repo.createItem(
         tripId: tripId,
         categoryId: category,

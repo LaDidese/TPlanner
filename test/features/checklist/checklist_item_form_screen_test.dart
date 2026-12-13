@@ -8,23 +8,28 @@ import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
+import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 
+import '../../helpers/fixed_categories.dart';
 import '../../helpers/localized_app.dart';
-import '../../helpers/named_categories.dart';
 import '../../helpers/settle.dart';
 
 void main() {
   late AppDatabase db;
   late ChecklistRepository repo;
   late String tripId;
+
+  /// Categoria "Preparazione viaggio".
   late String docs;
+
+  /// Categoria "Durante il viaggio".
   late String clothes;
 
-  /// Database con un viaggio e due categorie (Documenti, Vestiti), più le
-  /// voci [items] (titolo, categoria 0/1, scadenza). Apre il modulo sopra
+  /// Database con un viaggio e le sue due categorie fisse, più le voci
+  /// [items] (titolo, categoria 0 = preparazione / 1 = durante, scadenza). Apre il modulo sopra
   /// una pagina vuota; in modifica della voce [edit] se indicata.
   Future<List<String>> openForm(
     WidgetTester tester, {
@@ -32,15 +37,23 @@ void main() {
     int? edit,
     bool preselectClothes = false,
     bool failingWrites = false,
-    List<String> categoryNames = const ['Documenti', 'Vestiti'],
     String? editItemId,
     bool phoneScreen = false,
+    double? width,
+    double textScale = 1,
     DateTime? now,
   }) async {
     if (phoneScreen) {
       tester.view.physicalSize = const Size(1179, 2556);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
+    }
+    if (width != null) {
+      tester.view.physicalSize = Size(width * 3, 2556);
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     }
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
@@ -55,12 +68,10 @@ void main() {
         baseCurrency: 'EUR',
       ),
     ))!;
-    await tester.runAsync(() => useNamedCategories(db, tripId, categoryNames));
-    final cats = (await tester.runAsync(
-      () => repo.watchCategories(tripId).first,
+    docs = (await tester.runAsync(() => fixedCategoryId(db, tripId)))!;
+    clothes = (await tester.runAsync(
+      () => fixedCategoryId(db, tripId, ChecklistCategoryKind.during),
     ))!;
-    docs = cats[0].id;
-    clothes = cats[1].id;
     final ids = <String>[];
     for (final (title, cat, due) in items) {
       ids.add(
@@ -111,14 +122,16 @@ void main() {
 
   Finder titleField() => find.widgetWithText(TextFormField, 'Cosa');
 
+  /// La scelta (ChoiceChip) della categoria [name].
+  Finder categoryChip(String name) =>
+      find.ancestor(of: find.text(name), matching: find.byType(ChoiceChip));
+
   Future<void> chooseCategory(WidgetTester tester, String name) async {
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
-    await settle(tester);
-    await tester.tap(find.text(name).last);
+    await tester.tap(categoryChip(name));
     await settle(tester);
   }
 
-  testWidgets('nuova voce: titolo e categoria dal menu, senza scadenza', (
+  testWidgets('nuova voce: titolo e categoria scelta, senza scadenza', (
     tester,
   ) async {
     await openForm(tester);
@@ -126,7 +139,8 @@ void main() {
     expect(find.text('Nuova voce'), findsOneWidget);
     expect(find.text('Nessuna scadenza'), findsOneWidget);
     await tester.enterText(titleField(), '  Passaporto ');
-    await chooseCategory(tester, 'Documenti');
+    await chooseCategory(tester, 'Durante il viaggio');
+    await chooseCategory(tester, 'Preparazione viaggio');
     await tester.tap(saveButton());
     await settle(tester);
 
@@ -139,17 +153,16 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('categoryId passato: il menu mostra quella categoria', (
-    tester,
-  ) async {
+  testWidgets('categoryId passato: è scelta quella categoria', (tester) async {
     await openForm(tester, preselectClothes: true);
 
     expect(
-      find.descendant(
-        of: find.byType(DropdownButtonFormField<String>),
-        matching: find.text('Vestiti'),
-      ),
-      findsOneWidget,
+      tester.widget<ChoiceChip>(categoryChip('Durante il viaggio')).selected,
+      isTrue,
+    );
+    expect(
+      tester.widget<ChoiceChip>(categoryChip('Preparazione viaggio')).selected,
+      isFalse,
     );
     await tester.enterText(titleField(), 'Giacca');
     await tester.tap(saveButton());
@@ -158,7 +171,7 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('senza categoryId, la prima categoria', (tester) async {
+  testWidgets('senza categoryId, Preparazione viaggio', (tester) async {
     await openForm(tester);
     await tester.enterText(titleField(), 'Biglietti');
     await tester.tap(saveButton());
@@ -294,7 +307,7 @@ void main() {
     expect(find.text('Modifica voce'), findsOneWidget);
     expect(find.text('Passaporto'), findsOneWidget);
     expect(find.text('Nessuna scadenza'), findsNothing);
-    await chooseCategory(tester, 'Vestiti');
+    await chooseCategory(tester, 'Durante il viaggio');
     await tester.tap(saveButton());
     await settle(tester);
 
@@ -339,7 +352,13 @@ void main() {
 
   testWidgets('modifica: Elimina chiude la barra "completata" ancora '
       'aperta', (tester) async {
-    await openForm(tester, items: [('Passaporto', 0, null)], edit: 0);
+    // Schermo da telefono: il pulsante Elimina sta in fondo alla lista.
+    await openForm(
+      tester,
+      items: [('Passaporto', 0, null)],
+      edit: 0,
+      phoneScreen: true,
+    );
     // La barra che la Checklist mostra dopo una spunta, ancora sullo schermo.
     tester
         .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
@@ -410,18 +429,15 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
-  testWidgets('nome di categoria lunghissimo: il menu non va in overflow', (
+  testWidgets('320 pt con il testo grande: le due categorie senza overflow', (
     tester,
   ) async {
-    await openForm(
-      tester,
-      categoryNames: ['Categoria ${'molto ' * 14}lunga', 'Vestiti'],
-      phoneScreen: true,
-    );
+    await openForm(tester, width: 320, textScale: 2);
 
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
-    await settle(tester);
+    expect(categoryChip('Preparazione viaggio'), findsOneWidget);
+    expect(categoryChip('Durante il viaggio'), findsOneWidget);
+    await chooseCategory(tester, 'Durante il viaggio');
     expect(tester.takeException(), isNull);
     await closeDatabase(tester, db.close);
   });

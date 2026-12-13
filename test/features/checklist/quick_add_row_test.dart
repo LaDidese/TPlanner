@@ -11,8 +11,8 @@ import 'package:tplanner/features/checklist/ui/quick_add_row.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 
+import '../../helpers/fixed_categories.dart';
 import '../../helpers/localized_app.dart';
-import '../../helpers/named_categories.dart';
 import '../../helpers/settle.dart';
 
 void main() {
@@ -38,10 +38,7 @@ void main() {
         baseCurrency: 'EUR',
       ),
     ))!;
-    await tester.runAsync(() => useNamedCategories(db, tripId, ['Varie']));
-    categoryId = (await tester.runAsync(
-      () => repo.watchCategories(tripId).first,
-    ))!.single.id;
+    categoryId = (await tester.runAsync(() => fixedCategoryId(db, tripId)))!;
     addTearDown(db.close);
     await tester.pumpWidget(
       ProviderScope(

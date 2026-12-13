@@ -10,6 +10,8 @@ import 'package:tplanner/features/documents/data/document_file_store.dart';
 import 'package:tplanner/features/documents/data/document_repository.dart';
 import 'package:tplanner/features/documents/data/documents_table.dart';
 
+import '../../helpers/fixed_categories.dart';
+
 void main() {
   late AppDatabase db;
   late Directory tmp;
@@ -248,7 +250,7 @@ void main() {
     'deleteItem e restoreItem della checklist non toccano il link',
     () async {
       final checklist = ChecklistRepository(db);
-      final catId = await checklist.createCategory(tripId: 't', name: 'Cat');
+      final catId = await fixedCategoryId(db, 't');
       final checkId = await checklist.createItem(
         tripId: 't',
         categoryId: catId,

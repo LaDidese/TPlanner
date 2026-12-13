@@ -4,10 +4,11 @@ import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
+import 'package:tplanner/features/checklist/ui/checklist_category_label.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
 /// Le azioni del menu ⋮ di una categoria.
-enum ChecklistCategoryAction { addItem, rename, delete, sortByDue, sortManual }
+enum ChecklistCategoryAction { addItem, sortByDue, sortManual }
 
 /// Una categoria della checklist: intestazione richiudibile, voci da fare
 /// e, in fondo, il gruppo "Completate (N)" che si apre con un tocco.
@@ -86,7 +87,8 @@ class ChecklistSectionView extends StatelessWidget {
 
 /// Intestazione di una categoria: freccia e nome (un tocco la chiude o la
 /// apre), in piccolo il modo di ordinare ("· per scadenza" / "· manuale"),
-/// "fatte/totali" e menu ⋮ (con le due voci del modo, spuntata l'attuale).
+/// "fatte/totali" e menu ⋮ (Aggiungi voce qui e le due voci del modo,
+/// spuntata l'attuale). Il nome viene da [checklistCategoryLabel].
 class ChecklistSectionHeader extends StatelessWidget {
   const ChecklistSectionHeader({
     super.key,
@@ -107,6 +109,7 @@ class ChecklistSectionHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final manual = section.category.sortModeValue == ChecklistSortMode.manual;
+    final name = checklistCategoryLabel(l10n, section.category);
     return Padding(
       padding: const EdgeInsets.only(left: 4, right: 4, top: 8),
       child: Row(
@@ -118,7 +121,7 @@ class ChecklistSectionHeader extends StatelessWidget {
               container: true,
               button: true,
               expanded: !collapsed,
-              label: section.category.name,
+              label: name,
               hint: collapsed ? l10n.checklistExpand : l10n.checklistCollapse,
               onTap: onToggle,
               excludeSemantics: true,
@@ -137,7 +140,7 @@ class ChecklistSectionHeader extends StatelessWidget {
                       ),
                       Flexible(
                         child: Text(
-                          section.category.name,
+                          name,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(
                             color: colors.primary,
@@ -171,14 +174,6 @@ class ChecklistSectionHeader extends StatelessWidget {
               PopupMenuItem(
                 value: ChecklistCategoryAction.addItem,
                 child: Text(l10n.checklistAddItemHere),
-              ),
-              PopupMenuItem(
-                value: ChecklistCategoryAction.rename,
-                child: Text(l10n.checklistRenameCategory),
-              ),
-              PopupMenuItem(
-                value: ChecklistCategoryAction.delete,
-                child: Text(l10n.checklistDeleteCategory),
               ),
               const PopupMenuDivider(),
               CheckedPopupMenuItem(

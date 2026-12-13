@@ -7,14 +7,20 @@ import 'package:tplanner/core/utils/date_input.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
+import 'package:tplanner/features/checklist/ui/checklist_category_label.dart';
 import 'package:tplanner/features/documents/ui/item_documents_section.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
 /// Modulo per creare o modificare una voce della checklist.
 ///
 /// - [itemId] null: nuova voce, nella categoria [categoryId] se indicata,
-///   altrimenti nella prima;
+///   altrimenti nella prima (Preparazione viaggio);
 /// - [itemId] presente: modifica di quella voce, con il pulsante Elimina.
+///
+/// La categoria si sceglie fra le due fisse con due `ChoiceChip`: in una
+/// riga che va a capo, così i nomi lunghi non si tagliano neanche su uno
+/// schermo stretto con il testo grande. Cambiando categoria la voce va in
+/// fondo alla nuova (lo fa `updateItem`).
 class ChecklistItemFormScreen extends ConsumerStatefulWidget {
   const ChecklistItemFormScreen({
     super.key,
@@ -78,7 +84,8 @@ class _ChecklistItemFormScreenState
     final categories = ref
         .read(checklistCategoriesProvider(widget.tripId))
         .value;
-    if (categories == null) return;
+    // Vuote solo per un attimo, mentre la Checklist crea quelle fisse.
+    if (categories == null || categories.isEmpty) return;
     ChecklistItem? item;
     if (_isEdit) {
       item = ref.read(checklistItemProvider(widget.itemId!)).value;
@@ -297,26 +304,10 @@ class _ChecklistItemFormScreenState
                     validator: textValidator(context, max: 200),
                   ),
                   const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
-                    // Occupa tutta la larghezza: un nome lungo va in
-                    // ellissi invece di sforare lo schermo.
-                    isExpanded: true,
-                    initialValue: _categoryId,
-                    decoration: InputDecoration(
-                      labelText: l10n.checklistItemCategory,
-                    ),
-                    items: [
-                      for (final c in categories)
-                        DropdownMenuItem(
-                          value: c.id,
-                          child: Text(
-                            c.name,
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 1,
-                          ),
-                        ),
-                    ],
-                    onChanged: (id) => setState(() => _categoryId = id),
+                  _CategoryPicker(
+                    categories: categories,
+                    selectedId: _categoryId,
+                    onSelected: (id) => setState(() => _categoryId = id),
                   ),
                   const SizedBox(height: 24),
                   InkWell(
@@ -368,6 +359,50 @@ class _ChecklistItemFormScreenState
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// "Categoria" e, sotto, un `ChoiceChip` per ciascuna delle due categorie
+/// fisse (selezionata quella attuale).
+class _CategoryPicker extends StatelessWidget {
+  const _CategoryPicker({
+    required this.categories,
+    required this.selectedId,
+    required this.onSelected,
+  });
+
+  final List<ChecklistCategory> categories;
+  final String? selectedId;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Text(
+          l10n.checklistItemCategory,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final c in categories)
+              ChoiceChip(
+                label: Text(checklistCategoryLabel(l10n, c)),
+                selected: c.id == selectedId,
+                onSelected: (_) => onSelected(c.id),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

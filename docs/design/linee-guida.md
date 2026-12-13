@@ -215,14 +215,17 @@ destra, 16 px sopra la barra in basso.
   `secondaryContainer`, nome, "date · N notti", freccia.
 
 ### Checklist
-- In cima una riga con "Checklist", il totale "fatte/totali" (cifre tabulari) e
-  il menu ⋮ con **Nuova categoria** e **Ordina categorie** (pagina con le
-  categorie trascinabili dalla maniglia).
+- Due categorie **fisse**, sempre in quest'ordine e sempre visibili anche se
+  vuote: **"Preparazione viaggio"** e **"Durante il viaggio"** (nome dalle
+  traduzioni in base a `kind`, con `checklistCategoryLabel`). Non si creano,
+  rinominano, cancellano né riordinano; la Checklist crea quelle che mancano
+  all'apertura (una volta per viaggio).
+- In cima una riga alta 48 con "Checklist" e il totale "fatte/totali" (cifre
+  tabulari); niente menu.
 - Una sezione per categoria: freccia (▾ aperta, ▸ chiusa) e nome in
   `titleSmall` `primary`, "fatte/totali" in `labelMedium` e menu ⋮
-  (**Aggiungi voce qui**, **Rinomina**, **Cancella**, con conferma se ha voci;
-  sotto una linea, **Ordina per scadenza** / **Ordine manuale** con la spunta
-  sul modo attuale). Dopo il nome, in piccolo (`labelSmall`, `onSurfaceVariant`),
+  (**Aggiungi voce qui**; sotto una linea, **Ordina per scadenza** /
+  **Ordine manuale** con la spunta sul modo attuale). Dopo il nome, in piccolo (`labelSmall`, `onSurfaceVariant`),
   "· per scadenza" o "· manuale".
   Un tocco sul nome chiude o apre la categoria; da chiusa i conteggi restano.
   Una categoria vuota mostra "Nessuna voce".
@@ -251,13 +254,17 @@ destra, 16 px sopra la barra in basso.
   suggerimento non si apre con la pressione lunga, che resta al trascinamento;
   anche lo swipe partito dalla graffetta muove la riga. Le pagine dei documenti
   si aprono sopra la scheda Checklist (indietro si torna lì).
+- Nel modulo della voce la categoria si sceglie con due `ChoiceChip` in un
+  `Wrap` sotto l'etichetta "Categoria" (`bodySmall`, `onSurfaceVariant`): a
+  320 pt con il testo grande vanno a capo invece di tagliare i nomi (un
+  `SegmentedButton` li taglierebbe). Cambiando categoria la voce va in fondo
+  alla nuova.
 - Nel modulo di una voce già salvata c'è la sezione **Documenti** come
   nell'itinerario (Scollega, "Allega documento" → Da File / Da Foto / Già nel
   viaggio).
 - Lo stato aperto/chiuso di categorie e "Completate" resta finché l'app è
   aperta (anche uscendo dal viaggio e rientrando), ma non si salva.
-- FAB "Nuova voce". Senza categorie: stato vuoto con il pulsante
-  "Nuova categoria", e il FAB chiede prima il nome di una categoria.
+- FAB "Nuova voce": apre il modulo su "Preparazione viaggio".
 
 ### Barra con Annulla
 Dopo un'azione che si può annullare (voce spuntata, voce eliminata) compare in

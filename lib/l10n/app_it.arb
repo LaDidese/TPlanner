@@ -177,12 +177,8 @@
       "text": { "type": "String" }
     }
   },
-  "checklistDefaultBooking": "Da prenotare",
-  "checklistDefaultDocuments": "Documenti",
-  "checklistDefaultClothes": "Vestiti",
-  "checklistDefaultToiletries": "Igiene",
-  "checklistDefaultElectronics": "Elettronica",
-  "checklistDefaultMisc": "Varie",
+  "checklistCategoryPreparation": "Preparazione viaggio",
+  "checklistCategoryDuring": "Durante il viaggio",
   "checklistItemNew": "Nuova voce",
   "checklistItemEdit": "Modifica voce",
   "checklistItemNotFound": "Questa voce non esiste più",
@@ -203,23 +199,10 @@
       "total": { "type": "int" }
     }
   },
-  "checklistNewCategory": "Nuova categoria",
-  "checklistReorderCategories": "Ordina categorie",
   "checklistAddItemHere": "Aggiungi voce qui",
   "checklistQuickAdd": "Aggiungi voce",
   "checklistQuickAddHint": "Nuova voce, poi Invio",
-  "checklistRenameCategory": "Rinomina",
-  "checklistDeleteCategory": "Cancella",
-  "checklistCategoryName": "Nome della categoria",
   "checklistCategoryEmpty": "Nessuna voce",
-  "checklistNoCategories": "Nessuna categoria. Creane una per iniziare.",
-  "checklistDeleteCategoryConfirm": "{count, plural, =1{Cancellare «{name}» e la sua voce?} other{Cancellare «{name}» e le sue {count} voci?}}",
-  "@checklistDeleteCategoryConfirm": {
-    "placeholders": {
-      "count": { "type": "int" },
-      "name": { "type": "String" }
-    }
-  },
   "checklistDueDate": "entro {date}",
   "@checklistDueDate": {
     "placeholders": {

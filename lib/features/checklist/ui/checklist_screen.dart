@@ -10,7 +10,6 @@ import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
-import 'package:tplanner/features/checklist/ui/category_name_dialog.dart';
 import 'package:tplanner/features/checklist/ui/checklist_done_bar.dart';
 import 'package:tplanner/features/checklist/ui/checklist_drag.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_row.dart';
@@ -21,12 +20,12 @@ import 'package:tplanner/features/documents/ui/add_document_sheet.dart';
 import 'package:tplanner/features/documents/ui/item_documents_section.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
-/// Le azioni del menu ⋮ in cima alla pagina.
-enum _TopAction { newCategory, reorder }
-
-/// La scheda Checklist: una sezione per categoria (nell'ordine scelto),
-/// ognuna con le sue voci da spuntare. In cima il totale "fatte/totali"
-/// e il menu con Nuova categoria e Ordina categorie.
+/// La scheda Checklist: le due categorie fisse ("Preparazione viaggio" e
+/// "Durante il viaggio"), sempre visibili anche se vuote, ognuna con le
+/// sue voci da spuntare. In cima il totale "fatte/totali".
+///
+/// All'apertura crea le categorie fisse che mancano
+/// (`checklistFixedCategoriesProvider`, una volta per viaggio).
 ///
 /// Una voce da fare si trascina tenendola premuta: dentro una categoria
 /// manuale cambia posizione, su un'altra categoria ci si sposta (nel punto
@@ -64,6 +63,19 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
   void initState() {
     super.initState();
     _repo = ref.read(checklistRepositoryProvider);
+    // Rete di sicurezza: le due categorie fisse ci devono essere. Il
+    // provider resta in memoria, quindi si scrive una volta per viaggio.
+    ref.read(checklistFixedCategoriesProvider(_tripId));
+  }
+
+  @override
+  void didUpdateWidget(ChecklistScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Stessa pagina riusata per un altro viaggio (es. da un indirizzo
+    // diretto): anche lì le categorie fisse ci devono essere.
+    if (oldWidget.tripId != widget.tripId) {
+      ref.read(checklistFixedCategoriesProvider(_tripId));
+    }
   }
 
   @override
@@ -218,42 +230,6 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
     _autoScroller = null;
   }
 
-  /// Chiede il nome e crea una categoria in fondo. Restituisce il suo ID,
-  /// o null se l'utente annulla o il salvataggio non riesce.
-  Future<String?> _newCategory() async {
-    final repo = _repo;
-    final name = await showCategoryNameDialog(context);
-    if (name == null) return null;
-    try {
-      return await repo.createCategory(tripId: _tripId, name: name);
-    } catch (e) {
-      if (mounted) showSaveError(context, e);
-      return null;
-    }
-  }
-
-  /// Il pulsante +: senza categorie, prima se ne crea una e poi si apre
-  /// il modulo della voce già su quella.
-  Future<void> _newItem(ChecklistView? view) async {
-    if (view != null && view.sections.isEmpty) {
-      final id = await _newCategory();
-      if (id != null && mounted) {
-        context.go('$_base/items/new?category=$id');
-      }
-      return;
-    }
-    context.go('$_base/items/new');
-  }
-
-  Future<void> _onTopAction(_TopAction action) async {
-    switch (action) {
-      case _TopAction.newCategory:
-        await _newCategory();
-      case _TopAction.reorder:
-        context.go('$_base/categories');
-    }
-  }
-
   Future<void> _onCategoryAction(
     ChecklistSection section,
     ChecklistCategoryAction action,
@@ -263,13 +239,6 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
     switch (action) {
       case ChecklistCategoryAction.addItem:
         context.go('$_base/items/new?category=${category.id}');
-      case ChecklistCategoryAction.rename:
-        final name = await showCategoryNameDialog(
-          context,
-          initialName: category.name,
-        );
-        if (name == null || !mounted) return;
-        await _write(() => repo.renameCategory(category.id, name));
       case ChecklistCategoryAction.sortByDue:
         await _write(
           () => repo.setSortMode(category.id, ChecklistSortMode.due),
@@ -278,45 +247,7 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
         await _write(
           () => repo.setSortMode(category.id, ChecklistSortMode.manual),
         );
-      case ChecklistCategoryAction.delete:
-        // Si chiede conferma solo se ci sono voci da perdere.
-        if (section.totalCount > 0) {
-          final confirmed = await _confirmDelete(section);
-          if (confirmed != true || !mounted) return;
-        }
-        // Via la barra Annulla di una voce eliminata prima: rimetterebbe
-        // una voce senza la sua categoria.
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        await _write(() => repo.deleteCategory(category.id));
     }
-  }
-
-  Future<bool?> _confirmDelete(ChecklistSection section) {
-    final l10n = AppLocalizations.of(context);
-    return showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: Text(
-          l10n.checklistDeleteCategoryConfirm(
-            section.totalCount,
-            section.category.name,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.formCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-            ),
-            child: Text(l10n.checklistDeleteCategory),
-          ),
-        ],
-      ),
-    );
   }
 
   /// La sezione senza le voci appena eliminate con lo swipe.
@@ -413,7 +344,7 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
       floatingActionButton: FloatingActionButton.extended(
         // Finché la vista non è caricata non so se esistono categorie:
         // meglio non fare nulla che aprire il modulo sbagliato.
-        onPressed: view == null ? null : () => _newItem(view),
+        onPressed: view == null ? null : () => context.go('$_base/items/new'),
         icon: const Icon(Icons.add),
         label: Text(l10n.checklistItemNew),
       ),
@@ -422,14 +353,12 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
         error: (error, _) => Center(child: Text(error.toString())),
         data: (view) => Column(
           children: [
-            _Toolbar(
-              done: view.doneCount,
-              total: view.totalCount,
-              onAction: _onTopAction,
-            ),
+            _Toolbar(done: view.doneCount, total: view.totalCount),
             Expanded(
+              // Senza categorie: le sta creando
+              // `checklistFixedCategoriesProvider`, arrivano a momenti.
               child: view.sections.isEmpty
-                  ? _NoCategories(onNew: _newCategory)
+                  ? const Center(child: CircularProgressIndicator())
                   : Listener(
                       onPointerMove: _onPointerMove,
                       onPointerUp: _stopAutoScroll,
@@ -457,92 +386,41 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
   }
 }
 
-/// Riga in cima: titolo della scheda, totale "fatte/totali" e menu ⋮.
+/// Riga in cima: titolo della scheda e totale "fatte/totali".
 class _Toolbar extends StatelessWidget {
-  const _Toolbar({
-    required this.done,
-    required this.total,
-    required this.onAction,
-  });
+  const _Toolbar({required this.done, required this.total});
 
   final int done;
   final int total;
-  final ValueChanged<_TopAction> onAction;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(left: AppSpacing.page, right: 4, top: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              l10n.tabChecklist,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium,
-            ),
-          ),
-          Text(
-            l10n.checklistProgress(done, total),
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          PopupMenuButton<_TopAction>(
-            icon: const Icon(Icons.more_vert),
-            onSelected: onAction,
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: _TopAction.newCategory,
-                child: Text(l10n.checklistNewCategory),
-              ),
-              PopupMenuItem(
-                value: _TopAction.reorder,
-                child: Text(l10n.checklistReorderCategories),
-              ),
-            ],
-          ),
-        ],
+      padding: const EdgeInsets.only(
+        left: AppSpacing.page,
+        right: AppSpacing.page,
+        top: 4,
       ),
-    );
-  }
-}
-
-/// Stato vuoto quando l'utente ha cancellato tutte le categorie.
-class _NoCategories extends StatelessWidget {
-  const _NoCategories({required this.onNew});
-
-  final VoidCallback onNew;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      // Alta come prima, quando c'era il menu ⋮ (48).
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
           children: [
-            Icon(
-              Icons.checklist_outlined,
-              size: 64,
-              color: theme.colorScheme.primary,
+            Expanded(
+              child: Text(
+                l10n.tabChecklist,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium,
+              ),
             ),
-            const SizedBox(height: 16),
             Text(
-              l10n.checklistNoCategories,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 16),
-            FilledButton.tonalIcon(
-              onPressed: onNew,
-              icon: const Icon(Icons.create_new_folder_outlined),
-              label: Text(l10n.checklistNewCategory),
+              l10n.checklistProgress(done, total),
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ],
         ),

@@ -28,6 +28,7 @@ import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 import 'package:tplanner/features/trips/ui/trip_shell.dart';
 
+import '../../helpers/fixed_categories.dart';
 import '../../helpers/settle.dart';
 import 'documents_test_helpers.dart';
 
@@ -345,10 +346,7 @@ void main() {
       await openApp(tester);
       final checklistItem = (await tester.runAsync(() async {
         final repo = ChecklistRepository(db);
-        final category = await repo.createCategory(
-          tripId: tripId,
-          name: 'Da prenotare',
-        );
+        final category = await fixedCategoryId(db, tripId);
         return repo.createItem(
           tripId: tripId,
           categoryId: category,
