@@ -84,3 +84,19 @@ Documenti offline (spec `2026-12-12-documenti-design.md`, ramo `documenti`).
   accessibile e coerente con le linee guida.
 - Il provider per sapere quali voci hanno documenti senza una query per riga.
 - Testi esatti in `app_it.arb`.
+
+## Aggiornamento del 13 dicembre 2026 — scegliere la voce della checklist dal documento
+Richiesta di Davide dopo la prova: dal modulo del documento si deve poter **collegare il
+documento a una voce della checklist già esistente**, oppure a nessuna.
+- Nel modulo, sotto "Voce dell'itinerario", un menu **"Voce della checklist"**: "Nessuna" più
+  tutte le voci (non cancellate) del viaggio raggruppate per categoria (intestazioni non
+  selezionabili, nell'ordine delle categorie e delle voci della pagina Checklist); le voci
+  spuntate hanno un segno ✓.
+- La scelta vale **al Salva** (come il menu dell'itinerario), sia per i documenti nuovi sia
+  per quelli esistenti. Sostituisce la riga "Checklist · titolo" con "Scollega" immediato.
+- Documento nuovo da Altro → Documenti: "Nessuna". Da "Allega" nella checklist: la voce già
+  scelta.
+- Un documento ha al massimo una voce della checklist (invariato).
+- Voce collegata poi cancellata: il menu mostra "Nessuna" (la voce non c'è più tra le scelte);
+  salvando senza toccare il menu il collegamento nel database resta com'è (così l'Annulla della
+  checklist continua a funzionare). Scelta di Claude.
