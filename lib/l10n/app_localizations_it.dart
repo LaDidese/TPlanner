@@ -668,4 +668,36 @@ class AppLocalizationsIt extends AppLocalizations {
   String documentChecklistPlace(String title) {
     return 'Checklist · $title';
   }
+
+  @override
+  String get radarTitle => 'Radar pioggia';
+
+  @override
+  String radarTitleAt(String time) {
+    return 'Radar pioggia · $time';
+  }
+
+  @override
+  String get radarAddPosition => 'Aggiungi la posizione della tappa';
+
+  @override
+  String get radarUnavailable => 'Radar non disponibile';
+
+  @override
+  String get radarUnavailableOffline => 'Radar non disponibile offline';
+
+  @override
+  String get radarPlay => 'Riproduci';
+
+  @override
+  String get radarPause => 'Pausa';
+
+  @override
+  String get radarPastLabel => '−2 h';
+
+  @override
+  String get radarNowLabel => 'adesso';
+
+  @override
+  String get radarOpenWindy => 'Apri in Windy';
 }

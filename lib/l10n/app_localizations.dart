@@ -1188,6 +1188,66 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Checklist · {title}'**
   String documentChecklistPlace(String title);
+
+  /// No description provided for @radarTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Radar pioggia'**
+  String get radarTitle;
+
+  /// No description provided for @radarTitleAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Radar pioggia · {time}'**
+  String radarTitleAt(String time);
+
+  /// No description provided for @radarAddPosition.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi la posizione della tappa'**
+  String get radarAddPosition;
+
+  /// No description provided for @radarUnavailable.
+  ///
+  /// In it, this message translates to:
+  /// **'Radar non disponibile'**
+  String get radarUnavailable;
+
+  /// No description provided for @radarUnavailableOffline.
+  ///
+  /// In it, this message translates to:
+  /// **'Radar non disponibile offline'**
+  String get radarUnavailableOffline;
+
+  /// No description provided for @radarPlay.
+  ///
+  /// In it, this message translates to:
+  /// **'Riproduci'**
+  String get radarPlay;
+
+  /// No description provided for @radarPause.
+  ///
+  /// In it, this message translates to:
+  /// **'Pausa'**
+  String get radarPause;
+
+  /// No description provided for @radarPastLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'−2 h'**
+  String get radarPastLabel;
+
+  /// No description provided for @radarNowLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'adesso'**
+  String get radarNowLabel;
+
+  /// No description provided for @radarOpenWindy.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri in Windy'**
+  String get radarOpenWindy;
 }
 
 class _AppLocalizationsDelegate

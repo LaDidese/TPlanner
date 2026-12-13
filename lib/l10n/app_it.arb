@@ -309,5 +309,20 @@
     "placeholders": {
       "title": { "type": "String" }
     }
-  }
+  },
+  "radarTitle": "Radar pioggia",
+  "radarTitleAt": "Radar pioggia · {time}",
+  "@radarTitleAt": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "radarAddPosition": "Aggiungi la posizione della tappa",
+  "radarUnavailable": "Radar non disponibile",
+  "radarUnavailableOffline": "Radar non disponibile offline",
+  "radarPlay": "Riproduci",
+  "radarPause": "Pausa",
+  "radarPastLabel": "−2 h",
+  "radarNowLabel": "adesso",
+  "radarOpenWindy": "Apri in Windy"
 }
