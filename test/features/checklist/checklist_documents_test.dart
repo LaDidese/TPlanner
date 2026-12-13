@@ -57,6 +57,8 @@ void main() {
     WidgetTester tester, {
     List<String> items = const ['Voli', 'Hotel'],
     bool manual = false,
+    DateTime? dueDate,
+    double width = 400,
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
@@ -89,11 +91,12 @@ void main() {
           tripId: tripId,
           categoryId: categoryId,
           title: title,
+          dueDate: dueDate,
         ),
       ))!;
     }
 
-    tester.view.physicalSize = const Size(1200, 3600);
+    tester.view.physicalSize = Size(width * 3, 3600);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
@@ -179,6 +182,28 @@ void main() {
       ))!;
       expect(items.firstWhere((i) => i.title == 'Voli').done, isFalse);
       expect(find.byType(SnackBar), findsNothing);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('Allega dopo essere usciti dal viaggio: niente errori, '
+        'non si apre niente', (tester) async {
+      await openApp(tester);
+      await tester.tap(circleOf('Voli'));
+      await settleIo(tester);
+      expect(snackButton('Allega'), findsOneWidget);
+
+      // La barra sta nel ScaffoldMessenger dell'app: sopravvive alla
+      // Checklist per qualche secondo.
+      appRouter.go('/trips');
+      await settleIo(tester);
+      expect(find.byType(ChecklistScreen), findsNothing);
+      expect(snackButton('Allega'), findsOneWidget);
+
+      await tester.tap(snackButton('Allega'));
+      await settleIo(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Da File'), findsNothing);
+      expect(find.byType(DocumentFormScreen), findsNothing);
       await closeDatabase(tester, db.close);
     });
 
@@ -325,6 +350,33 @@ void main() {
         find.byType(TripShell, skipOffstage: false),
       );
       expect(shell.navigationShell.currentIndex, 2);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('schermo stretto (320): titolo lungo, scadenza passata, '
+        'graffetta e maniglia senza sforare', (tester) async {
+      const long =
+          'Prenotare i biglietti aerei di andata e ritorno per tutto il '
+          'gruppo con bagaglio in stiva';
+      await openApp(
+        tester,
+        items: const [long, 'Hotel'],
+        manual: true,
+        dueDate: DateTime.utc(2027, 5, 1),
+        width: 320,
+      );
+      await addDocument(tester, 'Biglietto', checklistItemId: itemIds[long]);
+      await settleIo(tester);
+
+      expect(clipOf(long), findsOneWidget);
+      expect(find.byIcon(Icons.warning_amber), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+
+      // Anche la barra con due azioni sta nello schermo.
+      await tester.tap(circleOf(long));
+      await settleIo(tester);
+      expect(snackButton('Allega'), findsOneWidget);
+      expect(tester.takeException(), isNull);
       await closeDatabase(tester, db.close);
     });
 

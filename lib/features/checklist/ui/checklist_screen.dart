@@ -135,7 +135,12 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
   /// "Allega" dalla barra di [item]: Da File / Da Foto, poi il modulo del
   /// documento con la voce già collegata. [item] è quello della barra
   /// toccata, non l'ultima voce spuntata.
+  ///
+  /// La barra sta nel ScaffoldMessenger dell'app e può restare qualche
+  /// secondo dopo che si è usciti dalla Checklist: allora non si apre
+  /// niente (il context della pagina non c'è più).
   Future<void> _attach(ChecklistItem item) async {
+    if (!mounted) return;
     final picked = await showAddDocumentSheet(context);
     if (picked == null || !mounted) return;
     // Il percorso passa come `extra`, mai nell'indirizzo; la voce sì.
