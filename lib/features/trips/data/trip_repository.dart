@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/utils/dates.dart';
+import '../../checklist/data/checklist_repository.dart';
 
 /// Unico punto di accesso ai viaggi salvati nel database locale.
 ///
@@ -35,8 +36,8 @@ class TripRepository {
   /// Crea un viaggio e restituisce il suo ID.
   ///
   /// Le date vengono convertite in giorni del calendario UTC.
-  /// Insieme al viaggio crea una categoria della checklist per ogni nome
-  /// in [defaultCategoryNames] (`position` 0..n-1), tutto in una
+  /// Insieme al viaggio crea le due categorie fisse della checklist
+  /// (vedi `ChecklistRepository.ensureFixedCategories`), tutto in una
   /// transazione: se una categoria fallisce non resta nemmeno il viaggio.
   /// Lancia [ArgumentError] se la fine è prima dell'inizio.
   Future<String> createTrip({
@@ -46,7 +47,6 @@ class TripRepository {
     required DateTime endDate,
     required String timeZone,
     required String baseCurrency,
-    required List<String> defaultCategoryNames,
   }) async {
     final start = calendarDateUtc(startDate);
     final end = calendarDateUtc(endDate);
@@ -67,17 +67,7 @@ class TripRepository {
               baseCurrency: baseCurrency.toUpperCase(),
             ),
           );
-      for (final (i, name) in defaultCategoryNames.indexed) {
-        await _db
-            .into(_db.checklistCategories)
-            .insert(
-              ChecklistCategoriesCompanion.insert(
-                tripId: row.id,
-                name: name,
-                position: i,
-              ),
-            );
-      }
+      await ChecklistRepository(_db).ensureFixedCategories(row.id);
       return row.id;
     });
   }

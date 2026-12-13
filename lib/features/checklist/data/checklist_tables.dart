@@ -11,7 +11,17 @@ enum ChecklistSortMode {
   manual,
 }
 
-/// Categoria della checklist di un viaggio (es. "Documenti").
+/// Le due categorie fisse di ogni viaggio, in quest'ordine.
+enum ChecklistCategoryKind {
+  /// "Preparazione viaggio": cose da fare prima di partire.
+  preparation,
+
+  /// "Durante il viaggio".
+  during,
+}
+
+/// Categoria della checklist di un viaggio: ogni viaggio ne ha due, fisse
+/// (vedi [ChecklistCategoryKind]).
 ///
 /// Drift genera da questa definizione la classe `ChecklistCategory`.
 @DataClassName('ChecklistCategory')
@@ -19,7 +29,16 @@ class ChecklistCategories extends Table with SyncColumns {
   /// Viaggio a cui appartiene la categoria (`Trips.id`).
   TextColumn get tripId => text()();
 
+  /// Resta per compatibilità e contiene il nome di [kind]: il nome mostrato
+  /// viene dalle traduzioni in base a [kind].
   TextColumn get name => text().withLength(min: 1, max: 100)();
+
+  /// Quale delle due categorie fisse è (`'preparation'` o `'during'`).
+  /// Il default serve solo ad aggiungere la colonna alle righe esistenti
+  /// nella migrazione alla versione 7, che poi scrive i valori giusti.
+  TextColumn get kind => textEnum<ChecklistCategoryKind>().withDefault(
+    const Constant('preparation'),
+  )();
 
   /// Ordine di visualizzazione, da 0 in su.
   IntColumn get position => integer()();

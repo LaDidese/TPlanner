@@ -37,9 +37,11 @@ class AppDatabase extends _$AppDatabase {
   /// 2. tabelle `stops` e `itinerary_items` (pagina Itinerario);
   /// 3. tabelle `checklist_categories` e `checklist_items` (pagina Checklist);
   /// 4. `sort_mode` sulle categorie e `position` sulle voci della checklist;
-  /// 5. tabella `documents` (documenti offline).
+  /// 5. tabella `documents` (documenti offline);
+  /// 6. `checklist_item_id` sui documenti (documento collegato a una voce);
+  /// 7. `kind` sulle categorie: ogni viaggio ha le due categorie fisse.
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   /// Come passare da una versione all'altra senza perdere i dati.
   ///
@@ -58,33 +60,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 3) {
         await m.createTable(checklistCategories);
         await m.createTable(checklistItems);
-        // I viaggi già esistenti ricevono le categorie pronte. I nomi sono
-        // letterali italiani perché la migrazione non ha le traduzioni
-        // (AppLocalizations richiede un contesto).
-        const names = [
-          'Da prenotare',
-          'Documenti',
-          'Vestiti',
-          'Igiene',
-          'Elettronica',
-          'Varie',
-        ];
-        // Leggo solo gli ID con SQL diretto: la tabella `trips` attuale
-        // potrebbe avere colonne che nella versione 2 non esistevano.
-        final tripRows = await customSelect(
-          'SELECT id FROM trips WHERE deleted_at IS NULL',
-        ).get();
-        for (final row in tripRows) {
-          final tripId = row.read<String>('id');
-          for (final (i, name) in names.indexed) {
-            await into(checklistCategories).insert(
-              ChecklistCategoriesCompanion.insert(
-                tripId: tripId,
-                name: name,
-                position: i,
-              ),
-            );
-          }
+        // I viaggi già esistenti (non cancellati) ricevono subito le due
+        // categorie fisse.
+        for (final tripId in await _liveTripIds()) {
+          await _insertFixedCategories(tripId);
         }
       }
       // Chi arriva da prima della 3 ha già le colonne nuove: le tabelle
@@ -117,8 +96,94 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 5 && from < 6) {
         await m.addColumn(documents, documents.checklistItemId);
       }
+      // Le categorie libere diventano le due fisse: solo per chi aveva già
+      // le categorie (da v3); da prima nascono già fisse (vedi sopra).
+      if (from >= 3 && from < 7) {
+        await m.addColumn(checklistCategories, checklistCategories.kind);
+        for (final tripId in await _liveTripIds()) {
+          await _convertToFixedCategories(tripId);
+        }
+      }
     },
   );
+
+  /// ID dei viaggi non cancellati, letti con SQL diretto (serve nelle
+  /// migrazioni, quando le tabelle possono essere di una versione vecchia).
+  Future<List<String>> _liveTripIds() async {
+    final rows = await customSelect(
+      'SELECT id FROM trips WHERE deleted_at IS NULL',
+    ).get();
+    return [for (final row in rows) row.read<String>('id')];
+  }
+
+  /// Crea le due categorie fisse di un viaggio (`position` 0 e 1, ordine
+  /// per scadenza, ID nuovi come sempre con `newId()`) e restituisce l'ID
+  /// di "Preparazione viaggio". Il nome è quello di `kind`.
+  Future<String> _insertFixedCategories(String tripId) async {
+    String? preparationId;
+    for (final kind in ChecklistCategoryKind.values) {
+      final id = newId();
+      await into(checklistCategories).insert(
+        ChecklistCategoriesCompanion.insert(
+          id: Value(id),
+          tripId: tripId,
+          name: kind.name,
+          kind: Value(kind),
+          position: kind.index,
+        ),
+      );
+      if (kind == ChecklistCategoryKind.preparation) preparationId = id;
+    }
+    return preparationId!;
+  }
+
+  /// Migrazione alla v7 di un viaggio: crea le due categorie fisse, sposta
+  /// in "Preparazione viaggio" tutte le voci non cancellate delle vecchie
+  /// categorie (in ordine di categoria, poi di voce; posizioni da 0) e
+  /// cancella le vecchie categorie (morbido). Le voci cancellate restano
+  /// dove sono; gli ID delle voci non cambiano, quindi i documenti
+  /// collegati restano collegati.
+  Future<void> _convertToFixedCategories(String tripId) async {
+    final now = nowUtc();
+    // Lette prima di creare quelle nuove: sono tutte e sole le vecchie.
+    final oldCategories = await customSelect(
+      'SELECT id FROM checklist_categories '
+      'WHERE trip_id = ? AND deleted_at IS NULL '
+      'ORDER BY position, created_at, id',
+      variables: [Variable.withString(tripId)],
+    ).get();
+    final preparationId = await _insertFixedCategories(tripId);
+
+    var position = 0;
+    for (final category in oldCategories) {
+      final categoryId = category.read<String>('id');
+      final items = await customSelect(
+        'SELECT id FROM checklist_items '
+        'WHERE category_id = ? AND deleted_at IS NULL '
+        'ORDER BY position, created_at, id',
+        variables: [Variable.withString(categoryId)],
+      ).get();
+      for (final item in items) {
+        await (update(
+          checklistItems,
+        )..where((i) => i.id.equals(item.read<String>('id')))).write(
+          ChecklistItemsCompanion(
+            categoryId: Value(preparationId),
+            position: Value(position++),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+      await (update(
+        checklistCategories,
+      )..where((c) => c.id.equals(categoryId))).write(
+        ChecklistCategoriesCompanion(
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+        ),
+      );
+    }
+  }
 
   static QueryExecutor _openConnection() {
     // Crea o apre "tplanner.sqlite" nella cartella dei dati dell'app.

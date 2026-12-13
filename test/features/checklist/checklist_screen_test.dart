@@ -22,6 +22,7 @@ import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 
 import '../../helpers/localized_app.dart';
+import '../../helpers/named_categories.dart';
 import '../../helpers/settle.dart';
 
 /// Le sei categorie pronte di un viaggio nuovo, nell'ordine.
@@ -60,9 +61,9 @@ void main() {
         endDate: DateTime(2027, 5, 15),
         timeZone: 'Europe/Rome',
         baseCurrency: 'EUR',
-        defaultCategoryNames: _defaults,
       ),
     ))!;
+    await tester.runAsync(() => useNamedCategories(db, tripId, _defaults));
     final cats = (await tester.runAsync(
       () => repo.watchCategories(tripId).first,
     ))!;
@@ -625,9 +626,15 @@ void main() {
         endDate: DateTime(2027, 5, 15),
         timeZone: 'Europe/Rome',
         baseCurrency: 'EUR',
-        defaultCategoryNames: const ['Documenti', 'Vestiti', 'Varie'],
       ),
     ))!;
+    await tester.runAsync(
+      () => useNamedCategories(db, tripId, const [
+        'Documenti',
+        'Vestiti',
+        'Varie',
+      ]),
+    );
     await tester.pumpWidget(
       ProviderScope(
         overrides: [appDatabaseProvider.overrideWithValue(db)],
@@ -673,9 +680,9 @@ void main() {
         endDate: DateTime(2027, 5, 15),
         timeZone: 'Europe/Rome',
         baseCurrency: 'EUR',
-        defaultCategoryNames: const [],
       ),
     ))!;
+    await tester.runAsync(() => useNamedCategories(db, tripId, const []));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [appDatabaseProvider.overrideWithValue(db)],

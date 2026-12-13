@@ -24,6 +24,32 @@ class ChecklistRepository {
     return query.watch();
   }
 
+  /// Crea, in una transazione, le categorie fisse del viaggio che mancano
+  /// (fra quelle non cancellate): `name` = nome di [ChecklistCategoryKind],
+  /// `position` 0 per la preparazione e 1 per "durante", ordine per
+  /// scadenza. Chiamarla di nuovo non crea doppioni.
+  Future<void> ensureFixedCategories(String tripId) async {
+    await _db.transaction(() async {
+      final existing = await (_db.select(
+        _db.checklistCategories,
+      )..where((c) => c.tripId.equals(tripId) & c.deletedAt.isNull())).get();
+      final present = {for (final c in existing) c.kind};
+      for (final kind in ChecklistCategoryKind.values) {
+        if (present.contains(kind)) continue;
+        await _db
+            .into(_db.checklistCategories)
+            .insert(
+              ChecklistCategoriesCompanion.insert(
+                tripId: tripId,
+                name: kind.name,
+                kind: Value(kind),
+                position: kind.index,
+              ),
+            );
+      }
+    });
+  }
+
   /// Crea una categoria in fondo all'elenco e restituisce il suo ID.
   Future<String> createCategory({
     required String tripId,

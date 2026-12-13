@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
 import 'package:tplanner/features/today/data/today_view.dart';
 
@@ -51,6 +52,7 @@ ChecklistCategory cat(String id, int position) => ChecklistCategory(
   updatedAt: d(1),
   tripId: 't',
   name: id,
+  kind: ChecklistCategoryKind.preparation,
   position: position,
   sortMode: 'due',
 );

@@ -22,6 +22,57 @@ void main() {
   Future<List<String>> names() async =>
       (await repo.watchCategories('t').first).map((c) => c.name).toList();
 
+  group('categorie fisse', () {
+    test('ensureFixedCategories crea preparazione e durante', () async {
+      await repo.ensureFixedCategories('t');
+      final cats = await repo.watchCategories('t').first;
+      expect(cats.map((c) => c.kind), [
+        ChecklistCategoryKind.preparation,
+        ChecklistCategoryKind.during,
+      ]);
+      expect(cats.map((c) => c.name), ['preparation', 'during']);
+      expect(cats.map((c) => c.position), [0, 1]);
+      expect(cats.map((c) => c.sortModeValue).toSet(), {ChecklistSortMode.due});
+    });
+
+    test('ensureFixedCategories due volte: sempre due categorie', () async {
+      await repo.ensureFixedCategories('t');
+      final first = await repo.watchCategories('t').first;
+      await repo.ensureFixedCategories('t');
+      final second = await repo.watchCategories('t').first;
+      expect(second, hasLength(2));
+      expect(second.map((c) => c.id), first.map((c) => c.id));
+    });
+
+    test('con solo "durante" crea "preparazione" a position 0', () async {
+      await repo.ensureFixedCategories('t');
+      final prep = (await repo.watchCategories('t').first).firstWhere(
+        (c) => c.kind == ChecklistCategoryKind.preparation,
+      );
+      // Tolgo "preparazione" (cancellazione morbida): resta solo "durante".
+      await repo.deleteCategory(prep.id);
+      expect((await repo.watchCategories('t').first).map((c) => c.kind), [
+        ChecklistCategoryKind.during,
+      ]);
+
+      await repo.ensureFixedCategories('t');
+      final cats = await repo.watchCategories('t').first;
+      expect(cats.map((c) => c.kind), [
+        ChecklistCategoryKind.preparation,
+        ChecklistCategoryKind.during,
+      ]);
+      expect(cats.first.position, 0);
+      expect(cats.first.id, isNot(prep.id));
+    });
+
+    test('le categorie di un altro viaggio non contano', () async {
+      await repo.ensureFixedCategories('altro');
+      await repo.ensureFixedCategories('t');
+      expect(await repo.watchCategories('t').first, hasLength(2));
+      expect(await repo.watchCategories('altro').first, hasLength(2));
+    });
+  });
+
   group('categorie', () {
     test('createCategory: position = massimo + 1, 0 se nessuna', () async {
       final first = await repo.createCategory(tripId: 't', name: '  A ');

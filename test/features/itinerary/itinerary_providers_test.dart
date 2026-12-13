@@ -53,7 +53,6 @@ void main() {
           endDate: DateTime(2027, 5, 15),
           timeZone: 'Europe/Rome',
           baseCurrency: 'EUR',
-          defaultCategoryNames: const [],
         );
     final repo = container.read(itineraryRepositoryProvider);
     await repo.createStop(

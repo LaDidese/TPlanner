@@ -13,6 +13,7 @@ import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
 import 'generated/schema_v6.dart' as v6;
+import 'generated/schema_v7.dart' as v7;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -102,9 +103,9 @@ void main() {
     );
   });
 
-  // Migrazione v2 -> v4 (passa dalla 3): i viaggi esistenti (non cancellati) ricevono le
-  // sei categorie pronte; quelli cancellati no.
-  test('da v2 a v4 i viaggi attivi ricevono le categorie pronte', () async {
+  // Migrazione v2 -> v7 (passa dalla 3): i viaggi esistenti (non
+  // cancellati) ricevono subito le due categorie fisse, e nient'altro.
+  test('da v2 a v7 i viaggi attivi ricevono le due categorie fisse', () async {
     const liveId = '0b6f6f0e-3c1a-4d2e-9f3a-1a2b3c4d5e6f';
     const deletedId = '1c7a7a1f-4d2b-4e3f-8a4b-2b3c4d5e6f70';
 
@@ -123,9 +124,9 @@ void main() {
 
     await verifier.testWithDataIntegrity(
       oldVersion: 2,
-      newVersion: 4,
+      newVersion: 7,
       createOld: v2.DatabaseAtV2.new,
-      createNew: v4.DatabaseAtV4.new,
+      createNew: v7.DatabaseAtV7.new,
       openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch.insert(oldDb.trips, trip(liveId));
@@ -138,27 +139,170 @@ void main() {
         final categories = await (newDb.select(
           newDb.checklistCategories,
         )..orderBy([(c) => OrderingTerm.asc(c.position)])).get();
-        expect(categories.map((c) => c.tripId).toSet(), {liveId});
-        expect(categories.map((c) => c.name), [
-          'Da prenotare',
-          'Documenti',
-          'Vestiti',
-          'Igiene',
-          'Elettronica',
-          'Varie',
-        ]);
-        expect(categories.map((c) => c.position), [0, 1, 2, 3, 4, 5]);
-        expect(categories.every((c) => c.id.isNotEmpty), isTrue);
-        expect(categories.map((c) => c.id).toSet(), hasLength(6));
+        expect(categories.map((c) => c.tripId), [liveId, liveId]);
+        expect(categories.map((c) => c.kind), ['preparation', 'during']);
+        expect(categories.map((c) => c.name), ['preparation', 'during']);
+        expect(categories.map((c) => c.position), [0, 1]);
+        expect(categories.map((c) => c.sortMode), ['due', 'due']);
+        expect(categories.map((c) => c.deletedAt), [null, null]);
+        expect(categories.map((c) => c.id).toSet(), hasLength(2));
         expect(await newDb.select(newDb.checklistItems).get(), isEmpty);
       },
     );
   });
 
-  // Migrazione v3 -> v4: ogni categoria resta "per scadenza" e le voci
-  // ricevono 0, 1, 2... nell'ordine di creazione.
+  // Migrazione v6 -> v7: le categorie libere diventano le due fisse. Tutte
+  // le voci non cancellate finiscono in "Preparazione viaggio" nell'ordine
+  // di prima; le vecchie categorie restano, cancellate (morbido).
+  test('da v6 a v7 le voci passano nella categoria di preparazione', () async {
+    const tripA = '0b6f6f0e-3c1a-4d2e-9f3a-1a2b3c4d5e6f';
+    const tripB = '1c7a7a1f-4d2b-4e3f-8a4b-2b3c4d5e6f70';
+    const prenotare = '2d8b8b2a-5e3c-4f40-9b5c-3c4d5e6f7081';
+    const vestiti = '3e9c9c3b-6f4d-4051-8c6d-4d5e6f708192';
+    const stamp = '2026-12-01T10:00:00.000Z';
+
+    v6.TripsData trip(String id) => v6.TripsData(
+      id: id,
+      createdAt: stamp,
+      updatedAt: stamp,
+      title: 'Viaggio $id',
+      destination: 'Tokyo',
+      startDate: '2027-04-01T00:00:00.000Z',
+      endDate: '2027-04-15T00:00:00.000Z',
+      timeZone: 'Asia/Tokyo',
+      baseCurrency: 'JPY',
+    );
+
+    v6.ChecklistCategoriesData category(String id, String name, int pos) =>
+        v6.ChecklistCategoriesData(
+          id: id,
+          createdAt: stamp,
+          updatedAt: stamp,
+          tripId: tripA,
+          name: name,
+          position: pos,
+          sortMode: 'manual',
+        );
+
+    v6.ChecklistItemsData item(
+      String id,
+      String categoryId,
+      int position, {
+      int done = 0,
+      String? deletedAt,
+    }) => v6.ChecklistItemsData(
+      id: id,
+      createdAt: stamp,
+      updatedAt: stamp,
+      deletedAt: deletedAt,
+      tripId: tripA,
+      categoryId: categoryId,
+      title: 'Voce $id',
+      done: done,
+      completedAt: done == 1 ? stamp : null,
+      position: position,
+    );
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 6,
+      newVersion: 7,
+      createOld: v6.DatabaseAtV6.new,
+      createNew: v7.DatabaseAtV7.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(oldDb.trips, trip(tripA));
+        batch.insert(oldDb.trips, trip(tripB));
+        // Inserite in ordine sparso: conta la posizione, non l'inserimento.
+        batch.insert(
+          oldDb.checklistCategories,
+          category(vestiti, 'Vestiti', 1),
+        );
+        batch.insert(
+          oldDb.checklistCategories,
+          category(prenotare, 'Da prenotare', 0),
+        );
+        batch.insert(
+          oldDb.checklistItems,
+          item('y1', vestiti, 1, deletedAt: '2026-12-02T10:00:00.000Z'),
+        );
+        batch.insert(oldDb.checklistItems, item('y0', vestiti, 0, done: 1));
+        batch.insert(oldDb.checklistItems, item('x1', prenotare, 1));
+        batch.insert(oldDb.checklistItems, item('x0', prenotare, 0));
+        batch.insert(
+          oldDb.documents,
+          v6.DocumentsData(
+            id: 'doc',
+            createdAt: stamp,
+            updatedAt: stamp,
+            tripId: tripA,
+            title: 'Biglietto',
+            kind: 'pdf',
+            fileName: 'doc.pdf',
+            checklistItemId: 'x1',
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        Future<List<v7.ChecklistCategoriesData>> liveCategories(
+          String tripId,
+        ) =>
+            (newDb.select(newDb.checklistCategories)
+                  ..where((c) => c.tripId.equals(tripId) & c.deletedAt.isNull())
+                  ..orderBy([(c) => OrderingTerm.asc(c.position)]))
+                .get();
+
+        final a = await liveCategories(tripA);
+        expect(a.map((c) => c.kind), ['preparation', 'during']);
+        expect(a.map((c) => c.name), ['preparation', 'during']);
+        expect(a.map((c) => c.position), [0, 1]);
+        expect(a.map((c) => c.sortMode), ['due', 'due']);
+        expect(
+          a.map((c) => c.id).toSet().intersection({prenotare, vestiti}),
+          isEmpty,
+        );
+        final preparation = a.first.id;
+
+        // Le vecchie categorie restano, cancellate.
+        final old = await (newDb.select(
+          newDb.checklistCategories,
+        )..where((c) => c.id.isIn([prenotare, vestiti]))).get();
+        expect(old, hasLength(2));
+        expect(old.every((c) => c.deletedAt != null), isTrue);
+
+        final items = {
+          for (final i in await newDb.select(newDb.checklistItems).get())
+            i.id: i,
+        };
+        // x0, x1, y0 in preparazione nell'ordine di prima, da 0.
+        for (final (pos, id) in ['x0', 'x1', 'y0'].indexed) {
+          expect(items[id]!.categoryId, preparation, reason: id);
+          expect(items[id]!.position, pos, reason: id);
+          expect(items[id]!.deletedAt, equals(null), reason: id);
+          expect(items[id]!.updatedAt, isNot(stamp), reason: id);
+        }
+        expect(items['y0']!.done, 1);
+        expect(items['y0']!.completedAt, stamp);
+        // La voce cancellata resta dov'era.
+        expect(items['y1']!.categoryId, vestiti);
+        expect(items['y1']!.position, 1);
+        expect(items['y1']!.deletedAt, '2026-12-02T10:00:00.000Z');
+        expect(items['y1']!.updatedAt, stamp);
+
+        final doc = (await newDb.select(newDb.documents).get()).single;
+        expect(doc.checklistItemId, 'x1');
+
+        final b = await liveCategories(tripB);
+        expect(b.map((c) => c.kind), ['preparation', 'during']);
+        expect(b.map((c) => c.position), [0, 1]);
+      },
+    );
+  });
+
+  // Migrazione v3 -> v7 (passa dalla 4): le voci ricevono 0, 1, 2...
+  // nell'ordine di creazione (v4), poi passano in "Preparazione viaggio"
+  // in quell'ordine, categoria per categoria (v7).
   test(
-    'da v3 a v4 le voci ricevono la posizione in ordine di creazione',
+    'da v3 a v7 le voci restano in ordine di creazione, in preparazione',
     () async {
       const tripId = '0b6f6f0e-3c1a-4d2e-9f3a-1a2b3c4d5e6f';
       const catA = '2d8b8b2a-5e3c-4f40-9b5c-3c4d5e6f7081';
@@ -187,11 +331,25 @@ void main() {
 
       await verifier.testWithDataIntegrity(
         oldVersion: 3,
-        newVersion: 4,
+        newVersion: 7,
         createOld: v3.DatabaseAtV3.new,
-        createNew: v4.DatabaseAtV4.new,
+        createNew: v7.DatabaseAtV7.new,
         openTestedDatabase: AppDatabase.new,
         createItems: (batch, oldDb) {
+          batch.insert(
+            oldDb.trips,
+            v3.TripsData(
+              id: tripId,
+              createdAt: '2026-12-01T10:00:00.000Z',
+              updatedAt: '2026-12-01T10:00:00.000Z',
+              title: 'Giappone 2027',
+              destination: 'Tokyo',
+              startDate: '2027-04-01T00:00:00.000Z',
+              endDate: '2027-04-15T00:00:00.000Z',
+              timeZone: 'Asia/Tokyo',
+              baseCurrency: 'JPY',
+            ),
+          );
           batch.insert(oldDb.checklistCategories, category(catA, 0));
           batch.insert(oldDb.checklistCategories, category(catB, 1));
           // Inserite in ordine B, A, C ma con createdAt crescente.
@@ -213,19 +371,19 @@ void main() {
           );
         },
         validateItems: (newDb) async {
-          final categories = await newDb
-              .select(newDb.checklistCategories)
-              .get();
-          expect(categories.map((c) => c.sortMode).toSet(), {'due'});
-          expect(categories.map((c) => c.name).toSet(), {
-            'Cat $catA',
-            'Cat $catB',
-          });
+          final categories = await (newDb.select(
+            newDb.checklistCategories,
+          )..orderBy([(c) => OrderingTerm.asc(c.position)])).get();
+          final live = categories.where((c) => c.deletedAt == null).toList();
+          expect(live.map((c) => c.kind), ['preparation', 'during']);
+          final old = categories.where((c) => c.deletedAt != null);
+          expect(old.map((c) => c.id).toSet(), {catA, catB});
           final items = await (newDb.select(
             newDb.checklistItems,
-          )..orderBy([(i) => OrderingTerm.asc(i.createdAt)])).get();
+          )..orderBy([(i) => OrderingTerm.asc(i.position)])).get();
           expect(items.map((i) => i.id), ['b', 'a', 'c', 'z']);
-          expect(items.map((i) => i.position), [0, 1, 2, 0]);
+          expect(items.map((i) => i.position), [0, 1, 2, 3]);
+          expect(items.map((i) => i.categoryId).toSet(), {live.first.id});
           expect(items.map((i) => i.title), [
             'voce b',
             'voce a',
@@ -237,19 +395,20 @@ void main() {
     },
   );
 
-  // Migrazione v4 -> v6 (passa dalla 5): arriva la tabella dei documenti,
-  // vuota e già con il collegamento alla checklist; viaggi, voci
-  // dell'itinerario e checklist restano identici.
-  test('da v4 a v6 i dati esistenti restano intatti', () async {
+  // Migrazione v4 -> v7 (passa dalla 5 e dalla 6): arriva la tabella dei
+  // documenti, vuota e già con il collegamento alla checklist; viaggi e
+  // voci dell'itinerario restano identici; la voce della checklist resta
+  // uguale ma passa nella categoria fissa di preparazione (v7).
+  test('da v4 a v7 i dati esistenti restano intatti', () async {
     const tripId = '0b6f6f0e-3c1a-4d2e-9f3a-1a2b3c4d5e6f';
     const catId = '2d8b8b2a-5e3c-4f40-9b5c-3c4d5e6f7081';
     const stamp = '2026-12-01T10:00:00.000Z';
 
     await verifier.testWithDataIntegrity(
       oldVersion: 4,
-      newVersion: 6,
+      newVersion: 7,
       createOld: v4.DatabaseAtV4.new,
-      createNew: v6.DatabaseAtV6.new,
+      createNew: v7.DatabaseAtV7.new,
       openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch.insert(
@@ -317,32 +476,42 @@ void main() {
         expect(item.startMinutes, 492);
         expect(item.kind, 'transport');
         expect(item.title, 'Shinkansen');
-        final category =
-            (await newDb.select(newDb.checklistCategories).get()).single;
-        expect(category.sortMode, 'manual');
-        expect(category.name, 'Documenti');
+        final old = (await (newDb.select(
+          newDb.checklistCategories,
+        )..where((c) => c.id.equals(catId))).get()).single;
+        expect(old.name, 'Documenti');
+        expect(old.deletedAt, isNot(equals(null)));
+        final preparation =
+            (await (newDb.select(newDb.checklistCategories)..where(
+                      (c) =>
+                          c.kind.equals('preparation') & c.deletedAt.isNull(),
+                    ))
+                    .get())
+                .single;
         final check = (await newDb.select(newDb.checklistItems).get()).single;
+        expect(check.id, 'passaporto');
         expect(check.title, 'Passaporto');
         expect(check.done, 1);
-        expect(check.position, 3);
+        expect(check.categoryId, preparation.id);
+        expect(check.position, 0);
         expect(await newDb.select(newDb.documents).get(), isEmpty);
       },
     );
   });
 
-  // Migrazione v5 -> v6: i documenti esistenti restano identici e la nuova
-  // colonna del collegamento alla checklist è null.
+  // Migrazione v5 -> v7 (passa dalla 6): i documenti esistenti restano
+  // identici e la nuova colonna del collegamento alla checklist è null.
   test(
-    'da v5 a v6 i documenti restano intatti, checklistItemId null',
+    'da v5 a v7 i documenti restano intatti, checklistItemId null',
     () async {
       const tripId = '0b6f6f0e-3c1a-4d2e-9f3a-1a2b3c4d5e6f';
       const stamp = '2026-12-01T10:00:00.000Z';
 
       await verifier.testWithDataIntegrity(
         oldVersion: 5,
-        newVersion: 6,
+        newVersion: 7,
         createOld: v5.DatabaseAtV5.new,
-        createNew: v6.DatabaseAtV6.new,
+        createNew: v7.DatabaseAtV7.new,
         openTestedDatabase: AppDatabase.new,
         createItems: (batch, oldDb) {
           batch.insert(

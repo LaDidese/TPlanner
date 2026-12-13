@@ -51,7 +51,8 @@ Obiettivo: pubblicarla sull'App Store. Prima iOS, poi Android con lo stesso codi
   - la tappa di un giorno si ricava dalle date (vedi `docs/superpowers/specs/2026-12-08-itinerario-design.md`)
 - `ActivityParticipant`: itemId, memberId (chi partecipa a cosa)
 - `ChecklistItem`: id, tripId, categoryId, title, dueDate?, assigneeId?, done, completedAt?, position
-- `ChecklistCategory`: id, tripId, name, position, sortMode (`due` | `manual`)
+- `ChecklistCategory`: id, tripId, name, kind (`preparation` | `during`), position, sortMode (`due` | `manual`)
+  - due per viaggio, fisse ("Preparazione viaggio" e "Durante il viaggio"); `name` contiene il valore di `kind`
 - `Expense`: id, tripId, payerId, amountMinor, currency, fxRateToBase, category, date, note
 - `ExpenseShare`: expenseId, memberId, shareMinor
 - `Document`: id, tripId, title, kind (`pdf` | `image`),

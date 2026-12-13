@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 
 void main() {
@@ -26,7 +27,6 @@ void main() {
       endDate: DateTime(2027, 4, 15),
       timeZone: 'Asia/Tokyo',
       baseCurrency: 'jpy',
-      defaultCategoryNames: const [],
     );
   }
 
@@ -70,43 +70,16 @@ void main() {
         .get();
   }
 
-  test('crea una categoria per nome, con position 0..n-1', () async {
-    final id = await repo.createTrip(
-      title: 'Con categorie',
-      destination: '',
-      startDate: DateTime(2027, 4, 1),
-      endDate: DateTime(2027, 4, 5),
-      timeZone: 'Europe/Rome',
-      baseCurrency: 'EUR',
-      defaultCategoryNames: const ['A', 'B', 'C'],
-    );
+  test('crea le due categorie fisse, in ordine', () async {
+    final id = await createSample();
 
     final categories = await categoriesOf(id);
-    expect(categories.map((c) => c.name), ['A', 'B', 'C']);
-    expect(categories.map((c) => c.position), [0, 1, 2]);
-  });
-
-  test('senza nomi non crea categorie', () async {
-    final id = await createSample();
-    expect(await categoriesOf(id), isEmpty);
-  });
-
-  test('se una categoria fallisce non resta nemmeno il viaggio', () async {
-    await expectLater(
-      repo.createTrip(
-        title: 'Fallito',
-        destination: '',
-        startDate: DateTime(2027, 4, 1),
-        endDate: DateTime(2027, 4, 5),
-        timeZone: 'Europe/Rome',
-        baseCurrency: 'EUR',
-        defaultCategoryNames: const ['A', ''],
-      ),
-      throwsA(anything),
-    );
-
-    expect(await db.select(db.trips).get(), isEmpty);
-    expect(await db.select(db.checklistCategories).get(), isEmpty);
+    expect(categories.map((c) => c.kind), [
+      ChecklistCategoryKind.preparation,
+      ChecklistCategoryKind.during,
+    ]);
+    expect(categories.map((c) => c.position), [0, 1]);
+    expect(categories.map((c) => c.deletedAt), [null, null]);
   });
 
   test('rifiuta una data di fine prima dell\'inizio', () async {
@@ -118,7 +91,6 @@ void main() {
         endDate: DateTime(2027, 4, 1),
         timeZone: 'Europe/Rome',
         baseCurrency: 'EUR',
-        defaultCategoryNames: const [],
       ),
       throwsArgumentError,
     );
@@ -132,7 +104,6 @@ void main() {
       endDate: DateTime(2027, 8, 5),
       timeZone: 'Europe/Rome',
       baseCurrency: 'EUR',
-      defaultCategoryNames: const [],
     );
     await createSample(title: 'Prima');
 

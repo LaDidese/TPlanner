@@ -37,6 +37,7 @@ import 'package:tplanner/features/today/ui/today_screen.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 
+import '../../helpers/named_categories.dart';
 import '../../helpers/settle.dart';
 import '../documents/documents_test_helpers.dart';
 
@@ -113,9 +114,11 @@ void main() {
         endDate: DateTime(2027, 3, 28),
         timeZone: 'Europe/Rome',
         baseCurrency: 'EUR',
-        defaultCategoryNames: const ['Da fare'],
       ),
     ))!;
+    await tester.runAsync(
+      () => useNamedCategories(db, tripId, const ['Da fare']),
+    );
     categoryId = (await tester.runAsync(
       () => checklist.watchCategories(tripId).first,
     ))!.single.id;

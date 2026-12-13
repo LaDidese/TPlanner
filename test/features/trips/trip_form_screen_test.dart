@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
+import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/ui/trip_form_screen.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
@@ -14,7 +15,7 @@ import 'package:tplanner/l10n/app_localizations.dart';
 import '../../helpers/settle.dart';
 
 void main() {
-  testWidgets('creare un viaggio dal modulo crea le sei categorie pronte', (
+  testWidgets('creare un viaggio dal modulo crea le due categorie fisse', (
     tester,
   ) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -75,15 +76,8 @@ void main() {
       () => ChecklistRepository(db).watchCategories(trips.single.id).first,
     ))!;
     expect(
-      [for (final c in categories) c.name],
-      [
-        'Da prenotare',
-        'Documenti',
-        'Vestiti',
-        'Igiene',
-        'Elettronica',
-        'Varie',
-      ],
+      [for (final c in categories) c.kind],
+      [ChecklistCategoryKind.preparation, ChecklistCategoryKind.during],
     );
     await closeDatabase(tester, db.close);
   });

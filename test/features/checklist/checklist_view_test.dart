@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
 
 ChecklistCategory cat(String id, int position, {String sortMode = 'due'}) =>
@@ -10,6 +11,7 @@ ChecklistCategory cat(String id, int position, {String sortMode = 'due'}) =>
       updatedAt: DateTime.utc(2027, 1, 1),
       tripId: 't',
       name: id,
+      kind: ChecklistCategoryKind.preparation,
       position: position,
       sortMode: sortMode,
     );

@@ -12,6 +12,7 @@ import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 
 import '../../helpers/localized_app.dart';
+import '../../helpers/named_categories.dart';
 import '../../helpers/settle.dart';
 
 void main() {
@@ -35,9 +36,9 @@ void main() {
         endDate: DateTime(2027, 5, 15),
         timeZone: 'Europe/Rome',
         baseCurrency: 'EUR',
-        defaultCategoryNames: ['Varie'],
       ),
     ))!;
+    await tester.runAsync(() => useNamedCategories(db, tripId, ['Varie']));
     categoryId = (await tester.runAsync(
       () => repo.watchCategories(tripId).first,
     ))!.single.id;

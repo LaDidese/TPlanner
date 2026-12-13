@@ -2095,6 +2095,19 @@ class $ChecklistCategoriesTable extends ChecklistCategories
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<ChecklistCategoryKind, String>
+  kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('preparation'),
+      ).withConverter<ChecklistCategoryKind>(
+        $ChecklistCategoriesTable.$converterkind,
+      );
   static const VerificationMeta _positionMeta = const VerificationMeta(
     'position',
   );
@@ -2126,6 +2139,7 @@ class $ChecklistCategoriesTable extends ChecklistCategories
     deletedAt,
     tripId,
     name,
+    kind,
     position,
     sortMode,
   ];
@@ -2225,6 +2239,12 @@ class $ChecklistCategoriesTable extends ChecklistCategories
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
+      kind: $ChecklistCategoriesTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
       position: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}position'],
@@ -2240,6 +2260,11 @@ class $ChecklistCategoriesTable extends ChecklistCategories
   $ChecklistCategoriesTable createAlias(String alias) {
     return $ChecklistCategoriesTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<ChecklistCategoryKind, String, String>
+  $converterkind = const EnumNameConverter<ChecklistCategoryKind>(
+    ChecklistCategoryKind.values,
+  );
 }
 
 class ChecklistCategory extends DataClass
@@ -2258,7 +2283,15 @@ class ChecklistCategory extends DataClass
 
   /// Viaggio a cui appartiene la categoria (`Trips.id`).
   final String tripId;
+
+  /// Resta per compatibilità e contiene il nome di [kind]: il nome mostrato
+  /// viene dalle traduzioni in base a [kind].
   final String name;
+
+  /// Quale delle due categorie fisse è (`'preparation'` o `'during'`).
+  /// Il default serve solo ad aggiungere la colonna alle righe esistenti
+  /// nella migrazione alla versione 7, che poi scrive i valori giusti.
+  final ChecklistCategoryKind kind;
 
   /// Ordine di visualizzazione, da 0 in su.
   final int position;
@@ -2273,6 +2306,7 @@ class ChecklistCategory extends DataClass
     this.deletedAt,
     required this.tripId,
     required this.name,
+    required this.kind,
     required this.position,
     required this.sortMode,
   });
@@ -2287,6 +2321,11 @@ class ChecklistCategory extends DataClass
     }
     map['trip_id'] = Variable<String>(tripId);
     map['name'] = Variable<String>(name);
+    {
+      map['kind'] = Variable<String>(
+        $ChecklistCategoriesTable.$converterkind.toSql(kind),
+      );
+    }
     map['position'] = Variable<int>(position);
     map['sort_mode'] = Variable<String>(sortMode);
     return map;
@@ -2302,6 +2341,7 @@ class ChecklistCategory extends DataClass
           : Value(deletedAt),
       tripId: Value(tripId),
       name: Value(name),
+      kind: Value(kind),
       position: Value(position),
       sortMode: Value(sortMode),
     );
@@ -2319,6 +2359,9 @@ class ChecklistCategory extends DataClass
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       tripId: serializer.fromJson<String>(json['tripId']),
       name: serializer.fromJson<String>(json['name']),
+      kind: $ChecklistCategoriesTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
       position: serializer.fromJson<int>(json['position']),
       sortMode: serializer.fromJson<String>(json['sortMode']),
     );
@@ -2333,6 +2376,9 @@ class ChecklistCategory extends DataClass
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'tripId': serializer.toJson<String>(tripId),
       'name': serializer.toJson<String>(name),
+      'kind': serializer.toJson<String>(
+        $ChecklistCategoriesTable.$converterkind.toJson(kind),
+      ),
       'position': serializer.toJson<int>(position),
       'sortMode': serializer.toJson<String>(sortMode),
     };
@@ -2345,6 +2391,7 @@ class ChecklistCategory extends DataClass
     Value<DateTime?> deletedAt = const Value.absent(),
     String? tripId,
     String? name,
+    ChecklistCategoryKind? kind,
     int? position,
     String? sortMode,
   }) => ChecklistCategory(
@@ -2354,6 +2401,7 @@ class ChecklistCategory extends DataClass
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     tripId: tripId ?? this.tripId,
     name: name ?? this.name,
+    kind: kind ?? this.kind,
     position: position ?? this.position,
     sortMode: sortMode ?? this.sortMode,
   );
@@ -2365,6 +2413,7 @@ class ChecklistCategory extends DataClass
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
       tripId: data.tripId.present ? data.tripId.value : this.tripId,
       name: data.name.present ? data.name.value : this.name,
+      kind: data.kind.present ? data.kind.value : this.kind,
       position: data.position.present ? data.position.value : this.position,
       sortMode: data.sortMode.present ? data.sortMode.value : this.sortMode,
     );
@@ -2379,6 +2428,7 @@ class ChecklistCategory extends DataClass
           ..write('deletedAt: $deletedAt, ')
           ..write('tripId: $tripId, ')
           ..write('name: $name, ')
+          ..write('kind: $kind, ')
           ..write('position: $position, ')
           ..write('sortMode: $sortMode')
           ..write(')'))
@@ -2393,6 +2443,7 @@ class ChecklistCategory extends DataClass
     deletedAt,
     tripId,
     name,
+    kind,
     position,
     sortMode,
   );
@@ -2406,6 +2457,7 @@ class ChecklistCategory extends DataClass
           other.deletedAt == this.deletedAt &&
           other.tripId == this.tripId &&
           other.name == this.name &&
+          other.kind == this.kind &&
           other.position == this.position &&
           other.sortMode == this.sortMode);
 }
@@ -2417,6 +2469,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
   final Value<DateTime?> deletedAt;
   final Value<String> tripId;
   final Value<String> name;
+  final Value<ChecklistCategoryKind> kind;
   final Value<int> position;
   final Value<String> sortMode;
   final Value<int> rowid;
@@ -2427,6 +2480,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
     this.deletedAt = const Value.absent(),
     this.tripId = const Value.absent(),
     this.name = const Value.absent(),
+    this.kind = const Value.absent(),
     this.position = const Value.absent(),
     this.sortMode = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2438,6 +2492,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
     this.deletedAt = const Value.absent(),
     required String tripId,
     required String name,
+    this.kind = const Value.absent(),
     required int position,
     this.sortMode = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2451,6 +2506,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
     Expression<DateTime>? deletedAt,
     Expression<String>? tripId,
     Expression<String>? name,
+    Expression<String>? kind,
     Expression<int>? position,
     Expression<String>? sortMode,
     Expression<int>? rowid,
@@ -2462,6 +2518,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (tripId != null) 'trip_id': tripId,
       if (name != null) 'name': name,
+      if (kind != null) 'kind': kind,
       if (position != null) 'position': position,
       if (sortMode != null) 'sort_mode': sortMode,
       if (rowid != null) 'rowid': rowid,
@@ -2475,6 +2532,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
     Value<DateTime?>? deletedAt,
     Value<String>? tripId,
     Value<String>? name,
+    Value<ChecklistCategoryKind>? kind,
     Value<int>? position,
     Value<String>? sortMode,
     Value<int>? rowid,
@@ -2486,6 +2544,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
       deletedAt: deletedAt ?? this.deletedAt,
       tripId: tripId ?? this.tripId,
       name: name ?? this.name,
+      kind: kind ?? this.kind,
       position: position ?? this.position,
       sortMode: sortMode ?? this.sortMode,
       rowid: rowid ?? this.rowid,
@@ -2513,6 +2572,11 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $ChecklistCategoriesTable.$converterkind.toSql(kind.value),
+      );
+    }
     if (position.present) {
       map['position'] = Variable<int>(position.value);
     }
@@ -2534,6 +2598,7 @@ class ChecklistCategoriesCompanion extends UpdateCompanion<ChecklistCategory> {
           ..write('deletedAt: $deletedAt, ')
           ..write('tripId: $tripId, ')
           ..write('name: $name, ')
+          ..write('kind: $kind, ')
           ..write('position: $position, ')
           ..write('sortMode: $sortMode, ')
           ..write('rowid: $rowid')
@@ -4950,6 +5015,7 @@ typedef $$ChecklistCategoriesTableCreateCompanionBuilder =
       Value<DateTime?> deletedAt,
       required String tripId,
       required String name,
+      Value<ChecklistCategoryKind> kind,
       required int position,
       Value<String> sortMode,
       Value<int> rowid,
@@ -4962,6 +5028,7 @@ typedef $$ChecklistCategoriesTableUpdateCompanionBuilder =
       Value<DateTime?> deletedAt,
       Value<String> tripId,
       Value<String> name,
+      Value<ChecklistCategoryKind> kind,
       Value<int> position,
       Value<String> sortMode,
       Value<int> rowid,
@@ -5004,6 +5071,16 @@ class $$ChecklistCategoriesTableFilterComposer
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    ChecklistCategoryKind,
+    ChecklistCategoryKind,
+    String
+  >
+  get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   ColumnFilters<int> get position => $composableBuilder(
@@ -5056,6 +5133,11 @@ class $$ChecklistCategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get position => $composableBuilder(
     column: $table.position,
     builder: (column) => ColumnOrderings(column),
@@ -5093,6 +5175,9 @@ class $$ChecklistCategoriesTableAnnotationComposer
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ChecklistCategoryKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
 
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
@@ -5150,6 +5235,7 @@ class $$ChecklistCategoriesTableTableManager
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<String> tripId = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<ChecklistCategoryKind> kind = const Value.absent(),
                 Value<int> position = const Value.absent(),
                 Value<String> sortMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -5160,6 +5246,7 @@ class $$ChecklistCategoriesTableTableManager
                 deletedAt: deletedAt,
                 tripId: tripId,
                 name: name,
+                kind: kind,
                 position: position,
                 sortMode: sortMode,
                 rowid: rowid,
@@ -5172,6 +5259,7 @@ class $$ChecklistCategoriesTableTableManager
                 Value<DateTime?> deletedAt = const Value.absent(),
                 required String tripId,
                 required String name,
+                Value<ChecklistCategoryKind> kind = const Value.absent(),
                 required int position,
                 Value<String> sortMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -5182,6 +5270,7 @@ class $$ChecklistCategoriesTableTableManager
                 deletedAt: deletedAt,
                 tripId: tripId,
                 name: name,
+                kind: kind,
                 position: position,
                 sortMode: sortMode,
                 rowid: rowid,
