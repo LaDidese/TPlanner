@@ -654,4 +654,15 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get itemDocumentsNoneInTrip =>
       'Nessun altro documento nel viaggio. Aggiungilo da File o da Foto.';
+
+  @override
+  String get checklistAttach => 'Allega';
+
+  @override
+  String get checklistOpenDocuments => 'Documenti allegati';
+
+  @override
+  String documentChecklistPlace(String title) {
+    return 'Checklist · $title';
+  }
 }

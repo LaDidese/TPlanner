@@ -300,5 +300,13 @@
   "itemDocumentsUnlink": "Scollega",
   "itemDocumentsChoose": "Quale documento?",
   "itemDocumentsPickFromTrip": "Documenti del viaggio",
-  "itemDocumentsNoneInTrip": "Nessun altro documento nel viaggio. Aggiungilo da File o da Foto."
+  "itemDocumentsNoneInTrip": "Nessun altro documento nel viaggio. Aggiungilo da File o da Foto.",
+  "checklistAttach": "Allega",
+  "checklistOpenDocuments": "Documenti allegati",
+  "documentChecklistPlace": "Checklist · {title}",
+  "@documentChecklistPlace": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  }
 }

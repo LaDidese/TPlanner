@@ -7,6 +7,7 @@ import 'package:tplanner/core/utils/date_input.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
+import 'package:tplanner/features/documents/ui/item_documents_section.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
 /// Modulo per creare o modificare una voce della checklist.
@@ -326,6 +327,16 @@ class _ChecklistItemFormScreenState
                   ),
                   const SizedBox(height: 8),
                   _quickDates(l10n, dueDate),
+                  // Solo per le voci già salvate, come nell'itinerario: a
+                  // una voce nuova si allega dopo averla salvata.
+                  if (_isEdit) ...[
+                    const SizedBox(height: 24),
+                    ItemDocumentsSection(
+                      tripId: widget.tripId,
+                      itemId: widget.itemId!,
+                      target: DocumentLinkTarget.checklist,
+                    ),
+                  ],
                   const SizedBox(height: 32),
                   FilledButton.icon(
                     onPressed: _saving || _categoryId == null ? null : _save,

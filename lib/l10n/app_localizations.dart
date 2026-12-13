@@ -1164,6 +1164,24 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Nessun altro documento nel viaggio. Aggiungilo da File o da Foto.'**
   String get itemDocumentsNoneInTrip;
+
+  /// No description provided for @checklistAttach.
+  ///
+  /// In it, this message translates to:
+  /// **'Allega'**
+  String get checklistAttach;
+
+  /// No description provided for @checklistOpenDocuments.
+  ///
+  /// In it, this message translates to:
+  /// **'Documenti allegati'**
+  String get checklistOpenDocuments;
+
+  /// No description provided for @documentChecklistPlace.
+  ///
+  /// In it, this message translates to:
+  /// **'Checklist · {title}'**
+  String documentChecklistPlace(String title);
 }
 
 class _AppLocalizationsDelegate

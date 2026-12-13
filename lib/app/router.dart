@@ -40,6 +40,9 @@ import 'package:tplanner/features/trips/ui/trips_list_screen.dart';
 ///   /trips/:tripId/checklist/items/new?category=ID       nuova voce checklist
 ///   /trips/:tripId/checklist/items/:itemId               modifica voce checklist
 ///   /trips/:tripId/checklist/categories                  ordina categorie
+///   /trips/:tripId/checklist/documents/new?checklistItem=ID nuovo documento ┐ gli stessi,
+///   /trips/:tripId/checklist/documents/:documentId        visualizzatore    │ aperti dalla
+///   /trips/:tripId/checklist/documents/:documentId/edit   modifica          ┘ Checklist
 ///   /trips/:tripId/more/documents                        documenti
 ///   /trips/:tripId/more/documents/new?item=ID            nuovo documento
 ///   /trips/:tripId/more/documents/:documentId            visualizzatore
@@ -48,9 +51,11 @@ import 'package:tplanner/features/trips/ui/trips_list_screen.dart';
 ///   /trips/:tripId/itinerary/documents/:documentId       visualizzatore  │ aperti
 ///   /trips/:tripId/itinerary/documents/:documentId/edit  modifica        ┘ dall'Itinerario
 ///
-/// I documenti hanno indirizzi anche sotto l'Itinerario: un indirizzo di
-/// Altro farebbe passare la barra in basso alla scheda Altro, e tornando
-/// indietro non si sarebbe più nell'Itinerario.
+/// I documenti hanno indirizzi anche sotto l'Itinerario e la Checklist:
+/// un indirizzo di Altro farebbe passare la barra in basso alla scheda
+/// Altro, e tornando indietro non si sarebbe più nella scheda di prima.
+/// Il nuovo documento accetta `item` (voce dell'itinerario) e
+/// `checklistItem` (voce della checklist) da collegare subito.
 ///
 /// Nel nuovo documento il file scelto arriva come `extra` (un
 /// PickedDocument), mai nell'indirizzo: il percorso è un dato personale.
@@ -163,6 +168,7 @@ final _checklistRoutes = <RouteBase>[
     builder: (context, state) =>
         ReorderCategoriesScreen(tripId: state.pathParameters['tripId']!),
   ),
+  ..._documentRoutes('checklist', prefix: 'documents/'),
 ];
 
 /// Sottopagine della scheda Itinerario. Le rotte "new" stanno prima di
@@ -244,6 +250,7 @@ List<RouteBase> _documentRoutes(String tab, {String prefix = ''}) => [
         sourcePath: picked?.path,
         sourceIsPhoto: picked?.isPhoto ?? false,
         initialItemId: state.uri.queryParameters['item'],
+        initialChecklistItemId: state.uri.queryParameters['checklistItem'],
       );
     },
   ),

@@ -79,7 +79,8 @@ sul mock Roboto.
 - Dimensioni: 24 nelle barre, 20 nelle righe degli elenchi, 18 dentro i pulsanti.
 - Ogni tipo di voce ha la sua icona (`itemKindIcon`): attività → `local_activity`,
   trasporto → `directions_transit`, pernottamento → `hotel`.
-- Il biglietto è sempre `confirmation_number_outlined`.
+- Il biglietto è sempre `confirmation_number_outlined`; i documenti allegati a
+  una voce della checklist sono `attach_file` (graffetta).
 - Niente emoji nell'interfaccia.
 
 ## 6. Componenti
@@ -227,6 +228,16 @@ destra, 16 px sopra la barra in basso.
   `primaryContainer` mentre ci si passa sopra. Nelle categorie per scadenza
   non si riordina: si cambia solo categoria. Le voci fatte non si trascinano.
   Vicino al bordo la lista scorre da sola.
+- **Graffetta:** una voce con documenti (anche tra le Completate) ha a destra,
+  prima dell'eventuale maniglia, lo stesso pulsante tonale rotondo del
+  biglietto dell'itinerario con `attach_file` e il tooltip "Documenti
+  allegati": un documento → visualizzatore, più → foglio di scelta. Il
+  suggerimento non si apre con la pressione lunga, che resta al trascinamento;
+  anche lo swipe partito dalla graffetta muove la riga. Le pagine dei documenti
+  si aprono sopra la scheda Checklist (indietro si torna lì).
+- Nel modulo di una voce già salvata c'è la sezione **Documenti** come
+  nell'itinerario (Scollega, "Allega documento" → Da File / Da Foto / Già nel
+  viaggio).
 - Lo stato aperto/chiuso di categorie e "Completate" resta finché l'app è
   aperta (anche uscendo dal viaggio e rientrando), ma non si salva.
 - FAB "Nuova voce". Senza categorie: stato vuoto con il pulsante
@@ -237,6 +248,11 @@ Dopo un'azione che si può annullare (voce spuntata, voce eliminata) compare in
 basso una `SnackBar` "«titolo» completata" / "«titolo» eliminata" con l'azione
 **Annulla**, per 4 secondi (`persist: false`: con un'azione altrimenti
 resterebbe). Una barra nuova sostituisce la precedente (`hideCurrentSnackBar`).
+Dopo una **spunta** la barra ha due azioni, **Allega** e **Annulla**: sono
+`TextButton` nel contenuto della barra (colore `inversePrimary`, come
+`SnackBarAction`); Allega chiude la barra e apre Da File / Da Foto, poi il
+modulo del documento con la voce già collegata (quella della barra toccata).
+Togliere la spunta non mostra la barra.
 
 ### Card "Adesso" (Oggi, passo futuro)
 Card in evidenza `primaryContainer`, raggio 16: etichetta "ADESSO · 10:00",

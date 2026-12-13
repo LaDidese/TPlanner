@@ -16,7 +16,9 @@ import 'package:tplanner/l10n/app_localizations.dart';
 ///
 /// - [documentId] null: nuovo documento dal file [sourcePath] (già scelto
 ///   con "Da File" / "Da Foto"); [sourceIsPhoto] propone il titolo
-///   "Immagine"; [initialItemId] è la voce da collegare subito, se c'è;
+///   "Immagine"; [initialItemId] è la voce dell'itinerario da collegare
+///   subito, se c'è; [initialChecklistItemId] la voce della checklist
+///   (non si vede nel modulo: si salva con il documento);
 /// - [documentId] presente: modifica, con "Sostituisci file" ed "Elimina".
 class DocumentFormScreen extends ConsumerStatefulWidget {
   const DocumentFormScreen({
@@ -26,6 +28,7 @@ class DocumentFormScreen extends ConsumerStatefulWidget {
     this.sourcePath,
     this.sourceIsPhoto = false,
     this.initialItemId,
+    this.initialChecklistItemId,
   });
 
   final String tripId;
@@ -33,6 +36,7 @@ class DocumentFormScreen extends ConsumerStatefulWidget {
   final String? sourcePath;
   final bool sourceIsPhoto;
   final String? initialItemId;
+  final String? initialChecklistItemId;
 
   @override
   ConsumerState<DocumentFormScreen> createState() => _DocumentFormScreenState();
@@ -159,6 +163,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
           sourcePath: widget.sourcePath!,
           title: _titleController.text,
           itemId: _itemId,
+          checklistItemId: widget.initialChecklistItemId,
         );
       }
       if (mounted) Navigator.of(context).pop();

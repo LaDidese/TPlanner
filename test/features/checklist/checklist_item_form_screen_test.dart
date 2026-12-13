@@ -317,6 +317,10 @@ void main() {
           )
           .first,
     );
+    // Con la sezione Documenti il modulo è più lungo: "Elimina" può essere
+    // già costruito ma ancora sotto il bordo dello schermo.
+    await tester.ensureVisible(find.text('Elimina'));
+    await tester.pump();
     await tester.tap(find.text('Elimina'));
     await tester.pump();
     await tester.tap(
