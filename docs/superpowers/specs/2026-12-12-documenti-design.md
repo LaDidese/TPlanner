@@ -144,3 +144,14 @@ Regole di `CLAUDE.md`: ID UUID v4, date UTC, `deletedAt`, `updatedAt` (mixin `Sy
 - **"Mostra QR" e app in background:** al ritorno la luminosità resta normale; si
   riattiva con un tocco.
 - Solo due ingressi ai documenti: Altro → Documenti e il pulsante sulla riga della voce.
+
+## Aggiornamento del 13 dicembre 2026 — niente scadenza
+Dopo la prova sul simulatore Davide ha deciso:
+- **Niente avvisi di scadenza** nell'elenco Altro → Documenti (né "Scaduto" né "Scade prima
+  della fine"): le righe mostrano icona, titolo e voce collegata.
+- **Il campo Scadenza esce dal modulo.** La colonna `expiresAt` resta nel database (nessuna
+  migrazione) ma l'app non la mostra né la modifica; salvando un documento il valore che c'è
+  resta com'è.
+- **Schermata "Oggi" (quando la costruiremo):** mostrerà i documenti collegati alle voci di
+  oggi, così il biglietto è a portata di mano nel giorno in cui serve.
+Le sezioni "Scadenza" e le righe sulla scadenza qui sopra non valgono più.
