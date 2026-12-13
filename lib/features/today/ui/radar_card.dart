@@ -221,66 +221,100 @@ class _RadarCardState extends ConsumerState<RadarCard> {
     final small = theme.textTheme.labelSmall?.copyWith(
       color: colors.onSurfaceVariant,
     );
+    final controls = Row(
+      children: [
+        SizedBox.square(
+          dimension: 44,
+          child: IconButton(
+            padding: EdgeInsets.zero,
+            tooltip: _playing ? l10n.radarPause : l10n.radarPlay,
+            onPressed: frames.length < 2 ? null : _togglePlay,
+            icon: Icon(
+              _playing ? Icons.pause_outlined : Icons.play_arrow_outlined,
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LinearProgressIndicator(
+                value: frames.length < 2 ? 0 : index / (frames.length - 1),
+                borderRadius: BorderRadius.circular(2),
+              ),
+              const SizedBox(height: 4),
+              // Flexible: se lo spazio è poco le etichette sfumano invece
+              // di far sforare la riga.
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(child: _ProgressLabel(l10n.radarPastLabel, small)),
+                  Flexible(child: _ProgressLabel(l10n.radarNowLabel, small)),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final windy = TextButton.icon(
+      onPressed: () =>
+          ref.read(externalLinkProvider)(windyUri(position.lat, position.lng)),
+      icon: const Icon(Icons.open_in_new_outlined),
+      label: Text(l10n.radarOpenWindy),
+    );
+    // Con spazio a sufficienza "Apri in Windy" sta sulla riga dei
+    // controlli (la card resta bassa e Adesso entra nello schermo di un
+    // iPhone SE); con schermo stretto o testo grande va sotto.
+    final inline =
+        MediaQuery.textScalerOf(context).scale(1) <= 1.3 &&
+        MediaQuery.sizeOf(context).width >= 360;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(height: widget.mapHeight, child: map),
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 4, 12, 0),
-          child: Row(
-            children: [
-              SizedBox.square(
-                dimension: 44,
-                child: IconButton(
-                  padding: EdgeInsets.zero,
-                  tooltip: _playing ? l10n.radarPause : l10n.radarPlay,
-                  onPressed: frames.length < 2 ? null : _togglePlay,
-                  icon: Icon(
-                    _playing ? Icons.pause_outlined : Icons.play_arrow_outlined,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+          padding: EdgeInsets.fromLTRB(4, 4, inline ? 4 : 12, inline ? 4 : 0),
+          child: inline
+              ? Row(
                   children: [
-                    LinearProgressIndicator(
-                      value: frames.length < 2
-                          ? 0
-                          : index / (frames.length - 1),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(l10n.radarPastLabel, style: small),
-                        Text(l10n.radarNowLabel, style: small),
-                      ],
-                    ),
+                    Expanded(child: controls),
+                    const SizedBox(width: 8),
+                    windy,
                   ],
-                ),
-              ),
-            ],
-          ),
+                )
+              : controls,
         ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 4, bottom: 4),
-            child: TextButton.icon(
-              onPressed: () => ref.read(externalLinkProvider)(
-                windyUri(position.lat, position.lng),
-              ),
-              icon: const Icon(Icons.open_in_new_outlined),
-              label: Text(l10n.radarOpenWindy),
+        if (!inline)
+          Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 4, bottom: 4),
+              child: windy,
             ),
           ),
-        ),
       ],
     );
   }
+}
+
+/// Etichetta sotto la barra di avanzamento, su una riga sola.
+class _ProgressLabel extends StatelessWidget {
+  const _ProgressLabel(this.text, this.style);
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: style,
+    maxLines: 1,
+    softWrap: false,
+    overflow: TextOverflow.fade,
+  );
 }
 
 /// Etichetta leggibile sopra la mappa.

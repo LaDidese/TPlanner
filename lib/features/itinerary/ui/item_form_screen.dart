@@ -24,11 +24,16 @@ class ItemFormScreen extends ConsumerStatefulWidget {
     required this.tripId,
     this.itemId,
     this.initialDate,
+    this.documentsPath,
   });
 
   final String tripId;
   final String? itemId;
   final DateTime? initialDate;
+
+  /// Indirizzo dei documenti della scheda da cui si è aperto il modulo
+  /// (es. Oggi); null = quello predefinito della voce.
+  final String? documentsPath;
 
   @override
   ConsumerState<ItemFormScreen> createState() => _ItemFormScreenState();
@@ -326,6 +331,7 @@ class _ItemFormScreenState extends ConsumerState<ItemFormScreen> {
                     ItemDocumentsSection(
                       tripId: widget.tripId,
                       itemId: widget.itemId!,
+                      documentsPath: widget.documentsPath,
                     ),
                   ],
                   const SizedBox(height: 32),

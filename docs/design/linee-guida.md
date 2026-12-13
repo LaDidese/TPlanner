@@ -271,15 +271,19 @@ modulo del documento con la voce già collegata (quella della barra toccata).
 Togliere la spunta non mostra la barra.
 
 ### Oggi
-Una sola pagina (`ListView`, margini 16, 12 tra i blocchi), dall'alto:
+Una sola pagina (`SingleChildScrollView`, margini 16 ai lati, 8 in alto e tra i blocchi), dall'alto:
 - **Intestazione**: riga piccola "mer 18 mar · Giorno 4 di 14" (`bodyMedium`,
   `onSurfaceVariant`) e, sotto, la tappa di oggi o il titolo del viaggio
   (`headlineSmall`). Prima del viaggio "Mancano N giorni" / "Manca 1 giorno",
   dopo "Viaggio concluso", al posto di "Giorno N di M".
 - **Radar** della pioggia (card con bordo, raggio 16) centrato sulla tappa del
   giorno (prima del viaggio la prima, dopo l'ultima), animato, con "Apri in
-  Windy". La mappa è alta 200, oppure 140 con testo grande (scala > 1,3) o con
-  meno di 700 punti di altezza, così Adesso resta visibile senza scorrere.
+  Windy". La mappa è alta 200 (su un iPhone SE con testo normale Adesso resta
+  visibile senza scorrere); 140 con testo grande (scala > 1,3) o con uno
+  schermo più basso di un iPhone SE (meno di 667 punti).
+  "Apri in Windy" sta sulla riga di ▶/⏸ e della barra di avanzamento; con
+  schermo stretto (< 360) o testo grande va su una riga sua. Margini tra i
+  blocchi di Oggi: 8 (16 ai lati), card Adesso con 12 sopra e sotto.
   Tappa senza posizione: "Aggiungi la posizione della tappa" (apre la tappa).
   Nessuna tappa: niente radar.
 - **Card Adesso / Prossimo**: card in evidenza `primaryContainer`, raggio 16:
@@ -301,8 +305,10 @@ Una sola pagina (`ListView`, margini 16, 12 tra i blocchi), dall'alto:
   `wb_sunny_outlined` e "Niente per oggi"; durante il viaggio anche
   "Aggiungi una voce".
 
-Le pagine aperte da Oggi (voce, tappa, documenti) stanno sotto
-`/trips/:id/today/...`: indietro si torna a Oggi. La pagina si aggiorna da
+Le pagine aperte da Oggi (voce, tappa, documenti, anche i documenti aperti
+dal modulo di una voce) stanno sotto `/trips/:id/today/...`: indietro si
+torna a Oggi. La pagina non è una lista "pigra" (`SingleChildScrollView`):
+scorrendo il radar non viene smontato. La pagina si aggiorna da
 sola a ogni cambio di minuto.
 
 ### Stati vuoti

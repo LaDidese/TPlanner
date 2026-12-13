@@ -21,11 +21,16 @@ class ChecklistItemFormScreen extends ConsumerStatefulWidget {
     required this.tripId,
     this.itemId,
     this.categoryId,
+    this.documentsPath,
   });
 
   final String tripId;
   final String? itemId;
   final String? categoryId;
+
+  /// Indirizzo dei documenti della scheda da cui si è aperto il modulo
+  /// (es. Oggi); null = quello predefinito della voce.
+  final String? documentsPath;
 
   @override
   ConsumerState<ChecklistItemFormScreen> createState() =>
@@ -338,6 +343,7 @@ class _ChecklistItemFormScreenState
                     ItemDocumentsSection(
                       tripId: widget.tripId,
                       itemId: widget.itemId!,
+                      documentsPath: widget.documentsPath,
                       target: DocumentLinkTarget.checklist,
                     ),
                   ],

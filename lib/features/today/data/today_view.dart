@@ -33,7 +33,7 @@ class TodayView {
     required this.laterTimed,
     required this.untimed,
     required this.todos,
-    this.hasDayItems = false,
+    required this.hasDayItems,
   });
 
   final TodayPhase phase;

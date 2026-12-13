@@ -9,6 +9,7 @@ import 'package:tplanner/features/documents/ui/add_document_sheet.dart';
 import 'package:tplanner/features/documents/ui/document_form_screen.dart';
 import 'package:tplanner/features/documents/ui/document_viewer_screen.dart';
 import 'package:tplanner/features/documents/ui/documents_screen.dart';
+import 'package:tplanner/features/documents/ui/item_documents_section.dart';
 import 'package:tplanner/features/expenses/ui/expenses_screen.dart';
 import 'package:tplanner/features/itinerary/ui/item_form_screen.dart';
 import 'package:tplanner/features/itinerary/ui/itinerary_day_screen.dart';
@@ -171,6 +172,7 @@ final _todayRoutes = <RouteBase>[
     builder: (context, state) => ItemFormScreen(
       tripId: state.pathParameters['tripId']!,
       itemId: state.pathParameters['itemId'],
+      documentsPath: todayDocumentsPath(state.pathParameters['tripId']!),
     ),
   ),
   GoRoute(
@@ -179,6 +181,7 @@ final _todayRoutes = <RouteBase>[
     builder: (context, state) => ChecklistItemFormScreen(
       tripId: state.pathParameters['tripId']!,
       itemId: state.pathParameters['itemId'],
+      documentsPath: todayDocumentsPath(state.pathParameters['tripId']!),
     ),
   ),
   GoRoute(

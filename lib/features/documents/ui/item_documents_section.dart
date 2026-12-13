@@ -83,6 +83,7 @@ class ItemDocumentsSection extends ConsumerWidget {
     required this.tripId,
     required this.itemId,
     this.target = DocumentLinkTarget.itinerary,
+    this.documentsPath,
   });
 
   final String tripId;
@@ -91,11 +92,17 @@ class ItemDocumentsSection extends ConsumerWidget {
   final String itemId;
   final DocumentLinkTarget target;
 
+  /// Indirizzo dei documenti della scheda da cui si è aperto il modulo
+  /// (es. [todayDocumentsPath]); null = quello di [target].
+  final String? documentsPath;
+
   bool get _isChecklist => target == DocumentLinkTarget.checklist;
 
-  String get _base => _isChecklist
-      ? checklistDocumentsPath(tripId)
-      : itineraryDocumentsPath(tripId);
+  String get _base =>
+      documentsPath ??
+      (_isChecklist
+          ? checklistDocumentsPath(tripId)
+          : itineraryDocumentsPath(tripId));
 
   /// La voce a cui è collegato [doc] (dello stesso tipo di [target]).
   String? _linkedTo(Document doc) =>

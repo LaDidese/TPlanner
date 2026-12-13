@@ -22,11 +22,13 @@ import 'radar_card.dart';
 import 'today_now_card.dart';
 import 'today_sections.dart';
 
-/// Altezza della mappa del radar quando c'è spazio, e quando non c'è
-/// (testo grande o schermo basso): così Adesso resta visibile senza
-/// scorrere.
+/// Altezza della mappa del radar, e quella ridotta per testo grande o
+/// schermo molto basso: così Adesso resta visibile senza scorrere.
 const _radarHeight = 200.0;
 const _radarHeightCompact = 140.0;
+
+/// Altezza dello schermo di un iPhone SE: sotto, il radar si abbassa.
+const _compactScreenHeight = 667.0;
 
 /// La scheda "Oggi": la giornata del viaggio in una pagina.
 ///
@@ -118,64 +120,68 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
     void openItem(ItineraryItem item) => context.go('$_base/items/${item.id}');
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Con testo grande o poco spazio il radar si abbassa, così la
-        // card Adesso non finisce sotto il bordo dello schermo.
-        final compact =
-            MediaQuery.textScalerOf(context).scale(1) > 1.3 ||
-            constraints.maxHeight < 700;
-        final sections = <Widget>[
-          _Header(view: view, now: now, tripTitle: trip?.title ?? ''),
-          if (view.isEmpty)
-            _EmptyToday(
-              onAdd: view.phase == TodayPhase.during
-                  ? () => _addItem(context, now)
-                  : null,
-            ),
-          if (radarStop != null)
-            RadarCard(
-              stop: radarStop,
-              mapHeight: compact ? _radarHeightCompact : _radarHeight,
-              onAddPosition: () => context.go('$_base/stops/${radarStop.id}'),
-            ),
-          if (current != null)
-            TodayNowCard(
-              tripId: _tripId,
-              current: current,
-              documents: itemDocs[current.item.id],
-              onTap: () => openItem(current.item),
-            ),
-          if (hasLater)
-            TodayLaterBox(
-              tripId: _tripId,
-              timed: view.laterTimed,
-              untimed: view.untimed,
-              documents: itemDocs,
-              onItemTap: openItem,
-            ),
-          if (view.phase == TodayPhase.during &&
-              !view.hasDayItems &&
-              !view.isEmpty)
-            TodayNothingPlanned(onAdd: () => _addItem(context, now)),
-          if (view.todos.isNotEmpty)
-            TodayTodosSection(
-              tripId: _tripId,
-              todos: view.todos,
-              now: now,
-              documents: checklistDocs,
-              onToggle: _setDone,
-              onTap: (item) => context.go('$_base/checklist/${item.id}'),
-            ),
-        ];
-        return ListView.separated(
-          padding: const EdgeInsets.all(AppSpacing.page),
-          itemCount: sections.length,
-          separatorBuilder: (_, _) =>
-              const SizedBox(height: AppSpacing.cardGap),
-          itemBuilder: (_, i) => sections[i],
-        );
-      },
+    // Con testo grande o uno schermo più basso di un iPhone SE il radar si
+    // abbassa, così la card Adesso non finisce sotto il bordo.
+    final compact =
+        MediaQuery.textScalerOf(context).scale(1) > 1.3 ||
+        MediaQuery.sizeOf(context).height < _compactScreenHeight;
+    final sections = <Widget>[
+      _Header(view: view, now: now, tripTitle: trip?.title ?? ''),
+      if (view.isEmpty)
+        _EmptyToday(
+          onAdd: view.phase == TodayPhase.during
+              ? () => _addItem(context, now)
+              : null,
+        ),
+      if (radarStop != null)
+        RadarCard(
+          stop: radarStop,
+          mapHeight: compact ? _radarHeightCompact : _radarHeight,
+          onAddPosition: () => context.go('$_base/stops/${radarStop.id}'),
+        ),
+      if (current != null)
+        TodayNowCard(
+          tripId: _tripId,
+          current: current,
+          documents: itemDocs[current.item.id],
+          onTap: () => openItem(current.item),
+        ),
+      if (hasLater)
+        TodayLaterBox(
+          tripId: _tripId,
+          timed: view.laterTimed,
+          untimed: view.untimed,
+          documents: itemDocs,
+          onItemTap: openItem,
+        ),
+      if (view.phase == TodayPhase.during && !view.hasDayItems && !view.isEmpty)
+        TodayNothingPlanned(onAdd: () => _addItem(context, now)),
+      if (view.todos.isNotEmpty)
+        TodayTodosSection(
+          tripId: _tripId,
+          todos: view.todos,
+          now: now,
+          documents: checklistDocs,
+          onToggle: _setDone,
+          onTap: (item) => context.go('$_base/checklist/${item.id}'),
+        ),
+    ];
+    // La pagina è corta: niente lista "pigra", così il radar non viene
+    // smontato (e la sua animazione ripartita) scorrendo.
+    return SingleChildScrollView(
+      // Margini un po' più stretti del solito in alto e tra i blocchi:
+      // su un iPhone SE radar e Adesso devono entrare senza scorrere.
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        8,
+        AppSpacing.page,
+        AppSpacing.page,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: sections,
+      ),
     );
   }
 
@@ -205,10 +211,8 @@ class _Header extends StatelessWidget {
     final status = switch (view.phase) {
       TodayPhase.before => l10n.todayDaysLeft(view.daysUntilStart),
       TodayPhase.after => l10n.todayTripOver,
-      TodayPhase.during => l10n.itineraryDayOf(
-        view.dayNumber ?? 1,
-        view.totalDays,
-      ),
+      // Durante il viaggio il giorno c'è sempre.
+      TodayPhase.during => l10n.itineraryDayOf(view.dayNumber!, view.totalDays),
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
