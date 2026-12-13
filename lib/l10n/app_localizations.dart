@@ -966,6 +966,228 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'manuale'**
   String get checklistSortModeManual;
+
+  /// No description provided for @documentsEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun documento. Aggiungi biglietti, prenotazioni e altri documenti: restano nel telefono e si aprono anche senza internet.'**
+  String get documentsEmpty;
+
+  /// No description provided for @documentsAdd.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi documento'**
+  String get documentsAdd;
+
+  /// No description provided for @documentSourceFile.
+  ///
+  /// In it, this message translates to:
+  /// **'Da File'**
+  String get documentSourceFile;
+
+  /// No description provided for @documentSourcePhoto.
+  ///
+  /// In it, this message translates to:
+  /// **'Da Foto'**
+  String get documentSourcePhoto;
+
+  /// No description provided for @documentNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuovo documento'**
+  String get documentNew;
+
+  /// No description provided for @documentEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica documento'**
+  String get documentEdit;
+
+  /// No description provided for @documentTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Titolo'**
+  String get documentTitle;
+
+  /// No description provided for @documentPhotoTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Immagine'**
+  String get documentPhotoTitle;
+
+  /// No description provided for @documentItem.
+  ///
+  /// In it, this message translates to:
+  /// **'Voce collegata'**
+  String get documentItem;
+
+  /// No description provided for @documentItemNone.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna'**
+  String get documentItemNone;
+
+  /// No description provided for @documentChecklistItem.
+  ///
+  /// In it, this message translates to:
+  /// **'Voce della checklist'**
+  String get documentChecklistItem;
+
+  /// No description provided for @documentItemDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorno {number} · {title}'**
+  String documentItemDay(int number, String title);
+
+  /// No description provided for @documentItemOtherDay.
+  ///
+  /// In it, this message translates to:
+  /// **'{date} · {title}'**
+  String documentItemOtherDay(String date, String title);
+
+  /// No description provided for @documentDayHeader.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorno {number} · {date}'**
+  String documentDayHeader(int number, String date);
+
+  /// No description provided for @documentReplaceFile.
+  ///
+  /// In it, this message translates to:
+  /// **'Sostituisci file'**
+  String get documentReplaceFile;
+
+  /// No description provided for @documentFileReplaced.
+  ///
+  /// In it, this message translates to:
+  /// **'File sostituito'**
+  String get documentFileReplaced;
+
+  /// No description provided for @documentDelete.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina'**
+  String get documentDelete;
+
+  /// No description provided for @documentDeleteConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminare questo documento? Il file viene tolto dal telefono.'**
+  String get documentDeleteConfirm;
+
+  /// No description provided for @documentNotFound.
+  ///
+  /// In it, this message translates to:
+  /// **'Questo documento non esiste più'**
+  String get documentNotFound;
+
+  /// No description provided for @documentNoFile.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun file scelto'**
+  String get documentNoFile;
+
+  /// No description provided for @documentUnsupported.
+  ///
+  /// In it, this message translates to:
+  /// **'Formato non accettato: scegli un PDF o un\'immagine (PNG, JPG, HEIC, WebP).'**
+  String get documentUnsupported;
+
+  /// No description provided for @documentTooLarge.
+  ///
+  /// In it, this message translates to:
+  /// **'Il file è troppo grande: il massimo è 50 MB.'**
+  String get documentTooLarge;
+
+  /// No description provided for @documentShowQr.
+  ///
+  /// In it, this message translates to:
+  /// **'Mostra QR'**
+  String get documentShowQr;
+
+  /// No description provided for @documentEditAction.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica'**
+  String get documentEditAction;
+
+  /// No description provided for @documentFileMissing.
+  ///
+  /// In it, this message translates to:
+  /// **'Impossibile aprire il file'**
+  String get documentFileMissing;
+
+  /// No description provided for @documentKindPdf.
+  ///
+  /// In it, this message translates to:
+  /// **'PDF'**
+  String get documentKindPdf;
+
+  /// No description provided for @documentKindImage.
+  ///
+  /// In it, this message translates to:
+  /// **'Immagine'**
+  String get documentKindImage;
+
+  /// No description provided for @documentSourceTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Già nel viaggio'**
+  String get documentSourceTrip;
+
+  /// No description provided for @itemDocuments.
+  ///
+  /// In it, this message translates to:
+  /// **'Documenti'**
+  String get itemDocuments;
+
+  /// No description provided for @itemDocumentsAttach.
+  ///
+  /// In it, this message translates to:
+  /// **'Allega documento'**
+  String get itemDocumentsAttach;
+
+  /// No description provided for @itemDocumentsUnlink.
+  ///
+  /// In it, this message translates to:
+  /// **'Scollega'**
+  String get itemDocumentsUnlink;
+
+  /// No description provided for @itemDocumentsChoose.
+  ///
+  /// In it, this message translates to:
+  /// **'Quale documento?'**
+  String get itemDocumentsChoose;
+
+  /// No description provided for @itemDocumentsPickFromTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Documenti del viaggio'**
+  String get itemDocumentsPickFromTrip;
+
+  /// No description provided for @itemDocumentsNoneInTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun altro documento nel viaggio. Aggiungilo da File o da Foto.'**
+  String get itemDocumentsNoneInTrip;
+
+  /// No description provided for @checklistAttach.
+  ///
+  /// In it, this message translates to:
+  /// **'Allega'**
+  String get checklistAttach;
+
+  /// No description provided for @checklistOpenDocuments.
+  ///
+  /// In it, this message translates to:
+  /// **'Documenti allegati'**
+  String get checklistOpenDocuments;
+
+  /// No description provided for @documentChecklistPlace.
+  ///
+  /// In it, this message translates to:
+  /// **'Checklist · {title}'**
+  String documentChecklistPlace(String title);
 }
 
 class _AppLocalizationsDelegate

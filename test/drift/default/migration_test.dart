@@ -11,6 +11,8 @@ import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
+import 'generated/schema_v5.dart' as v5;
+import 'generated/schema_v6.dart' as v6;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -230,6 +232,156 @@ void main() {
             'voce c',
             'voce z',
           ]);
+        },
+      );
+    },
+  );
+
+  // Migrazione v4 -> v6 (passa dalla 5): arriva la tabella dei documenti,
+  // vuota e già con il collegamento alla checklist; viaggi, voci
+  // dell'itinerario e checklist restano identici.
+  test('da v4 a v6 i dati esistenti restano intatti', () async {
+    const tripId = '0b6f6f0e-3c1a-4d2e-9f3a-1a2b3c4d5e6f';
+    const catId = '2d8b8b2a-5e3c-4f40-9b5c-3c4d5e6f7081';
+    const stamp = '2026-12-01T10:00:00.000Z';
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 4,
+      newVersion: 6,
+      createOld: v4.DatabaseAtV4.new,
+      createNew: v6.DatabaseAtV6.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.trips,
+          v4.TripsData(
+            id: tripId,
+            createdAt: stamp,
+            updatedAt: stamp,
+            title: 'Giappone 2027',
+            destination: 'Tokyo',
+            startDate: '2027-04-01T00:00:00.000Z',
+            endDate: '2027-04-15T00:00:00.000Z',
+            timeZone: 'Asia/Tokyo',
+            baseCurrency: 'JPY',
+          ),
+        );
+        batch.insert(
+          oldDb.itineraryItems,
+          v4.ItineraryItemsData(
+            id: 'voce',
+            createdAt: stamp,
+            updatedAt: stamp,
+            tripId: tripId,
+            date: '2027-04-02T00:00:00.000Z',
+            startMinutes: 492,
+            kind: 'transport',
+            title: 'Shinkansen',
+            place: 'Tokyo',
+            notes: '',
+          ),
+        );
+        batch.insert(
+          oldDb.checklistCategories,
+          v4.ChecklistCategoriesData(
+            id: catId,
+            createdAt: stamp,
+            updatedAt: stamp,
+            tripId: tripId,
+            name: 'Documenti',
+            position: 0,
+            sortMode: 'manual',
+          ),
+        );
+        batch.insert(
+          oldDb.checklistItems,
+          v4.ChecklistItemsData(
+            id: 'passaporto',
+            createdAt: stamp,
+            updatedAt: stamp,
+            tripId: tripId,
+            categoryId: catId,
+            title: 'Passaporto',
+            done: 1,
+            position: 3,
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final trip = (await newDb.select(newDb.trips).get()).single;
+        expect(trip.id, tripId);
+        expect(trip.title, 'Giappone 2027');
+        expect(trip.endDate, '2027-04-15T00:00:00.000Z');
+        final item = (await newDb.select(newDb.itineraryItems).get()).single;
+        expect(item.id, 'voce');
+        expect(item.startMinutes, 492);
+        expect(item.kind, 'transport');
+        expect(item.title, 'Shinkansen');
+        final category =
+            (await newDb.select(newDb.checklistCategories).get()).single;
+        expect(category.sortMode, 'manual');
+        expect(category.name, 'Documenti');
+        final check = (await newDb.select(newDb.checklistItems).get()).single;
+        expect(check.title, 'Passaporto');
+        expect(check.done, 1);
+        expect(check.position, 3);
+        expect(await newDb.select(newDb.documents).get(), isEmpty);
+      },
+    );
+  });
+
+  // Migrazione v5 -> v6: i documenti esistenti restano identici e la nuova
+  // colonna del collegamento alla checklist è null.
+  test(
+    'da v5 a v6 i documenti restano intatti, checklistItemId null',
+    () async {
+      const tripId = '0b6f6f0e-3c1a-4d2e-9f3a-1a2b3c4d5e6f';
+      const stamp = '2026-12-01T10:00:00.000Z';
+
+      await verifier.testWithDataIntegrity(
+        oldVersion: 5,
+        newVersion: 6,
+        createOld: v5.DatabaseAtV5.new,
+        createNew: v6.DatabaseAtV6.new,
+        openTestedDatabase: AppDatabase.new,
+        createItems: (batch, oldDb) {
+          batch.insert(
+            oldDb.trips,
+            v5.TripsData(
+              id: tripId,
+              createdAt: stamp,
+              updatedAt: stamp,
+              title: 'Giappone 2027',
+              destination: 'Tokyo',
+              startDate: '2027-04-01T00:00:00.000Z',
+              endDate: '2027-04-15T00:00:00.000Z',
+              timeZone: 'Asia/Tokyo',
+              baseCurrency: 'JPY',
+            ),
+          );
+          batch.insert(
+            oldDb.documents,
+            v5.DocumentsData(
+              id: 'doc',
+              createdAt: stamp,
+              updatedAt: stamp,
+              tripId: tripId,
+              title: 'Biglietto',
+              kind: 'pdf',
+              fileName: 'doc.pdf',
+              itemId: 'voce',
+            ),
+          );
+        },
+        validateItems: (newDb) async {
+          final trip = (await newDb.select(newDb.trips).get()).single;
+          expect(trip.title, 'Giappone 2027');
+          final doc = (await newDb.select(newDb.documents).get()).single;
+          expect(doc.id, 'doc');
+          expect(doc.title, 'Biglietto');
+          expect(doc.fileName, 'doc.pdf');
+          expect(doc.itemId, 'voce');
+          expect(doc.checklistItemId, equals(null));
         },
       );
     },

@@ -7,6 +7,7 @@ import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
+import 'package:tplanner/features/documents/ui/item_documents_section.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/ui/itinerary_item_tile.dart';
@@ -318,6 +319,15 @@ class _ItemFormScreenState extends ConsumerState<ItemFormScreen> {
                     minLines: 2,
                     maxLines: 6,
                   ),
+                  // Solo per le voci già salvate (scelta di Davide): a una
+                  // voce nuova si allega dopo averla salvata.
+                  if (_isEdit) ...[
+                    const SizedBox(height: 24),
+                    ItemDocumentsSection(
+                      tripId: widget.tripId,
+                      itemId: widget.itemId!,
+                    ),
+                  ],
                   const SizedBox(height: 32),
                   FilledButton.icon(
                     onPressed: _saving ? null : _save,

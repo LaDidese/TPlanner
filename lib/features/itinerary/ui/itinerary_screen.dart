@@ -8,6 +8,8 @@ import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/date_input.dart';
 import 'package:tplanner/core/utils/dates.dart';
+import 'package:tplanner/features/documents/data/document_providers.dart';
+import 'package:tplanner/features/documents/ui/item_documents_section.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_view.dart';
 import 'package:tplanner/features/itinerary/ui/itinerary_item_tile.dart';
@@ -111,6 +113,8 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final viewAsync = ref.watch(itineraryViewProvider(widget.tripId));
+    // Una sola query per tutto il viaggio, non una per riga.
+    final documentsByItem = ref.watch(tripItemDocumentsProvider(widget.tripId));
     final today = calendarDateUtc(ref.watch(clockProvider)());
 
     return viewAsync.when(
@@ -191,6 +195,11 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
                           ItineraryItemTile(
                             item: item,
                             onTap: () => context.go('$_base/items/${item.id}'),
+                            onTicketTap: itemTicketTap(
+                              context,
+                              widget.tripId,
+                              documentsByItem[item.id],
+                            ),
                           ),
                       ],
                     ],

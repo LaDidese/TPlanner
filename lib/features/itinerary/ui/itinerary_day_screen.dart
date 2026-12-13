@@ -6,6 +6,8 @@ import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/dates.dart';
+import 'package:tplanner/features/documents/data/document_providers.dart';
+import 'package:tplanner/features/documents/ui/item_documents_section.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_view.dart';
 import 'package:tplanner/features/itinerary/ui/itinerary_item_tile.dart';
@@ -54,6 +56,8 @@ class _ItineraryDayScreenState extends ConsumerState<ItineraryDayScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final viewAsync = ref.watch(itineraryViewProvider(widget.tripId));
+    // Una sola query per tutto il viaggio, non una per riga.
+    final documentsByItem = ref.watch(tripItemDocumentsProvider(widget.tripId));
     final today = calendarDateUtc(ref.watch(clockProvider)());
 
     final view = viewAsync.value;
@@ -135,6 +139,11 @@ class _ItineraryDayScreenState extends ConsumerState<ItineraryDayScreen> {
                 day: days[i],
                 stop: view.stopOf(days[i].date),
                 onOpenItem: (item) => context.push('$_base/items/${item.id}'),
+                ticketTap: (item) => itemTicketTap(
+                  context,
+                  widget.tripId,
+                  documentsByItem[item.id],
+                ),
                 onOpenStop: (stop) => context.push('$_base/stops/${stop.id}'),
               ),
             ),
@@ -231,12 +240,16 @@ class _DayPage extends StatelessWidget {
     required this.day,
     required this.stop,
     required this.onOpenItem,
+    required this.ticketTap,
     required this.onOpenStop,
   });
 
   final ItineraryDay day;
   final Stop? stop;
   final void Function(ItineraryItem item) onOpenItem;
+
+  /// Il tocco del pulsante biglietto di una voce (null: niente pulsante).
+  final VoidCallback? Function(ItineraryItem item) ticketTap;
   final void Function(Stop stop) onOpenStop;
 
   @override
@@ -250,7 +263,11 @@ class _DayPage extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Card(
         color: colors.surfaceContainerLow,
-        child: ItineraryItemTile(item: item, onTap: () => onOpenItem(item)),
+        child: ItineraryItemTile(
+          item: item,
+          onTap: () => onOpenItem(item),
+          onTicketTap: ticketTap(item),
+        ),
       ),
     );
 

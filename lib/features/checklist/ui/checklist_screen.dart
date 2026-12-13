@@ -15,6 +15,9 @@ import 'package:tplanner/features/checklist/ui/checklist_drag.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_row.dart';
 import 'package:tplanner/features/checklist/ui/checklist_section_view.dart';
 import 'package:tplanner/features/checklist/ui/quick_add_row.dart';
+import 'package:tplanner/features/documents/data/document_providers.dart';
+import 'package:tplanner/features/documents/ui/add_document_sheet.dart';
+import 'package:tplanner/features/documents/ui/item_documents_section.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
 /// Le azioni del menu ⋮ in cima alla pagina.
@@ -80,21 +83,71 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
       });
 
   /// Mostra in basso [message] con Annulla, al posto della barra di prima.
-  void _showUndo(String message, Future<void> Function() undo) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          duration: _undoDuration,
-          // Con un'azione la barra resterebbe finché non la si tocca.
-          persist: false,
-          action: SnackBarAction(
-            label: AppLocalizations.of(context).formCancel,
-            onPressed: () => _write(undo),
-          ),
+  ///
+  /// Con [onAttach] c'è anche "Allega" (dopo una spunta). Le due azioni
+  /// sono pulsanti dentro la barra (SnackBarAction ne ammette una sola);
+  /// ognuna chiude la sua barra e non quella che nel frattempo l'ha
+  /// sostituita.
+  void _showUndo(
+    String message,
+    Future<void> Function() undo, {
+    VoidCallback? onAttach,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    // Colore delle azioni come quello di SnackBarAction: la barra ha lo
+    // sfondo scuro (inverso), i pulsanti il primario inverso.
+    final actionStyle = TextButton.styleFrom(
+      foregroundColor: Theme.of(context).colorScheme.inversePrimary,
+    );
+    late final ScaffoldFeatureController<SnackBar, SnackBarClosedReason> bar;
+
+    void run(VoidCallback action) {
+      bar.close();
+      action();
+    }
+
+    bar = messenger.showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Expanded(child: Text(message)),
+            if (onAttach != null)
+              TextButton(
+                style: actionStyle,
+                onPressed: () => run(onAttach),
+                child: Text(l10n.checklistAttach),
+              ),
+            TextButton(
+              style: actionStyle,
+              onPressed: () => run(() => _write(undo)),
+              child: Text(l10n.formCancel),
+            ),
+          ],
         ),
-      );
+        duration: _undoDuration,
+        // Con un'azione la barra resterebbe finché non la si tocca.
+        persist: false,
+      ),
+    );
+  }
+
+  /// "Allega" dalla barra di [item]: Da File / Da Foto, poi il modulo del
+  /// documento con la voce già collegata. [item] è quello della barra
+  /// toccata, non l'ultima voce spuntata.
+  ///
+  /// La barra sta nel ScaffoldMessenger dell'app e può restare qualche
+  /// secondo dopo che si è usciti dalla Checklist: allora non si apre
+  /// niente (il context della pagina non c'è più).
+  Future<void> _attach(ChecklistItem item) async {
+    if (!mounted) return;
+    final picked = await showAddDocumentSheet(context);
+    if (picked == null || !mounted) return;
+    // Il percorso passa come `extra`, mai nell'indirizzo; la voce sì.
+    await context.push(
+      '${checklistDocumentsPath(_tripId)}/new?checklistItem=${item.id}',
+      extra: picked,
+    );
   }
 
   /// Spunta o toglie la spunta; dopo una spunta, la barra con Annulla.
@@ -114,6 +167,7 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
       AppLocalizations.of(context).checklistItemCompletedSnack(item.title),
       // Annulla rimette la voce dov'era, senza mandarla in fondo.
       () => _repo.reopenItem(item.id),
+      onAttach: () => _attach(item),
     );
   }
 
@@ -328,6 +382,7 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
     ChecklistSection section,
     DateTime now,
     ChecklistFolds folds,
+    Map<String, List<Document>> documents,
   ) {
     final category = section.category;
     final foldsNotifier = ref.read(checklistFoldsProvider(_tripId).notifier);
@@ -364,6 +419,11 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
             onToggle: (done) => _setDone(item, done),
             onDelete: () => _delete(item),
             onTap: () => context.go('$_base/items/${item.id}'),
+            onDocumentsTap: documentsTap(
+              context,
+              checklistDocumentsPath(_tripId),
+              documents[item.id],
+            ),
           );
           // Le voci fatte non si trascinano.
           if (item.done) return row;
@@ -390,6 +450,8 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
     final now = ref.watch(clockProvider)();
     final view = viewAsync.value;
     final folds = ref.watch(checklistFoldsProvider(_tripId));
+    // Una sola query per tutte le righe: voce → documenti collegati.
+    final documents = ref.watch(tripChecklistDocumentsProvider(_tripId));
 
     // Uno Scaffold interno solo per il pulsante +: la barra in alto con il
     // nome del viaggio è già nella cornice (TripShell).
@@ -424,7 +486,12 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
                         ),
                         children: [
                           for (final section in view.sections)
-                            _buildSection(_visible(section), now, folds),
+                            _buildSection(
+                              _visible(section),
+                              now,
+                              folds,
+                              documents,
+                            ),
                         ],
                       ),
                     ),

@@ -545,4 +545,127 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get checklistSortModeManual => 'manuale';
+
+  @override
+  String get documentsEmpty =>
+      'Nessun documento. Aggiungi biglietti, prenotazioni e altri documenti: restano nel telefono e si aprono anche senza internet.';
+
+  @override
+  String get documentsAdd => 'Aggiungi documento';
+
+  @override
+  String get documentSourceFile => 'Da File';
+
+  @override
+  String get documentSourcePhoto => 'Da Foto';
+
+  @override
+  String get documentNew => 'Nuovo documento';
+
+  @override
+  String get documentEdit => 'Modifica documento';
+
+  @override
+  String get documentTitle => 'Titolo';
+
+  @override
+  String get documentPhotoTitle => 'Immagine';
+
+  @override
+  String get documentItem => 'Voce collegata';
+
+  @override
+  String get documentItemNone => 'Nessuna';
+
+  @override
+  String get documentChecklistItem => 'Voce della checklist';
+
+  @override
+  String documentItemDay(int number, String title) {
+    return 'Giorno $number · $title';
+  }
+
+  @override
+  String documentItemOtherDay(String date, String title) {
+    return '$date · $title';
+  }
+
+  @override
+  String documentDayHeader(int number, String date) {
+    return 'Giorno $number · $date';
+  }
+
+  @override
+  String get documentReplaceFile => 'Sostituisci file';
+
+  @override
+  String get documentFileReplaced => 'File sostituito';
+
+  @override
+  String get documentDelete => 'Elimina';
+
+  @override
+  String get documentDeleteConfirm =>
+      'Eliminare questo documento? Il file viene tolto dal telefono.';
+
+  @override
+  String get documentNotFound => 'Questo documento non esiste più';
+
+  @override
+  String get documentNoFile => 'Nessun file scelto';
+
+  @override
+  String get documentUnsupported =>
+      'Formato non accettato: scegli un PDF o un\'immagine (PNG, JPG, HEIC, WebP).';
+
+  @override
+  String get documentTooLarge => 'Il file è troppo grande: il massimo è 50 MB.';
+
+  @override
+  String get documentShowQr => 'Mostra QR';
+
+  @override
+  String get documentEditAction => 'Modifica';
+
+  @override
+  String get documentFileMissing => 'Impossibile aprire il file';
+
+  @override
+  String get documentKindPdf => 'PDF';
+
+  @override
+  String get documentKindImage => 'Immagine';
+
+  @override
+  String get documentSourceTrip => 'Già nel viaggio';
+
+  @override
+  String get itemDocuments => 'Documenti';
+
+  @override
+  String get itemDocumentsAttach => 'Allega documento';
+
+  @override
+  String get itemDocumentsUnlink => 'Scollega';
+
+  @override
+  String get itemDocumentsChoose => 'Quale documento?';
+
+  @override
+  String get itemDocumentsPickFromTrip => 'Documenti del viaggio';
+
+  @override
+  String get itemDocumentsNoneInTrip =>
+      'Nessun altro documento nel viaggio. Aggiungilo da File o da Foto.';
+
+  @override
+  String get checklistAttach => 'Allega';
+
+  @override
+  String get checklistOpenDocuments => 'Documenti allegati';
+
+  @override
+  String documentChecklistPlace(String title) {
+    return 'Checklist · $title';
+  }
 }

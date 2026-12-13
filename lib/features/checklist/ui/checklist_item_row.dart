@@ -15,6 +15,10 @@ const _circleAnimation = Duration(milliseconds: 200);
 /// Si può far scorrere di lato: verso sinistra elimina ([onDelete]), verso
 /// destra spunta o toglie la spunta ([onToggle]) e la riga torna al suo
 /// posto (poi è la lista a spostarla, se cambia gruppo).
+///
+/// Se [onDocumentsTap] non è null (la voce ha documenti) a destra c'è la
+/// graffetta: un pulsante a sé, così il suo tocco non apre la voce e lo
+/// swipe o il trascinamento partiti da lì muovono comunque la riga.
 class ChecklistItemRow extends StatelessWidget {
   const ChecklistItemRow({
     super.key,
@@ -24,6 +28,7 @@ class ChecklistItemRow extends StatelessWidget {
     required this.onDelete,
     required this.onTap,
     this.showHandle = false,
+    this.onDocumentsTap,
   });
 
   final ChecklistItem item;
@@ -36,6 +41,9 @@ class ChecklistItemRow extends StatelessWidget {
   final Future<void> Function(bool done) onToggle;
   final VoidCallback onDelete;
   final VoidCallback onTap;
+
+  /// Tocco sulla graffetta; null = nessun documento, niente graffetta.
+  final VoidCallback? onDocumentsTap;
 
   @override
   Widget build(BuildContext context) {
@@ -106,12 +114,36 @@ class ChecklistItemRow extends StatelessWidget {
                   ),
                 ],
               ),
-        // Solo un segno: si trascina tenendo premuta la riga intera.
-        trailing: showHandle
-            ? ExcludeSemantics(
-                child: Icon(Icons.drag_handle, color: colors.onSurfaceVariant),
-              )
-            : null,
+        trailing: !showHandle && onDocumentsTap == null
+            ? null
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (onDocumentsTap != null)
+                    // Il suggerimento non si apre con la pressione lunga:
+                    // quella serve a trascinare la riga anche partendo da
+                    // qui. L'etichetta resta per VoiceOver.
+                    TooltipTheme(
+                      data: TooltipTheme.of(context)
+                          .copyWith(triggerMode: TooltipTriggerMode.manual),
+                      // Pulsante "tonale" rotondo come il biglietto
+                      // dell'itinerario: si nota senza gridare.
+                      child: IconButton.filledTonal(
+                        icon: const Icon(Icons.attach_file, size: 20),
+                        tooltip: l10n.checklistOpenDocuments,
+                        onPressed: onDocumentsTap,
+                      ),
+                    ),
+                  // Solo un segno: si trascina tenendo premuta la riga.
+                  if (showHandle)
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.drag_handle,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
         onTap: onTap,
       ),
     );

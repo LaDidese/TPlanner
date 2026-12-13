@@ -79,7 +79,8 @@ sul mock Roboto.
 - Dimensioni: 24 nelle barre, 20 nelle righe degli elenchi, 18 dentro i pulsanti.
 - Ogni tipo di voce ha la sua icona (`itemKindIcon`): attività → `local_activity`,
   trasporto → `directions_transit`, pernottamento → `hotel`.
-- Il biglietto è sempre `confirmation_number_outlined`.
+- Il biglietto è sempre `confirmation_number_outlined`; i documenti allegati a
+  una voce della checklist sono `attach_file` (graffetta).
 - Niente emoji nell'interfaccia.
 
 ## 6. Componenti
@@ -147,7 +148,9 @@ Etichette sempre visibili.
 Si usa nel dettaglio del giorno. Colonna orario larga 48 (cifre tabulari) oppure cerchietto vuoto per "da fare in
 giornata", icona del tipo in `primary`, titolo e luogo. A destra, solo se c'è un
 biglietto: **pulsante tonale rotondo** da 40 px (`IconButton.filledTonal`) con
-l'icona del biglietto e il tooltip "Apri il biglietto".
+l'icona del biglietto e il tooltip "Apri il biglietto". C'è quando la voce ha
+almeno un documento collegato: con uno lo apre subito, con più apre un foglio in
+basso con i documenti (icona del tipo, titolo, "PDF"/"Immagine") per scegliere.
 
 ### FAB
 Sempre **esteso** (icona + testo), `primaryContainer`, raggio 16, in basso a
@@ -162,6 +165,47 @@ destra, 16 px sopra la barra in basso.
 - In fondo c'è un `FilledButton` "Salva" a tutta larghezza e, se si sta
   modificando, un `TextButton` "Elimina" in `error`. Prima di eliminare si chiede
   conferma con un `AlertDialog`.
+- Nel modulo di una voce già salvata, prima di "Salva", la sezione **Documenti**:
+  etichetta `labelLarge`, una riga per documento collegato (icona del tipo,
+  titolo; tocco → visualizzatore; a destra `IconButton` "Scollega" con
+  `link_off`) e il `TextButton` "Allega documento" con la graffetta, che apre il
+  foglio "Da File" / "Da Foto" / "Già nel viaggio". Collegare e scollegare valgono
+  subito, senza "Salva". Nel modulo di una voce nuova la sezione non c'è.
+
+### Altro → Documenti
+- Elenco di righe (`ListTile`): icona del tipo a sinistra, titolo e, se il
+  documento è collegato a una voce, sottotitolo "Giorno 2 · Treno" (stesso
+  formato nel foglio "Già nel viaggio"). Se non è collegato all'itinerario ma a
+  una voce della checklist ancora viva, il sottotitolo è "Checklist · titolo"
+  (il collegamento all'itinerario vince).
+- FAB **esteso** "Aggiungi documento" in basso a destra (c'è solo se l'elenco
+  non è vuoto, con 96 px di spazio in fondo alla lista).
+- Stato vuoto: icona grande, frase in `onSurfaceVariant` e `FilledButton` con
+  lo stesso comando.
+
+### Modulo del documento
+- Titolo, menu "Voce collegata" (voce dell'itinerario) e sotto il menu
+  "Voce della checklist", costruito allo stesso modo (`isExpanded`, testi su una
+  riga con i puntini): "Nessuna" e poi le voci del viaggio raggruppate per
+  categoria, con intestazioni non selezionabili (`titleSmall` in `primary`),
+  nell'ordine della pagina Checklist (prima le da fare, poi le fatte). Le voci
+  fatte hanno a destra l'icona `done` (18 px, `primary`). Nel campo chiuso
+  c'è solo il titolo della voce.
+- La scelta vale al Salva, sia per i documenti nuovi sia in modifica. Da
+  Altro → Documenti il menu parte da "Nessuna"; da "Allega" nella checklist
+  dalla voce di partenza. Una voce collegata e poi cancellata si vede come
+  "Nessuna"; se non si tocca il menu, salvando il collegamento nel database
+  resta com'è.
+
+### Visualizzatore di documenti
+- A tutto schermo: immagine con zoom (`InteractiveViewer`) o PDF a pagine. Nella
+  barra, a destra, "Mostra QR" (`qr_code_2`; da attivo l'icona selezionata
+  `brightness_high`, luminosità al massimo) e "Modifica" (`edit_outlined`).
+  La luminosità torna normale con un secondo tocco, uscendo, in background e
+  prima di aprire il modulo o i selettori di file.
+- File non apribile (mancante, rovinato o protetto da password): icona
+  `broken_image_outlined`, "Impossibile aprire il file", `FilledButton`
+  "Sostituisci file" e `TextButton` "Elimina" in `error`; il pulsante QR sparisce.
 
 ### Elenco delle tappe
 - In cima un riquadro (`surfaceContainerLow`, raggio 16) con la **barra della
@@ -200,6 +244,16 @@ destra, 16 px sopra la barra in basso.
   `primaryContainer` mentre ci si passa sopra. Nelle categorie per scadenza
   non si riordina: si cambia solo categoria. Le voci fatte non si trascinano.
   Vicino al bordo la lista scorre da sola.
+- **Graffetta:** una voce con documenti (anche tra le Completate) ha a destra,
+  prima dell'eventuale maniglia, lo stesso pulsante tonale rotondo del
+  biglietto dell'itinerario con `attach_file` e il tooltip "Documenti
+  allegati": un documento → visualizzatore, più → foglio di scelta. Il
+  suggerimento non si apre con la pressione lunga, che resta al trascinamento;
+  anche lo swipe partito dalla graffetta muove la riga. Le pagine dei documenti
+  si aprono sopra la scheda Checklist (indietro si torna lì).
+- Nel modulo di una voce già salvata c'è la sezione **Documenti** come
+  nell'itinerario (Scollega, "Allega documento" → Da File / Da Foto / Già nel
+  viaggio).
 - Lo stato aperto/chiuso di categorie e "Completate" resta finché l'app è
   aperta (anche uscendo dal viaggio e rientrando), ma non si salva.
 - FAB "Nuova voce". Senza categorie: stato vuoto con il pulsante
@@ -210,6 +264,11 @@ Dopo un'azione che si può annullare (voce spuntata, voce eliminata) compare in
 basso una `SnackBar` "«titolo» completata" / "«titolo» eliminata" con l'azione
 **Annulla**, per 4 secondi (`persist: false`: con un'azione altrimenti
 resterebbe). Una barra nuova sostituisce la precedente (`hideCurrentSnackBar`).
+Dopo una **spunta** la barra ha due azioni, **Allega** e **Annulla**: sono
+`TextButton` nel contenuto della barra (colore `inversePrimary`, come
+`SnackBarAction`); Allega chiude la barra e apre Da File / Da Foto, poi il
+modulo del documento con la voce già collegata (quella della barra toccata).
+Togliere la spunta non mostra la barra.
 
 ### Card "Adesso" (Oggi, passo futuro)
 Card in evidenza `primaryContainer`, raggio 16: etichetta "ADESSO · 10:00",
