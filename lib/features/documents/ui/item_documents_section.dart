@@ -133,21 +133,26 @@ class ItemDocumentsSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final all = ref.read(documentsProvider(tripId)).value ?? [];
     final view = ref.read(itineraryViewProvider(tripId)).value;
-    // Dove sono già collegati: lo spostamento qui si vede nel foglio.
+    // Le voci cancellate non ci sono: il documento vale come non collegato.
+    final items = ref.read(checklistItemsProvider(tripId)).value ?? [];
+    final titles = {for (final i in items) i.id: i.title};
+    // Dove sono già collegati: lo spostamento qui si vede nel foglio. Come
+    // in Altro, la voce dell'itinerario vince su quella della checklist.
     final places = <String, String>{};
     if (view != null) {
       for (final entry in sortDocuments(all, view)) {
-        final label = documentPlaceLabel(context, entry);
+        final label = documentPlaceLabel(
+          context,
+          entry,
+          checklistTitle: titles[entry.document.checklistItemId],
+        );
         if (label != null) places[entry.document.id] = label;
       }
     }
     if (_isChecklist) {
       // Qui conta soprattutto l'altra voce della checklist (il documento
       // si sposta da lì): la sua etichetta prende il posto di quella
-      // dell'itinerario. Le voci cancellate non ci sono: il documento
-      // vale come non collegato.
-      final items = ref.read(checklistItemsProvider(tripId)).value ?? [];
-      final titles = {for (final i in items) i.id: i.title};
+      // dell'itinerario.
       for (final d in all) {
         final title = titles[d.checklistItemId];
         if (title != null) places[d.id] = l10n.documentChecklistPlace(title);
@@ -176,7 +181,7 @@ class ItemDocumentsSection extends ConsumerWidget {
     // viaggio" trova l'elenco già caricato.
     ref.watch(documentsProvider(tripId));
     ref.watch(itineraryViewProvider(tripId));
-    if (_isChecklist) ref.watch(checklistItemsProvider(tripId));
+    ref.watch(checklistItemsProvider(tripId));
     final linked =
         ref
             .watch(

@@ -94,8 +94,9 @@ class DocumentRepository {
 
   /// Modifica titolo e voce collegata. [itemId] si scrive sempre, anche
   /// quando è null. Il collegamento alla checklist (`checklistItemId`) non
-  /// si tocca: si cambia solo con [linkToChecklistItem]. La scadenza (`expiresAt`) non si tocca: l'app non la
-  /// usa più, ma il valore già salvato resta com'è.
+  /// si tocca: si cambia solo con [linkToChecklistItem]. La scadenza
+  /// (`expiresAt`) non si tocca: l'app non la usa più, ma il valore già
+  /// salvato resta com'è.
   Future<void> updateDocument(
     String id, {
     required String title,

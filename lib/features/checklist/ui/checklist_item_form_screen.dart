@@ -234,8 +234,12 @@ class _ChecklistItemFormScreenState
     if (confirmed != true || !mounted) return;
 
     setState(() => _saving = true);
+    // Una barra "completata" di questa voce, ancora aperta sotto, non deve
+    // offrire Allega/Annulla su una voce che non c'è più.
+    final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(checklistRepositoryProvider).deleteItem(widget.itemId!);
+      messenger.hideCurrentSnackBar();
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       _failed(e);

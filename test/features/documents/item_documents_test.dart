@@ -11,6 +11,7 @@ import 'package:tplanner/app/app.dart';
 import 'package:tplanner/app/router.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
+import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/documents/data/document_file_store.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
 import 'package:tplanner/features/documents/data/document_repository.dart';
@@ -337,6 +338,36 @@ void main() {
       await settle(tester);
 
       expect(find.text('Giorno 2 · Museo'), findsOneWidget);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('Già nel viaggio: un documento solo della checklist mostra '
+        '"Checklist · titolo"', (tester) async {
+      await openApp(tester);
+      final checklistItem = (await tester.runAsync(() async {
+        final repo = ChecklistRepository(db);
+        final category = await repo.createCategory(
+          tripId: tripId,
+          name: 'Da prenotare',
+        );
+        return repo.createItem(
+          tripId: tripId,
+          categoryId: category,
+          title: 'Hotel',
+        );
+      }))!;
+      final docId = await addDocument(tester, 'Conferma');
+      await tester.runAsync(
+        () => docs.linkToChecklistItem(docId, checklistItem),
+      );
+      await openItemForm(tester);
+
+      await tester.tap(find.text('Allega documento'));
+      await settle(tester);
+      await tester.tap(find.text('Già nel viaggio'));
+      await settle(tester);
+
+      expect(find.text('Checklist · Hotel'), findsOneWidget);
       await closeDatabase(tester, db.close);
     });
 

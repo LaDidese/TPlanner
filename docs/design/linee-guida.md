@@ -175,11 +175,22 @@ destra, 16 px sopra la barra in basso.
 ### Altro → Documenti
 - Elenco di righe (`ListTile`): icona del tipo a sinistra, titolo e, se il
   documento è collegato a una voce, sottotitolo "Giorno 2 · Treno" (stesso
-  formato nel foglio "Già nel viaggio").
+  formato nel foglio "Già nel viaggio"). Se non è collegato all'itinerario ma a
+  una voce della checklist ancora viva, il sottotitolo è "Checklist · titolo"
+  (il collegamento all'itinerario vince).
 - FAB **esteso** "Aggiungi documento" in basso a destra (c'è solo se l'elenco
   non è vuoto, con 96 px di spazio in fondo alla lista).
 - Stato vuoto: icona grande, frase in `onSurfaceVariant` e `FilledButton` con
   lo stesso comando.
+
+### Modulo del documento
+- Titolo e menu "Voce collegata" (voce dell'itinerario). Se il documento è
+  collegato a una voce della checklist ancora viva, sotto c'è una riga
+  (`ListTile`) con l'icona `checklist_outlined` e "Checklist · titolo".
+- In modifica la riga ha a destra l'`IconButton` "Scollega" (`link_off`):
+  scollegare vale subito, senza "Salva". In creazione (es. da "Allega" nella
+  checklist) la riga è di sola lettura, senza pulsante: il collegamento si
+  salva con il documento.
 
 ### Visualizzatore di documenti
 - A tutto schermo: immagine con zoom (`InteractiveViewer`) o PDF a pagine. Nella

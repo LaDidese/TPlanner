@@ -67,6 +67,7 @@ void main() {
     String? sourcePath,
     bool sourceIsPhoto = false,
     String? initialItemId,
+    String? initialChecklistItemId,
   }) async {
     tester.view.physicalSize = const Size(1179, 4000);
     tester.view.devicePixelRatio = 3;
@@ -94,6 +95,7 @@ void main() {
               sourcePath: sourcePath,
               sourceIsPhoto: sourceIsPhoto,
               initialItemId: initialItemId,
+              initialChecklistItemId: initialChecklistItemId,
             ),
           ),
         );
@@ -281,6 +283,40 @@ void main() {
 
     expect(find.text('Checklist · Biglietti aerei'), findsNothing);
     expect((await savedDocuments(tester)).single.checklistItemId, isNull);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('nuovo: voce di checklist da collegare, riga senza Scollega', (
+    tester,
+  ) async {
+    await prepare(tester);
+    final checklistId = await addChecklistItem(tester, 'Biglietti aerei');
+    await openForm(
+      tester,
+      sourcePath: writeSource(tmp, 'Biglietto.pdf'),
+      initialChecklistItemId: checklistId,
+    );
+
+    expect(find.text('Checklist · Biglietti aerei'), findsOneWidget);
+    expect(find.byTooltip('Scollega'), findsNothing);
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('nuovo: voce di checklist cancellata, nessuna riga', (
+    tester,
+  ) async {
+    await prepare(tester);
+    final checklistId = await addChecklistItem(tester, 'Biglietti aerei');
+    await tester.runAsync(
+      () => ChecklistRepository(db).deleteItem(checklistId),
+    );
+    await openForm(
+      tester,
+      sourcePath: writeSource(tmp, 'Biglietto.pdf'),
+      initialChecklistItemId: checklistId,
+    );
+
+    expect(find.textContaining('Checklist ·'), findsNothing);
     await closeDatabase(tester, db.close);
   });
 

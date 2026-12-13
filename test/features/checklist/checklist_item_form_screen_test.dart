@@ -336,6 +336,37 @@ void main() {
     await closeDatabase(tester, db.close);
   });
 
+  testWidgets('modifica: Elimina chiude la barra "completata" ancora '
+      'aperta', (tester) async {
+    await openForm(tester, items: [('Passaporto', 0, null)], edit: 0);
+    // La barra che la Checklist mostra dopo una spunta, ancora sullo schermo.
+    tester
+        .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+        .showSnackBar(
+          const SnackBar(
+            content: Text('Passaporto completata'),
+            duration: Duration(days: 1),
+          ),
+        );
+    await tester.pump();
+    expect(find.text('Passaporto completata'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Elimina'));
+    await tester.pump();
+    await tester.tap(find.text('Elimina'));
+    await tester.pump();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Elimina'),
+      ),
+    );
+    await settle(tester);
+
+    expect(find.text('Passaporto completata'), findsNothing);
+    await closeDatabase(tester, db.close);
+  });
+
   testWidgets('titolo vuoto: errore e niente salvataggio', (tester) async {
     await openForm(tester);
 

@@ -19,7 +19,8 @@ import 'package:tplanner/l10n/app_localizations.dart';
 ///   con "Da File" / "Da Foto"); [sourceIsPhoto] propone il titolo
 ///   "Immagine"; [initialItemId] è la voce dell'itinerario da collegare
 ///   subito, se c'è; [initialChecklistItemId] la voce della checklist
-///   (non si vede nel modulo: si salva con il documento);
+///   (si vede come riga "Checklist · titolo", di sola lettura: si salva
+///   con il documento);
 /// - [documentId] presente: modifica, con "Sostituisci file" ed "Elimina".
 class DocumentFormScreen extends ConsumerStatefulWidget {
   const DocumentFormScreen({
@@ -289,15 +290,14 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
     return choices;
   }
 
-  /// In modifica: la riga "Checklist · titolo" con il pulsante per
-  /// toglierla. Niente riga se il documento non è collegato o se la voce è
-  /// stata cancellata. Scollegare vale subito, come "Sostituisci file".
+  /// La riga "Checklist · titolo". In modifica ha il pulsante per toglierla
+  /// (scollegare vale subito, come "Sostituisci file"); in creazione è di
+  /// sola lettura: il collegamento si salva con il documento. Niente riga
+  /// se il documento non è collegato o se la voce è stata cancellata.
   Widget? _checklistRow(AppLocalizations l10n) {
-    if (!_isEdit) return null;
-    final checklistItemId = ref
-        .watch(documentProvider(widget.documentId!))
-        .value
-        ?.checklistItemId;
+    final checklistItemId = _isEdit
+        ? ref.watch(documentProvider(widget.documentId!)).value?.checklistItemId
+        : widget.initialChecklistItemId;
     if (checklistItemId == null) return null;
     final items = ref.watch(checklistItemsProvider(widget.tripId)).value ?? [];
     final title = items
@@ -307,13 +307,15 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
     if (title == null) return null;
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.checklist),
+      leading: const Icon(Icons.checklist_outlined),
       title: Text(l10n.documentChecklistPlace(title)),
-      trailing: IconButton(
-        tooltip: l10n.itemDocumentsUnlink,
-        icon: const Icon(Icons.link_off),
-        onPressed: _saving ? null : _unlinkChecklist,
-      ),
+      trailing: _isEdit
+          ? IconButton(
+              tooltip: l10n.itemDocumentsUnlink,
+              icon: const Icon(Icons.link_off),
+              onPressed: _saving ? null : _unlinkChecklist,
+            )
+          : null,
     );
   }
 
