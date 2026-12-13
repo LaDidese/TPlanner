@@ -45,7 +45,6 @@ import 'package:tplanner/features/trips/ui/trips_list_screen.dart';
 ///   /trips/:tripId/itinerary/stops/:stopId               modifica tappa
 ///   /trips/:tripId/checklist/items/new?category=ID       nuova voce checklist
 ///   /trips/:tripId/checklist/items/:itemId               modifica voce checklist
-///   /trips/:tripId/checklist/categories                  ordina categorie
 ///   /trips/:tripId/checklist/documents/new?checklistItem=ID nuovo documento ┐ gli stessi,
 ///   /trips/:tripId/checklist/documents/:documentId        visualizzatore    │ aperti dalla
 ///   /trips/:tripId/checklist/documents/:documentId/edit   modifica          ┘ Checklist

@@ -342,8 +342,7 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
     // nome del viaggio è già nella cornice (TripShell).
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        // Finché la vista non è caricata non so se esistono categorie:
-        // meglio non fare nulla che aprire il modulo sbagliato.
+        // Finché la vista non è caricata non si apre il modulo.
         onPressed: view == null ? null : () => context.go('$_base/items/new'),
         icon: const Icon(Icons.add),
         label: Text(l10n.checklistItemNew),

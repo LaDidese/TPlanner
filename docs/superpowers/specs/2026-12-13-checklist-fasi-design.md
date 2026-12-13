@@ -50,6 +50,8 @@ vantaggio per l'utente).
   3. segna le vecchie categorie come cancellate (`deletedAt`, cancellazione morbida).
   Le voci già cancellate restano dove sono. Documenti collegati alle voci: invariati (l'ID della
   voce non cambia).
+  *Modifica dopo la revisione:* se almeno una vecchia categoria del viaggio era in ordine
+  manuale, "Preparazione viaggio" nasce con `sortMode` `manual` (altrimenti `due`).
 - **Nuovo viaggio**: il repository crea le due categorie fisse (non più i 6 nomi dell'ARB).
 - `ChecklistRepository.ensureFixedCategories(tripId)`: crea quelle che mancano (idempotente);
   la usa la creazione del viaggio, e la Checklist la chiama all'apertura come rete di sicurezza.

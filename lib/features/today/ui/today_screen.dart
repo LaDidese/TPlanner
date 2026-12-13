@@ -34,7 +34,8 @@ const _compactScreenHeight = 667.0;
 ///
 /// Dall'alto: intestazione (data, giorno o conto alla rovescia, tappa),
 /// radar della pioggia, card Adesso/Prossimo, riquadro Dopo, Da fare oggi
-/// e (prima della partenza) Preparazione viaggio. Si aggiorna da sola a ogni cambio di minuto (todayTickProvider).
+/// e (prima della partenza) Preparazione viaggio. Si aggiorna da sola a
+/// ogni cambio di minuto (todayTickProvider).
 class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key, required this.tripId});
 
@@ -58,8 +59,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     _repo = ref.read(checklistRepositoryProvider);
   }
 
-  /// Spunta una voce di "Da fare oggi" o "Preparazione viaggio"; dopo la spunta la stessa barra
-  /// della Checklist ("completata" con Allega e Annulla).
+  /// Spunta una voce di "Da fare oggi" o "Preparazione viaggio"; dopo la
+  /// spunta la stessa barra della Checklist ("completata" con Allega e
+  /// Annulla).
   ///
   /// La voce spuntata sparisce dall'elenco (e magari tutta la sezione):
   /// la barra la mostra la pagina, che resta.

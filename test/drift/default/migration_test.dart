@@ -159,6 +159,7 @@ void main() {
     const tripB = '1c7a7a1f-4d2b-4e3f-8a4b-2b3c4d5e6f70';
     const prenotare = '2d8b8b2a-5e3c-4f40-9b5c-3c4d5e6f7081';
     const vestiti = '3e9c9c3b-6f4d-4051-8c6d-4d5e6f708192';
+    const spesa = '4fadad4c-7a5e-4162-9d7e-5e6f708192a3';
     const stamp = '2026-12-01T10:00:00.000Z';
 
     v6.TripsData trip(String id) => v6.TripsData(
@@ -173,16 +174,21 @@ void main() {
       baseCurrency: 'JPY',
     );
 
-    v6.ChecklistCategoriesData category(String id, String name, int pos) =>
-        v6.ChecklistCategoriesData(
-          id: id,
-          createdAt: stamp,
-          updatedAt: stamp,
-          tripId: tripA,
-          name: name,
-          position: pos,
-          sortMode: 'manual',
-        );
+    v6.ChecklistCategoriesData category(
+      String id,
+      String name,
+      int pos, {
+      String tripId = tripA,
+      String sortMode = 'due',
+    }) => v6.ChecklistCategoriesData(
+      id: id,
+      createdAt: stamp,
+      updatedAt: stamp,
+      tripId: tripId,
+      name: name,
+      position: pos,
+      sortMode: sortMode,
+    );
 
     v6.ChecklistItemsData item(
       String id,
@@ -219,7 +225,12 @@ void main() {
         );
         batch.insert(
           oldDb.checklistCategories,
-          category(prenotare, 'Da prenotare', 0),
+          category(prenotare, 'Da prenotare', 0, sortMode: 'manual'),
+        );
+        // Il viaggio B ha solo una categoria ordinata per scadenza.
+        batch.insert(
+          oldDb.checklistCategories,
+          category(spesa, 'Spesa', 0, tripId: tripB),
         );
         batch.insert(
           oldDb.checklistItems,
@@ -255,7 +266,9 @@ void main() {
         expect(a.map((c) => c.kind), ['preparation', 'during']);
         expect(a.map((c) => c.name), ['preparation', 'during']);
         expect(a.map((c) => c.position), [0, 1]);
-        expect(a.map((c) => c.sortMode), ['due', 'due']);
+        // Una vecchia categoria era manuale: la preparazione resta manuale
+        // (le voci hanno già l'ordine di prima in `position`).
+        expect(a.map((c) => c.sortMode), ['manual', 'due']);
         expect(
           a.map((c) => c.id).toSet().intersection({prenotare, vestiti}),
           isEmpty,
@@ -294,9 +307,79 @@ void main() {
         final b = await liveCategories(tripB);
         expect(b.map((c) => c.kind), ['preparation', 'during']);
         expect(b.map((c) => c.position), [0, 1]);
+        // Solo categorie per scadenza: la preparazione resta per scadenza.
+        expect(b.map((c) => c.sortMode), ['due', 'due']);
       },
     );
   });
+
+  // Se la conversione alla v7 si interrompe a metà (qui un trigger fa
+  // fallire lo spostamento delle voci), il database deve restare alla v6
+  // com'era, senza la colonna `kind`: al riavvio la migrazione riparte.
+  test(
+    'da v6 a v7 una migrazione interrotta non lascia nulla a metà',
+    () async {
+      const tripId = '0b6f6f0e-3c1a-4d2e-9f3a-1a2b3c4d5e6f';
+      const catId = '2d8b8b2a-5e3c-4f40-9b5c-3c4d5e6f7081';
+      const stamp = '2026-12-01T10:00:00.000Z';
+
+      final schema = await verifier.schemaAt(6);
+      final raw = schema.rawDatabase;
+      raw.execute(
+        "INSERT INTO trips (id, created_at, updated_at, title, destination, "
+        "start_date, end_date, time_zone, base_currency) VALUES ('$tripId', "
+        "'$stamp', '$stamp', 'Giappone 2027', 'Tokyo', "
+        "'2027-04-01T00:00:00.000Z', '2027-04-15T00:00:00.000Z', "
+        "'Asia/Tokyo', 'JPY')",
+      );
+      raw.execute(
+        "INSERT INTO checklist_categories (id, created_at, updated_at, "
+        "trip_id, name, position, sort_mode) VALUES ('$catId', '$stamp', "
+        "'$stamp', '$tripId', 'Documenti', 0, 'manual')",
+      );
+      raw.execute(
+        "INSERT INTO checklist_items (id, created_at, updated_at, trip_id, "
+        "category_id, title, done, position) VALUES ('passaporto', '$stamp', "
+        "'$stamp', '$tripId', '$catId', 'Passaporto', 0, 0)",
+      );
+      raw.execute(
+        'CREATE TRIGGER guasto BEFORE UPDATE ON checklist_items '
+        "BEGIN SELECT RAISE(ABORT, 'guasto simulato'); END",
+      );
+
+      final failing = AppDatabase(schema.newConnection());
+      await expectLater(
+        failing.customSelect('SELECT 1').get(),
+        throwsA(anything),
+      );
+      await failing.close();
+
+      int userVersion() =>
+          raw.select('PRAGMA user_version').single.values.single as int;
+      List<String> categoryColumns() => [
+        for (final row in raw.select('PRAGMA table_info(checklist_categories)'))
+          row['name'] as String,
+      ];
+      expect(userVersion(), 6);
+      expect(categoryColumns(), isNot(contains('kind')));
+      expect(
+        raw.select('SELECT id FROM checklist_categories').map((r) => r['id']),
+        [catId],
+      );
+
+      // Riparato il guasto, la migrazione riparte da capo e va a buon fine.
+      raw.execute('DROP TRIGGER guasto');
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 7);
+      final item = (await db.select(db.checklistItems).get()).single;
+      final preparation = (await (db.select(
+        db.checklistCategories,
+      )..where((c) => c.deletedAt.isNull())).get()).first;
+      expect(item.categoryId, preparation.id);
+      await db.close();
+      expect(userVersion(), 7);
+    },
+  );
 
   // Migrazione v3 -> v7 (passa dalla 4): le voci ricevono 0, 1, 2...
   // nell'ordine di creazione (v4), poi passano in "Preparazione viaggio"

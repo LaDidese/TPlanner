@@ -225,8 +225,9 @@ destra, 16 px sopra la barra in basso.
 - Una sezione per categoria: freccia (▾ aperta, ▸ chiusa) e nome in
   `titleSmall` `primary`, "fatte/totali" in `labelMedium` e menu ⋮
   (**Aggiungi voce qui**; sotto una linea, **Ordina per scadenza** /
-  **Ordine manuale** con la spunta sul modo attuale). Dopo il nome, in piccolo (`labelSmall`, `onSurfaceVariant`),
-  "· per scadenza" o "· manuale".
+  **Ordine manuale** con la spunta sul modo attuale). Dopo il nome, in
+  piccolo (`labelSmall`, `onSurfaceVariant`), "· per scadenza" o
+  "· manuale".
   Un tocco sul nome chiude o apre la categoria; da chiusa i conteggi restano.
   Una categoria vuota mostra "Nessuna voce".
 - Voce: **cerchio** a sinistra (`radio_button_unchecked` / `check_circle`, in
