@@ -1248,6 +1248,12 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Apri in Windy'**
   String get radarOpenWindy;
+
+  /// No description provided for @radarMapCredits.
+  ///
+  /// In it, this message translates to:
+  /// **'© OpenFreeMap © OpenStreetMap'**
+  String get radarMapCredits;
 }
 
 class _AppLocalizationsDelegate

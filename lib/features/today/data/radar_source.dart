@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../core/app_info.dart';
+import '../../../core/map/radar_frame.dart';
+
+export '../../../core/map/radar_frame.dart';
 
 /// Il radar non si può scaricare (rete, risposta inattesa, nessun dato).
 class RadarUnavailableException implements Exception {
@@ -13,14 +16,6 @@ class RadarUnavailableException implements Exception {
 
   @override
   String toString() => 'RadarUnavailableException: $message';
-}
-
-/// Un fotogramma del radar: [time] in UTC e il modello dell'indirizzo
-/// delle tessere (con `{z}/{x}/{y}`, per MapLibre).
-class RadarFrame {
-  const RadarFrame({required this.time, required this.tileUrlTemplate});
-  final DateTime time;
-  final String tileUrlTemplate;
 }
 
 class RadarFrames {

@@ -6,12 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' as ml;
 import 'package:material_ui/material_ui.dart';
 
-import 'package:tplanner/features/today/data/radar_source.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
 import 'app_map.dart';
 import 'geo_point.dart';
 import 'map_colors.dart';
+import 'radar_frame.dart';
 
 /// Riquadro che prende il posto della mappa del radar quando non si può
 /// mostrare: testo centrato su `surfaceContainer`.
@@ -45,6 +45,7 @@ class RadarMapSpec {
     required this.maxZoom,
     required this.frames,
     required this.frameIndex,
+    this.onAreaChanged,
   });
 
   /// Centro dell'inquadratura iniziale; c'è anche il pallino della tappa.
@@ -61,6 +62,11 @@ class RadarMapSpec {
 
   /// Fotogramma da mostrare (gli altri restano trasparenti).
   final int frameIndex;
+
+  /// Chiamata quando la mappa si ferma su una zona nuova dopo un gesto
+  /// dell'utente: le tessere dei fotogrammi nascosti non sono ancora
+  /// scaricate, e la card rallenta il giro successivo ("riscaldamento").
+  final VoidCallback? onAreaChanged;
 }
 
 typedef RadarMapBuilder = Widget Function(
@@ -109,6 +115,9 @@ class _RadarMapViewState extends State<_RadarMapView> {
   bool _styleLoaded = false;
   bool _timedOut = false;
   Timer? _timer;
+
+  /// Se lo spostamento in corso è stato fatto dall'utente.
+  bool _userMoving = false;
 
   /// Fotogrammi già aggiunti alla mappa (sorgente + layer), per id.
   final Set<String> _added = {};
@@ -182,15 +191,15 @@ class _RadarMapViewState extends State<_RadarMapView> {
           _pointGeoJson(spec.center),
         );
         if (!mounted) return;
-        final primary = Theme.of(context).colorScheme.primary;
+        final colors = Theme.of(context).colorScheme;
         await controller.addCircleLayer(
           _markerSource,
           _markerLayer,
           ml.CircleLayerProperties(
             circleRadius: 7,
-            circleColor: hexColor(primary),
+            circleColor: hexColor(colors.primary),
             circleStrokeWidth: 2,
-            circleStrokeColor: '#FFFFFF',
+            circleStrokeColor: hexColor(colors.surface),
           ),
         );
         _markerAdded = true;
@@ -273,6 +282,14 @@ class _RadarMapViewState extends State<_RadarMapView> {
           ),
           minMaxZoomPreference: ml.MinMaxZoomPreference(null, spec.maxZoom),
           onMapCreated: (controller) => _controller = controller,
+          onCameraMoveStarted: (reason) {
+            if (reason == ml.CameraMoveReason.gesture) _userMoving = true;
+          },
+          onCameraIdle: () {
+            if (!_userMoving) return;
+            _userMoving = false;
+            widget.spec.onAreaChanged?.call();
+          },
           onStyleLoadedCallback: () {
             _styleLoaded = true;
             // Dopo un (ri)caricamento dello stile sorgenti e layer non ci sono più.
@@ -288,7 +305,7 @@ class _RadarMapViewState extends State<_RadarMapView> {
           // un dito fa scorrere la pagina.
           gestureRecognizers: {
             Factory<OneSequenceGestureRecognizer>(
-              _TwoFingerGestureRecognizer.new,
+              TwoFingerGestureRecognizer.new,
             ),
           },
           scrollGesturesEnabled: true,
@@ -297,8 +314,9 @@ class _RadarMapViewState extends State<_RadarMapView> {
           tiltGesturesEnabled: false,
           doubleClickZoomEnabled: false,
           compassEnabled: false,
-          // In basso a destra c'è l'attribuzione del radar.
-          attributionButtonPosition: ml.AttributionButtonPosition.bottomLeft,
+          // Il pulsante (i) nativo non si potrebbe toccare (i gesti a un dito
+          // vanno alla pagina): i crediti li mostra la card come testo.
+          attributionEnabled: false,
         ),
         if (_timedOut)
           RadarUnavailableNotice(
@@ -311,16 +329,17 @@ class _RadarMapViewState extends State<_RadarMapView> {
 
 /// Vince l'arena dei gesti solo quando ci sono due dita sullo schermo;
 /// con un dito solo si arrende e lascia scorrere la pagina.
-class _TwoFingerGestureRecognizer extends OneSequenceGestureRecognizer {
-  _TwoFingerGestureRecognizer() : super();
+/// Pubblico solo per i test.
+class TwoFingerGestureRecognizer extends OneSequenceGestureRecognizer {
+  TwoFingerGestureRecognizer() : super();
 
   final Set<int> _pointers = {};
   bool _accepted = false;
 
   @override
   void addAllowedPointer(PointerDownEvent event) {
+    // La classe base inizia già a seguire il dito (startTrackingPointer).
     super.addAllowedPointer(event);
-    startTrackingPointer(event.pointer, event.transform);
     _pointers.add(event.pointer);
     if (_pointers.length >= 2 && !_accepted) {
       _accepted = true;

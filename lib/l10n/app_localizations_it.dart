@@ -700,4 +700,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get radarOpenWindy => 'Apri in Windy';
+
+  @override
+  String get radarMapCredits => '© OpenFreeMap © OpenStreetMap';
 }

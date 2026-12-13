@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +19,12 @@ const radarFrameDuration = Duration(milliseconds: 500);
 
 /// Pausa sull'ultimo fotogramma prima di ricominciare.
 const radarLastFramePause = Duration(milliseconds: 1500);
+
+/// Durata di un fotogramma durante il "riscaldamento": il primo giro dopo
+/// un nuovo elenco di fotogrammi o dopo uno spostamento della mappa.
+/// MapLibre non scarica le tessere dei layer trasparenti finché non
+/// diventano visibili: un giro più lento evita fotogrammi vuoti.
+const radarWarmUpFrameDuration = Duration(seconds: 1);
 
 /// Zoom iniziale della mappa del radar.
 const _initialZoom = 6.0;
@@ -51,13 +58,25 @@ class _RadarCardState extends ConsumerState<RadarCard> {
   int _frameCount = 0;
   Timer? _timer;
 
+  /// Passi dell'animazione ancora da fare a passo lento (riscaldamento).
+  int _warmSteps = 0;
+
+  /// Orari dei fotogrammi attuali, per riconoscere un elenco nuovo.
+  List<DateTime> _frameTimes = const [];
+
   @override
   void initState() {
     super.initState();
     // Ascolto i fotogrammi per far partire (o correggere) l'animazione
     // quando arrivano, senza effetti collaterali dentro build.
     ref.listenManual<AsyncValue<RadarFrames>>(radarFramesProvider, (_, next) {
-      final count = next.value?.frames.length ?? 0;
+      final frames = next.value?.frames ?? const <RadarFrame>[];
+      final times = [for (final f in frames) f.time];
+      if (listEquals(times, _frameTimes)) return;
+      _frameTimes = times;
+      // Elenco nuovo: un giro intero a passo lento.
+      _warmSteps = frames.length;
+      final count = frames.length;
       if (count == _frameCount) return;
       setState(() {
         _frameCount = count;
@@ -79,11 +98,24 @@ class _RadarCardState extends ConsumerState<RadarCard> {
     _timer = null;
     if (!_playing || _frameCount < 2) return;
     final last = _index >= _frameCount - 1;
-    _timer = Timer(last ? radarLastFramePause : radarFrameDuration, () {
+    final delay = last
+        ? radarLastFramePause
+        : _warmSteps > 0
+        ? radarWarmUpFrameDuration
+        : radarFrameDuration;
+    _timer = Timer(delay, () {
       if (!mounted) return;
+      if (_warmSteps > 0) _warmSteps--;
       setState(() => _index = last ? 0 : _index + 1);
       _schedule();
     });
+  }
+
+  /// La mappa si è fermata su una zona nuova: un giro a passo lento,
+  /// a partire dal fotogramma attuale.
+  void _onAreaChanged() {
+    _warmSteps = _frameCount;
+    _schedule();
   }
 
   void _togglePlay() {
@@ -149,6 +181,7 @@ class _RadarCardState extends ConsumerState<RadarCard> {
                 maxZoom: (data?.maxZoom ?? 7).toDouble(),
                 frames: frames,
                 frameIndex: index,
+                onAreaChanged: _onAreaChanged,
               ),
             ),
           ),
@@ -157,15 +190,23 @@ class _RadarCardState extends ConsumerState<RadarCard> {
             top: 8,
             child: _MapChip(text: label, style: theme.textTheme.labelMedium),
           ),
-          if (data != null)
-            Positioned(
-              right: 8,
-              bottom: 8,
+          // Crediti del radar e della mappa: sempre visibili, su due righe
+          // se lo spazio non basta (mai troncati).
+          Positioned(
+            left: 8,
+            right: 8,
+            bottom: 8,
+            child: Align(
+              alignment: Alignment.bottomRight,
               child: _MapChip(
-                text: data.attribution,
+                text: [
+                  if (data != null) data.attribution,
+                  l10n.radarMapCredits,
+                ].join(' · '),
                 style: theme.textTheme.labelSmall,
               ),
             ),
+          ),
           if (data == null)
             const Center(
               child: SizedBox.square(
@@ -259,7 +300,11 @@ class _MapChip extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Text(text, style: style?.copyWith(color: colors.onSurface)),
+        child: Text(
+          text,
+          textAlign: TextAlign.end,
+          style: style?.copyWith(color: colors.onSurface),
+        ),
       ),
     );
   }

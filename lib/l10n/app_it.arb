@@ -324,5 +324,6 @@
   "radarPause": "Pausa",
   "radarPastLabel": "−2 h",
   "radarNowLabel": "adesso",
-  "radarOpenWindy": "Apri in Windy"
+  "radarOpenWindy": "Apri in Windy",
+  "radarMapCredits": "© OpenFreeMap © OpenStreetMap"
 }
