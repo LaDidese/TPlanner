@@ -325,5 +325,35 @@
   "radarPastLabel": "−2 h",
   "radarNowLabel": "adesso",
   "radarOpenWindy": "Apri in Windy",
-  "radarMapCredits": "© OpenFreeMap © OpenStreetMap"
+  "radarMapCredits": "© OpenFreeMap © OpenStreetMap",
+
+  "todayHeaderLine": "{date} · {status}",
+  "@todayHeaderLine": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "status": { "type": "String" }
+    }
+  },
+  "todayDaysLeft": "{count, plural, =1{Manca 1 giorno} other{Mancano {count} giorni}}",
+  "@todayDaysLeft": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "todayTripOver": "Viaggio concluso",
+  "todayNowLabel": "ADESSO · {time}",
+  "@todayNowLabel": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "todayNextLabel": "PROSSIMO · {time}",
+  "@todayNextLabel": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "todayDirections": "Indicazioni",
+  "todayLater": "Dopo",
+  "todayInTheDay": "In giornata",
+  "todayTicket": "Biglietto",
+  "todayNothingPlanned": "Niente in programma oggi",
+  "todayAddItem": "Aggiungi una voce",
+  "todayTodos": "Da fare oggi",
+  "todayEmpty": "Niente per oggi",
+  "todayEmptyHint": "Qui compaiono le voci dell'itinerario e della checklist di oggi."
 }

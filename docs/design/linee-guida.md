@@ -270,10 +270,40 @@ Dopo una **spunta** la barra ha due azioni, **Allega** e **Annulla**: sono
 modulo del documento con la voce già collegata (quella della barra toccata).
 Togliere la spunta non mostra la barra.
 
-### Card "Adesso" (Oggi, passo futuro)
-Card in evidenza `primaryContainer`, raggio 16: etichetta "ADESSO · 10:00",
-titolo `titleLarge`, luogo, pulsanti "Apri il biglietto" (pieno) e "Indicazioni"
-(con bordo). Sotto, il riquadro "Dopo" con le voci successive del giorno.
+### Oggi
+Una sola pagina (`ListView`, margini 16, 12 tra i blocchi), dall'alto:
+- **Intestazione**: riga piccola "mer 18 mar · Giorno 4 di 14" (`bodyMedium`,
+  `onSurfaceVariant`) e, sotto, la tappa di oggi o il titolo del viaggio
+  (`headlineSmall`). Prima del viaggio "Mancano N giorni" / "Manca 1 giorno",
+  dopo "Viaggio concluso", al posto di "Giorno N di M".
+- **Radar** della pioggia (card con bordo, raggio 16) centrato sulla tappa del
+  giorno (prima del viaggio la prima, dopo l'ultima), animato, con "Apri in
+  Windy". La mappa è alta 200, oppure 140 con testo grande (scala > 1,3) o con
+  meno di 700 punti di altezza, così Adesso resta visibile senza scorrere.
+  Tappa senza posizione: "Aggiungi la posizione della tappa" (apre la tappa).
+  Nessuna tappa: niente radar.
+- **Card Adesso / Prossimo**: card in evidenza `primaryContainer`, raggio 16:
+  etichetta "ADESSO · 10:00" (o "PROSSIMO · 10:00" prima della prima voce),
+  titolo `titleLarge`, luogo, pulsanti "Apri il biglietto" (pieno, solo se la
+  voce ha documenti; con più documenti si sceglie) e "Indicazioni" (con bordo,
+  solo se c'è un luogo; apre Mappe). Adesso dura al massimo **3 ore** dal suo
+  inizio; dopo, se non c'è una voce successiva, la card sparisce. Il tocco
+  apre la voce.
+- **Dopo**: riquadro `surfaceContainerLow`, raggio 16: le voci con orario
+  successive, poi "In giornata" con quelle senza orario; pulsante tonale
+  "Biglietto" se la voce ha documenti. Durante il viaggio, se oggi non ci sono
+  voci: "Niente in programma oggi" con "Aggiungi una voce".
+- **Da fare oggi**: voci della checklist non fatte in scadenza oggi o in
+  ritardo (⚠ e `error`), con il cerchio da spuntare (la barra con Allega e
+  Annulla della Checklist), la graffetta se hanno documenti; il tocco apre la
+  voce. Vale anche prima e dopo il viaggio.
+- **Stato vuoto** (nessuna tappa, voce o cosa da fare): intestazione, icona
+  `wb_sunny_outlined` e "Niente per oggi"; durante il viaggio anche
+  "Aggiungi una voce".
+
+Le pagine aperte da Oggi (voce, tappa, documenti) stanno sotto
+`/trips/:id/today/...`: indietro si torna a Oggi. La pagina si aggiorna da
+sola a ogni cambio di minuto.
 
 ### Stati vuoti
 Icona grande (64) in `primary`, una frase in `bodyLarge` che dice cosa fare
@@ -312,3 +342,5 @@ Icona grande (64) in `primary`, una frase in `bodyLarge` che dice cosa fare
 | Colore di una tappa | `lib/features/itinerary/ui/stop_colors.dart` |
 | Icona per tipo di voce, riga di voce | `lib/features/itinerary/ui/itinerary_item_tile.dart` |
 | Riga della checklist (cerchio, swipe), sezione richiudibile | `lib/features/checklist/ui/checklist_item_row.dart`, `checklist_section_view.dart` |
+| Barra "completata" con Allega e Annulla | `lib/features/checklist/ui/checklist_done_bar.dart` |
+| Pagina Oggi, card Adesso, Dopo e Da fare oggi, radar | `lib/features/today/ui/` |

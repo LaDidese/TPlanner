@@ -33,6 +33,7 @@ class TodayView {
     required this.laterTimed,
     required this.untimed,
     required this.todos,
+    this.hasDayItems = false,
   });
 
   final TodayPhase phase;
@@ -60,6 +61,10 @@ class TodayView {
 
   /// Voci della checklist da fare, in scadenza oggi o in ritardo.
   final List<ChecklistItem> todos;
+
+  /// True se oggi (durante il viaggio) c'è almeno una voce, anche se
+  /// nessuna è più da mostrare (es. oltre 3 ore dall'ultima).
+  final bool hasDayItems;
 
   bool get isEmpty =>
       current == null &&
@@ -93,7 +98,8 @@ TodayView buildTodayView({
   ItineraryDay? day;
   Stop? stop;
   if (phase == TodayPhase.during) {
-    day = itinerary.days.firstWhere((d) => d.date == today);
+    // Con date incoerenti (fine prima dell'inizio) il giorno può mancare.
+    day = itinerary.days.where((d) => d.date == today).firstOrNull;
     stop = itinerary.stopOf(today);
   }
 
@@ -136,6 +142,8 @@ TodayView buildTodayView({
     laterTimed: laterTimed,
     untimed: untimed,
     todos: _todos(categories, checklistItems, today),
+    hasDayItems:
+        day != null && (day.timed.isNotEmpty || day.untimed.isNotEmpty),
   );
 }
 

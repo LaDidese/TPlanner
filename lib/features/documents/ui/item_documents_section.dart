@@ -23,6 +23,10 @@ String itineraryDocumentsPath(String tripId) =>
 String checklistDocumentsPath(String tripId) =>
     '/trips/$tripId/checklist/documents';
 
+/// Indirizzo dei documenti aperti dalla scheda Oggi: le pagine si aprono
+/// sopra Oggi, e indietro si torna lì.
+String todayDocumentsPath(String tripId) => '/trips/$tripId/today/documents';
+
 /// Il tocco del pulsante biglietto di una voce con questi [documents]:
 /// null se non ce n'è nessuno (niente pulsante); con uno apre subito il
 /// visualizzatore; con più apre un foglio per scegliere.

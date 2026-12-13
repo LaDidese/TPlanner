@@ -31,6 +31,12 @@ import 'package:tplanner/features/trips/ui/trips_list_screen.dart';
 ///   /trips/:tripId/expenses    │
 ///   /trips/:tripId/more        ┘
 ///
+///   /trips/:tripId/today/items/new?date=AAAA-MM-GG       nuova voce        ┐
+///   /trips/:tripId/today/items/:itemId                   modifica voce     │ aperte
+///   /trips/:tripId/today/checklist/:itemId               voce checklist    │ dalla
+///   /trips/:tripId/today/stops/:stopId                   modifica tappa    │ scheda
+///   /trips/:tripId/today/documents/...                   documenti         ┘ Oggi
+///
 ///   /trips/:tripId/itinerary/days/AAAA-MM-GG             dettaglio di un giorno
 ///   /trips/:tripId/itinerary/items/new?date=AAAA-MM-GG   nuova voce
 ///   /trips/:tripId/itinerary/items/:itemId               modifica voce
@@ -100,7 +106,11 @@ final appRouter = GoRouter(
                 navigationShell: navigationShell,
               ),
               branches: [
-                _tab('today', (id) => TodayScreen(tripId: id)),
+                _tab(
+                  'today',
+                  (id) => TodayScreen(tripId: id),
+                  routes: _todayRoutes,
+                ),
                 _tab(
                   'itinerary',
                   (id) => ItineraryScreen(tripId: id),
@@ -143,6 +153,44 @@ StatefulShellBranch _tab(
     ],
   );
 }
+
+/// Sottopagine della scheda Oggi: le voci, le tappe e i documenti si
+/// aprono sopra Oggi, così indietro si torna qui ("new" prima degli ID).
+final _todayRoutes = <RouteBase>[
+  GoRoute(
+    path: 'items/new',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => ItemFormScreen(
+      tripId: state.pathParameters['tripId']!,
+      initialDate: parseDayParam(state.uri.queryParameters['date']),
+    ),
+  ),
+  GoRoute(
+    path: 'items/:itemId',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => ItemFormScreen(
+      tripId: state.pathParameters['tripId']!,
+      itemId: state.pathParameters['itemId'],
+    ),
+  ),
+  GoRoute(
+    path: 'checklist/:itemId',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => ChecklistItemFormScreen(
+      tripId: state.pathParameters['tripId']!,
+      itemId: state.pathParameters['itemId'],
+    ),
+  ),
+  GoRoute(
+    path: 'stops/:stopId',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => StopFormScreen(
+      tripId: state.pathParameters['tripId']!,
+      stopId: state.pathParameters['stopId'],
+    ),
+  ),
+  ..._documentRoutes('today', prefix: 'documents/'),
+];
 
 /// Sottopagine della scheda Checklist ("new" prima di ":itemId").
 final _checklistRoutes = <RouteBase>[

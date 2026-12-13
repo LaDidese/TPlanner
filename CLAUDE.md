@@ -28,6 +28,8 @@ Obiettivo: pubblicarla sull'App Store. Prima iOS, poi Android con lo stesso codi
 | Cloud (più avanti) | Firebase: Auth con Apple, Firestore, Cloud Messaging, Storage | sincronizzazione e funzioni di gruppo |
 | Lingue | `flutter_localizations` + file ARB, prima italiano poi inglese | serve per l'App Store |
 | Mappe | `maplibre_gl` + stile OpenFreeMap Liberty (ricerca luoghi: Photon mentre si scrive, Nominatim con un tocco), iOS minimo 15.5 | tile gratuite, nessuna chiave API |
+| Meteo | radar della pioggia RainViewer (dietro l'interfaccia `RadarSource`) più il link "Apri in Windy" | gratis e senza chiave, ma **solo per uso personale**: da sostituire (es. Rainbow.ai) prima dell'App Store |
+| Link esterni | `url_launcher` (Mappe di Apple per le indicazioni, Windy) | apre l'app giusta o Safari |
 
 ## Regole sui dati (servono per la sincronizzazione futura)
 - Ogni ID è una **stringa UUID v4** generata sul telefono. Mai ID numerici autoincrementali.

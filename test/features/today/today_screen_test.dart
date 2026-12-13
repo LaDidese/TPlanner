@@ -1,0 +1,655 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:tplanner/app/app.dart';
+import 'package:tplanner/app/router.dart';
+import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/map/geo_point.dart';
+import 'package:tplanner/core/map/radar_map.dart';
+import 'package:tplanner/core/utils/clock.dart';
+import 'package:tplanner/core/utils/external_links.dart';
+import 'package:tplanner/features/checklist/data/checklist_repository.dart';
+import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
+import 'package:tplanner/features/checklist/ui/checklist_item_row.dart';
+import 'package:tplanner/features/documents/data/document_file_store.dart';
+import 'package:tplanner/features/documents/data/document_providers.dart';
+import 'package:tplanner/features/documents/data/document_repository.dart';
+import 'package:tplanner/features/documents/data/document_source_picker.dart';
+import 'package:tplanner/features/documents/data/screen_brightness_controller.dart';
+import 'package:tplanner/features/documents/ui/document_form_screen.dart';
+import 'package:tplanner/features/documents/ui/document_viewer_screen.dart';
+import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
+import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
+import 'package:tplanner/features/itinerary/ui/item_form_screen.dart';
+import 'package:tplanner/features/itinerary/ui/stop_form_screen.dart';
+import 'package:tplanner/features/today/data/radar_source.dart';
+import 'package:tplanner/features/today/data/today_providers.dart';
+import 'package:tplanner/features/today/ui/radar_card.dart';
+import 'package:tplanner/features/today/ui/today_screen.dart';
+import 'package:tplanner/features/trips/data/trip_providers.dart';
+import 'package:tplanner/features/trips/data/trip_repository.dart';
+
+import '../../helpers/settle.dart';
+import '../documents/documents_test_helpers.dart';
+
+/// Mappa del radar finta (niente MapLibre nei test).
+Widget _fakeRadarMap(BuildContext context, RadarMapSpec spec) =>
+    const SizedBox.expand(key: Key('fake-radar-map'));
+
+/// Un solo fotogramma: l'animazione non parte e non lascia timer.
+final _frames = RadarFrames(
+  frames: [
+    RadarFrame(
+      time: DateTime.utc(2027, 3, 18, 9),
+      tileUrlTemplate: 'https://tiles.example/{z}/{x}/{y}.png',
+    ),
+  ],
+  maxZoom: 7,
+  attribution: '© RainViewer',
+);
+
+class _NoBrightness implements ScreenBrightnessController {
+  @override
+  Future<void> setMax() async {}
+
+  @override
+  Future<void> reset() async {}
+}
+
+void main() {
+  late AppDatabase db;
+  late Directory tmp;
+  late Directory base;
+  late DocumentRepository docs;
+  late ChecklistRepository checklist;
+  late ItineraryRepository itinerary;
+  late FakeDocumentSourcePicker picker;
+  late StreamController<DateTime> tick;
+  late List<Uri> opened;
+  late String tripId;
+  late String categoryId;
+
+  setUp(() {
+    tmp = Directory.systemTemp.createTempSync('tplanner_today_');
+    base = Directory('${tmp.path}/app')..createSync();
+    picker = FakeDocumentSourcePicker();
+    opened = [];
+  });
+
+  tearDown(() => tmp.deleteSync(recursive: true));
+
+  /// Crea il database con il viaggio "Lazio" dal 15 al 28 marzo 2027
+  /// (14 giorni). [setup] aggiunge tappe, voci e documenti.
+  Future<void> createTrip(WidgetTester tester) async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    db = AppDatabase(NativeDatabase.memory());
+    final store = DocumentFileStore(() async => base);
+    docs = DocumentRepository(db, store);
+    checklist = ChecklistRepository(db);
+    itinerary = ItineraryRepository(db);
+    tripId = (await tester.runAsync(
+      () => TripRepository(db).createTrip(
+        title: 'Lazio',
+        destination: 'Italia',
+        startDate: DateTime(2027, 3, 15),
+        endDate: DateTime(2027, 3, 28),
+        timeZone: 'Europe/Rome',
+        baseCurrency: 'EUR',
+        defaultCategoryNames: const ['Da fare'],
+      ),
+    ))!;
+    categoryId = (await tester.runAsync(
+      () => checklist.watchCategories(tripId).first,
+    ))!.single.id;
+  }
+
+  Future<String> addStop(
+    WidgetTester tester, {
+    String name = 'Roma',
+    GeoPoint? position = const GeoPoint(41.9, 12.5),
+  }) async => (await tester.runAsync(
+    () => itinerary.createStop(
+      tripId: tripId,
+      name: name,
+      arrivalDate: DateTime(2027, 3, 15),
+      departureDate: DateTime(2027, 3, 28),
+      position: position,
+    ),
+  ))!;
+
+  Future<String> addItem(
+    WidgetTester tester,
+    String title, {
+    int? at,
+    String place = '',
+    DateTime? date,
+    ItemKind kind = ItemKind.activity,
+  }) async => (await tester.runAsync(
+    () => itinerary.createItem(
+      tripId: tripId,
+      date: date ?? DateTime(2027, 3, 18),
+      startMinutes: at,
+      kind: kind,
+      title: title,
+      place: place,
+    ),
+  ))!;
+
+  Future<String> addTodo(
+    WidgetTester tester,
+    String title,
+    DateTime due,
+  ) async => (await tester.runAsync(
+    () => checklist.createItem(
+      tripId: tripId,
+      categoryId: categoryId,
+      title: title,
+      dueDate: due,
+    ),
+  ))!;
+
+  Future<String> addDocument(
+    WidgetTester tester,
+    String title, {
+    String? itemId,
+    String? checklistItemId,
+  }) async {
+    final path = writeSource(tmp, '$title.pdf');
+    return (await tester.runAsync(
+      () => docs.createDocument(
+        tripId: tripId,
+        sourcePath: path,
+        title: title,
+        itemId: itemId,
+        checklistItemId: checklistItemId,
+      ),
+    ))!;
+  }
+
+  /// Apre l'app vera sulla scheda Oggi con l'ora [now].
+  Future<void> openApp(
+    WidgetTester tester,
+    DateTime now, {
+    double width = 400,
+    double height = 900,
+    double textScale = 1,
+  }) async {
+    tester.view.physicalSize = Size(width * 3, height * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    if (textScale != 1) {
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
+    // Non broadcast: il primo valore aspetta che la pagina ascolti.
+    tick = StreamController<DateTime>();
+    addTearDown(tick.close);
+    tick.add(now);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(() => now),
+          todayTickProvider.overrideWith((ref) => tick.stream),
+          radarMapProvider.overrideWithValue(_fakeRadarMap),
+          radarFramesProvider.overrideWith((ref) => Stream.value(_frames)),
+          externalLinkProvider.overrideWithValue((uri) async {
+            opened.add(uri);
+            return true;
+          }),
+          documentFileStoreProvider.overrideWithValue(
+            DocumentFileStore(() async => base),
+          ),
+          documentSourcePickerProvider.overrideWithValue(picker),
+          screenBrightnessControllerProvider.overrideWithValue(_NoBrightness()),
+          documentPdfViewProvider.overrideWithValue(
+            (file, onError) => const Text('Vista PDF'),
+          ),
+        ],
+        child: const TPlannerApp(),
+      ),
+    );
+    appRouter.go('/trips/$tripId/today');
+    await settleIo(tester);
+  }
+
+  String locationOf(WidgetTester tester, Finder page) =>
+      GoRouterState.of(tester.element(page)).uri.toString();
+
+  Finder snackButton(String label) => find.descendant(
+    of: find.byType(SnackBar),
+    matching: find.widgetWithText(TextButton, label),
+  );
+
+  /// Viaggio con la tappa Roma e tre voci il 18 marzo: Colosseo alle 10
+  /// (con luogo), Pranzo alle 13 (senza luogo) e Hotel senza orario.
+  Future<Map<String, String>> romeDay(WidgetTester tester) async {
+    await createTrip(tester);
+    await addStop(tester);
+    return {
+      'Colosseo': await addItem(
+        tester,
+        'Colosseo',
+        at: 600,
+        place: 'Piazza del Colosseo',
+      ),
+      'Pranzo': await addItem(tester, 'Pranzo', at: 780),
+      'Hotel': await addItem(tester, 'Hotel', kind: ItemKind.stay),
+    };
+  }
+
+  group('durante il viaggio', () {
+    testWidgets('intestazione, radar, Adesso e Dopo', (tester) async {
+      final ids = await romeDay(tester);
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30));
+
+      expect(find.text('gio 18 mar · Giorno 4 di 14'), findsOneWidget);
+      expect(find.text('Roma'), findsOneWidget);
+      expect(find.byType(RadarCard), findsOneWidget);
+      expect(tester.widget<RadarCard>(find.byType(RadarCard)).mapHeight, 200);
+
+      expect(find.text('ADESSO · 10:00'), findsOneWidget);
+      expect(find.text('Colosseo'), findsOneWidget);
+      expect(find.text('Piazza del Colosseo'), findsOneWidget);
+      // Nessun documento: niente "Apri il biglietto".
+      expect(find.text('Apri il biglietto'), findsNothing);
+
+      expect(find.text('Dopo'), findsOneWidget);
+      expect(find.text('13:00'), findsOneWidget);
+      expect(find.text('Pranzo'), findsOneWidget);
+      expect(find.text('In giornata'), findsOneWidget);
+      expect(find.text('Hotel'), findsOneWidget);
+
+      // Tocco sulla card → la voce, sopra la scheda Oggi.
+      await tester.tap(find.text('Colosseo'));
+      await settleIo(tester);
+      expect(find.byType(ItemFormScreen), findsOneWidget);
+      expect(
+        locationOf(tester, find.byType(ItemFormScreen)),
+        '/trips/$tripId/today/items/${ids['Colosseo']}',
+      );
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('tocco su una riga di Dopo → la voce', (tester) async {
+      final ids = await romeDay(tester);
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30));
+
+      await tester.tap(find.text('Hotel'));
+      await settleIo(tester);
+      expect(
+        locationOf(tester, find.byType(ItemFormScreen)),
+        '/trips/$tripId/today/items/${ids['Hotel']}',
+      );
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('Apri il biglietto con un documento: visualizzatore, '
+        'indietro torna a Oggi', (tester) async {
+      final ids = await romeDay(tester);
+      final docId = await addDocument(
+        tester,
+        'Biglietto Colosseo',
+        itemId: ids['Colosseo'],
+      );
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30));
+
+      await tester.tap(find.text('Apri il biglietto'));
+      await settleIo(tester);
+      expect(find.byType(DocumentViewerScreen), findsOneWidget);
+      expect(
+        locationOf(tester, find.byType(DocumentViewerScreen)),
+        '/trips/$tripId/today/documents/$docId',
+      );
+
+      await tester.tap(find.byType(BackButton).hitTestable());
+      await settleIo(tester);
+      expect(find.byType(DocumentViewerScreen), findsNothing);
+      expect(find.byType(TodayScreen), findsOneWidget);
+      expect(find.text('ADESSO · 10:00'), findsOneWidget);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('Apri il biglietto con due documenti: si sceglie', (
+      tester,
+    ) async {
+      final ids = await romeDay(tester);
+      await addDocument(tester, 'Biglietto', itemId: ids['Colosseo']);
+      await addDocument(tester, 'Mappa', itemId: ids['Colosseo']);
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30));
+
+      await tester.tap(find.text('Apri il biglietto'));
+      await settleIo(tester);
+      expect(find.text('Quale documento?'), findsOneWidget);
+      await tester.tap(find.text('Mappa'));
+      await settleIo(tester);
+      expect(find.byType(DocumentViewerScreen), findsOneWidget);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('Biglietto su una riga di Dopo', (tester) async {
+      final ids = await romeDay(tester);
+      final docId = await addDocument(
+        tester,
+        'Prenotazione',
+        itemId: ids['Pranzo'],
+      );
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30));
+
+      await tester.tap(find.byTooltip('Biglietto'));
+      await settleIo(tester);
+      expect(
+        locationOf(tester, find.byType(DocumentViewerScreen)),
+        '/trips/$tripId/today/documents/$docId',
+      );
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('Indicazioni apre Mappe; voce senza luogo: niente pulsante', (
+      tester,
+    ) async {
+      await romeDay(tester);
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30));
+
+      await tester.tap(find.text('Indicazioni'));
+      await tester.pump();
+      expect(opened, [
+        Uri.parse('https://maps.apple.com/?daddr=Piazza%20del%20Colosseo'),
+      ]);
+
+      // Alle 13:30 Adesso è il Pranzo, che non ha luogo.
+      tick.add(DateTime(2027, 3, 18, 13, 30));
+      await settleIo(tester);
+      expect(find.text('ADESSO · 13:00'), findsOneWidget);
+      expect(find.text('Indicazioni'), findsNothing);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('prima della prima voce: Prossimo', (tester) async {
+      await romeDay(tester);
+      await openApp(tester, DateTime(2027, 3, 18, 9));
+
+      expect(find.text('PROSSIMO · 10:00'), findsOneWidget);
+      expect(find.textContaining('ADESSO'), findsNothing);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('oltre 3 ore dall\'ultima voce: nessuna card', (tester) async {
+      await romeDay(tester);
+      await openApp(tester, DateTime(2027, 3, 18, 16, 1));
+
+      expect(find.textContaining('ADESSO'), findsNothing);
+      expect(find.textContaining('PROSSIMO'), findsNothing);
+      // Le voci senza orario restano in Dopo.
+      expect(find.text('Hotel'), findsOneWidget);
+      expect(find.text('Niente in programma oggi'), findsNothing);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('giorno senza voci: "Aggiungi una voce" con la data', (
+      tester,
+    ) async {
+      await romeDay(tester);
+      await openApp(tester, DateTime(2027, 3, 20, 9));
+
+      expect(find.text('Niente in programma oggi'), findsOneWidget);
+      await tester.tap(find.text('Aggiungi una voce'));
+      await settleIo(tester);
+      expect(
+        locationOf(tester, find.byType(ItemFormScreen)),
+        '/trips/$tripId/today/items/new?date=2027-03-20',
+      );
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('la voce di Adesso cancellata: si passa alla successiva', (
+      tester,
+    ) async {
+      final ids = await romeDay(tester);
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30));
+      expect(find.text('ADESSO · 10:00'), findsOneWidget);
+
+      await tester.runAsync(() => itinerary.deleteItem(ids['Colosseo']!));
+      await settleIo(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Colosseo'), findsNothing);
+      expect(find.text('PROSSIMO · 13:00'), findsOneWidget);
+
+      await tester.runAsync(() => itinerary.deleteItem(ids['Pranzo']!));
+      await settleIo(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('PROSSIMO'), findsNothing);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('a mezzanotte la pagina passa al giorno dopo', (tester) async {
+      await romeDay(tester);
+      await openApp(tester, DateTime(2027, 3, 18, 23, 59));
+      expect(find.text('gio 18 mar · Giorno 4 di 14'), findsOneWidget);
+
+      tick.add(DateTime(2027, 3, 19));
+      await settleIo(tester);
+      expect(find.text('ven 19 mar · Giorno 5 di 14'), findsOneWidget);
+      expect(find.text('Hotel'), findsNothing);
+      await closeDatabase(tester, db.close);
+    });
+  });
+
+  group('Da fare oggi', () {
+    testWidgets('in ritardo con l\'avviso; spunta con Allega e Annulla', (
+      tester,
+    ) async {
+      await romeDay(tester);
+      await addTodo(tester, 'Prenotare cena', DateTime(2027, 3, 17));
+      await addTodo(tester, 'Comprare acqua', DateTime(2027, 3, 18));
+      await addTodo(tester, 'Domani', DateTime(2027, 3, 19));
+      // Schermo alto: la sezione sta sotto Adesso e Dopo.
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30), height: 1600);
+
+      expect(find.text('Da fare oggi'), findsOneWidget);
+      expect(find.text('Prenotare cena'), findsOneWidget);
+      expect(find.text('Comprare acqua'), findsOneWidget);
+      expect(find.text('Domani'), findsNothing);
+      // Solo la voce in ritardo ha l'avviso.
+      expect(find.byIcon(Icons.warning_amber), findsOneWidget);
+      final late = find.ancestor(
+        of: find.byIcon(Icons.warning_amber),
+        matching: find.byType(ListTile),
+      );
+      expect(
+        find.descendant(of: late, matching: find.text('Prenotare cena')),
+        findsOneWidget,
+      );
+
+      final circle = find.descendant(
+        of: find.ancestor(
+          of: find.text('Prenotare cena'),
+          matching: find.byType(ListTile),
+        ),
+        matching: find.byType(ChecklistCircle),
+      );
+      await tester.ensureVisible(circle);
+      await tester.tap(circle);
+      await settleIo(tester);
+      expect(find.text('Prenotare cena'), findsNothing);
+      expect(find.text('«Prenotare cena» completata'), findsOneWidget);
+      expect(snackButton('Allega'), findsOneWidget);
+      expect(snackButton('Annulla'), findsOneWidget);
+
+      await tester.tap(snackButton('Annulla'));
+      await settleIo(tester);
+      expect(find.text('Prenotare cena'), findsOneWidget);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('Allega apre il modulo sotto Oggi; tocco → la voce', (
+      tester,
+    ) async {
+      await romeDay(tester);
+      final id = await addTodo(tester, 'Comprare acqua', DateTime(2027, 3, 18));
+      // Schermo alto: la sezione sta sotto Adesso e Dopo.
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30), height: 1600);
+
+      await tester.ensureVisible(find.text('Comprare acqua'));
+      await tester.tap(find.text('Comprare acqua'));
+      await settleIo(tester);
+      expect(
+        locationOf(tester, find.byType(ChecklistItemFormScreen)),
+        '/trips/$tripId/today/checklist/$id',
+      );
+      await tester.tap(find.byType(CloseButton).hitTestable());
+      await settleIo(tester);
+
+      picker.file = writeSource(tmp, 'Scontrino.pdf');
+      await tester.ensureVisible(find.byType(ChecklistCircle));
+      await tester.tap(find.byType(ChecklistCircle));
+      await settleIo(tester);
+      await tester.tap(snackButton('Allega'));
+      await settle(tester);
+      await tester.tap(find.text('Da File'));
+      await settleIo(tester);
+      expect(
+        locationOf(tester, find.byType(DocumentFormScreen)),
+        '/trips/$tripId/today/documents/new?checklistItem=$id',
+      );
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('graffetta se la voce ha documenti', (tester) async {
+      await romeDay(tester);
+      final id = await addTodo(tester, 'Comprare acqua', DateTime(2027, 3, 18));
+      final docId = await addDocument(tester, 'Lista', checklistItemId: id);
+      // Schermo alto: la sezione sta sotto Adesso e Dopo.
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30), height: 1600);
+
+      await tester.ensureVisible(find.byTooltip('Documenti allegati'));
+      await tester.tap(find.byTooltip('Documenti allegati'));
+      await settleIo(tester);
+      expect(
+        locationOf(tester, find.byType(DocumentViewerScreen)),
+        '/trips/$tripId/today/documents/$docId',
+      );
+      await closeDatabase(tester, db.close);
+    });
+  });
+
+  group('prima e dopo il viaggio', () {
+    testWidgets('prima: "Mancano 12 giorni", radar e Da fare oggi', (
+      tester,
+    ) async {
+      await createTrip(tester);
+      await addStop(tester);
+      await addTodo(tester, 'Passaporto', DateTime(2027, 3, 3));
+      await openApp(tester, DateTime(2027, 3, 3, 9));
+
+      expect(find.text('mer 3 mar · Mancano 12 giorni'), findsOneWidget);
+      expect(find.text('Lazio'), findsWidgets);
+      expect(find.byType(RadarCard), findsOneWidget);
+      expect(find.text('Passaporto'), findsOneWidget);
+      expect(find.textContaining('ADESSO'), findsNothing);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('il giorno prima: "Manca 1 giorno"', (tester) async {
+      await createTrip(tester);
+      await openApp(tester, DateTime(2027, 3, 14, 9));
+
+      expect(find.text('dom 14 mar · Manca 1 giorno'), findsOneWidget);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('dopo: "Viaggio concluso"', (tester) async {
+      await createTrip(tester);
+      await openApp(tester, DateTime(2027, 3, 29, 9));
+
+      expect(find.text('lun 29 mar · Viaggio concluso'), findsOneWidget);
+      // Niente tappe, voci né cose da fare: lo stato vuoto.
+      expect(find.byIcon(Icons.wb_sunny_outlined), findsWidgets);
+      expect(find.text('Niente per oggi'), findsOneWidget);
+      await closeDatabase(tester, db.close);
+    });
+  });
+
+  group('radar', () {
+    testWidgets('viaggio senza tappe: niente radar', (tester) async {
+      await createTrip(tester);
+      await addItem(tester, 'Colosseo', at: 600);
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30));
+
+      expect(find.byType(RadarCard), findsNothing);
+      expect(find.text('ADESSO · 10:00'), findsOneWidget);
+      // Senza tappa il titolo è quello del viaggio.
+      expect(find.text('Lazio'), findsWidgets);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets(
+      'tappa senza posizione: "Aggiungi la posizione" apre la tappa',
+      (tester) async {
+        await createTrip(tester);
+        final stopId = await addStop(tester, position: null);
+        await openApp(tester, DateTime(2027, 3, 18, 10, 30));
+
+        await tester.tap(find.text('Aggiungi la posizione della tappa'));
+        await settleIo(tester);
+        expect(find.byType(StopFormScreen), findsOneWidget);
+        expect(
+          locationOf(tester, find.byType(StopFormScreen)),
+          '/trips/$tripId/today/stops/$stopId',
+        );
+        await closeDatabase(tester, db.close);
+      },
+    );
+
+    testWidgets('320 px e testo grande: niente overflow, radar alto 140', (
+      tester,
+    ) async {
+      final ids = await romeDay(tester);
+      await addDocument(tester, 'Biglietto', itemId: ids['Colosseo']);
+      await addDocument(tester, 'Prenotazione', itemId: ids['Pranzo']);
+      await addTodo(
+        tester,
+        'Prenotare la cena al ristorante',
+        DateTime(2027, 3, 17),
+      );
+      await openApp(
+        tester,
+        DateTime(2027, 3, 18, 10, 30),
+        width: 320,
+        height: 900,
+        textScale: 1.5,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(tester.widget<RadarCard>(find.byType(RadarCard)).mapHeight, 140);
+      await tester.scrollUntilVisible(
+        find.text('Prenotare la cena al ristorante'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(TodayScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(tester.takeException(), isNull);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('schermo basso: radar alto 140', (tester) async {
+      await romeDay(tester);
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30), height: 667);
+
+      expect(tester.widget<RadarCard>(find.byType(RadarCard)).mapHeight, 140);
+      await closeDatabase(tester, db.close);
+    });
+  });
+}

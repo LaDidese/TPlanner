@@ -703,4 +703,61 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get radarMapCredits => '© OpenFreeMap © OpenStreetMap';
+
+  @override
+  String todayHeaderLine(String date, String status) {
+    return '$date · $status';
+  }
+
+  @override
+  String todayDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Mancano $count giorni',
+      one: 'Manca 1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get todayTripOver => 'Viaggio concluso';
+
+  @override
+  String todayNowLabel(String time) {
+    return 'ADESSO · $time';
+  }
+
+  @override
+  String todayNextLabel(String time) {
+    return 'PROSSIMO · $time';
+  }
+
+  @override
+  String get todayDirections => 'Indicazioni';
+
+  @override
+  String get todayLater => 'Dopo';
+
+  @override
+  String get todayInTheDay => 'In giornata';
+
+  @override
+  String get todayTicket => 'Biglietto';
+
+  @override
+  String get todayNothingPlanned => 'Niente in programma oggi';
+
+  @override
+  String get todayAddItem => 'Aggiungi una voce';
+
+  @override
+  String get todayTodos => 'Da fare oggi';
+
+  @override
+  String get todayEmpty => 'Niente per oggi';
+
+  @override
+  String get todayEmptyHint =>
+      'Qui compaiono le voci dell\'itinerario e della checklist di oggi.';
 }

@@ -1254,6 +1254,90 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'© OpenFreeMap © OpenStreetMap'**
   String get radarMapCredits;
+
+  /// No description provided for @todayHeaderLine.
+  ///
+  /// In it, this message translates to:
+  /// **'{date} · {status}'**
+  String todayHeaderLine(String date, String status);
+
+  /// No description provided for @todayDaysLeft.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Manca 1 giorno} other{Mancano {count} giorni}}'**
+  String todayDaysLeft(int count);
+
+  /// No description provided for @todayTripOver.
+  ///
+  /// In it, this message translates to:
+  /// **'Viaggio concluso'**
+  String get todayTripOver;
+
+  /// No description provided for @todayNowLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'ADESSO · {time}'**
+  String todayNowLabel(String time);
+
+  /// No description provided for @todayNextLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'PROSSIMO · {time}'**
+  String todayNextLabel(String time);
+
+  /// No description provided for @todayDirections.
+  ///
+  /// In it, this message translates to:
+  /// **'Indicazioni'**
+  String get todayDirections;
+
+  /// No description provided for @todayLater.
+  ///
+  /// In it, this message translates to:
+  /// **'Dopo'**
+  String get todayLater;
+
+  /// No description provided for @todayInTheDay.
+  ///
+  /// In it, this message translates to:
+  /// **'In giornata'**
+  String get todayInTheDay;
+
+  /// No description provided for @todayTicket.
+  ///
+  /// In it, this message translates to:
+  /// **'Biglietto'**
+  String get todayTicket;
+
+  /// No description provided for @todayNothingPlanned.
+  ///
+  /// In it, this message translates to:
+  /// **'Niente in programma oggi'**
+  String get todayNothingPlanned;
+
+  /// No description provided for @todayAddItem.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi una voce'**
+  String get todayAddItem;
+
+  /// No description provided for @todayTodos.
+  ///
+  /// In it, this message translates to:
+  /// **'Da fare oggi'**
+  String get todayTodos;
+
+  /// No description provided for @todayEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Niente per oggi'**
+  String get todayEmpty;
+
+  /// No description provided for @todayEmptyHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Qui compaiono le voci dell\'itinerario e della checklist di oggi.'**
+  String get todayEmptyHint;
 }
 
 class _AppLocalizationsDelegate
