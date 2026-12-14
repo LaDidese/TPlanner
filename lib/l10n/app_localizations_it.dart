@@ -499,10 +499,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get checklistSortManual => 'Ordine manuale';
 
   @override
-  String get checklistSortModeDue => 'per scadenza';
+  String get checklistSortModeDue => 'In ordine di scadenza';
 
   @override
-  String get checklistSortModeManual => 'manuale';
+  String get checklistSortModeManual => 'In ordine manuale';
 
   @override
   String get documentsEmpty =>

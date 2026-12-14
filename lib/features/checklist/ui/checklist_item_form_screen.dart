@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/date_input.dart';
 import 'package:tplanner/core/utils/dates.dart';
+import 'package:tplanner/core/widgets/button_group.dart';
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/checklist/ui/checklist_category_label.dart';
@@ -17,10 +20,10 @@ import 'package:tplanner/l10n/app_localizations.dart';
 ///   altrimenti nella prima (Preparazione viaggio);
 /// - [itemId] presente: modifica di quella voce, con il pulsante Elimina.
 ///
-/// La categoria si sceglie fra le due fisse con due `ChoiceChip`: in una
-/// riga che va a capo, così i nomi lunghi non si tagliano neanche su uno
-/// schermo stretto con il testo grande. Cambiando categoria la voce va in
-/// fondo alla nuova (lo fa `updateItem`).
+/// La categoria si sceglie fra le due fisse con un gruppo di pulsanti
+/// uniti ([ChoiceButtonGroup]): con il testo grande le etichette vanno su
+/// due righe invece di tagliarsi. Cambiando categoria la voce va in fondo
+/// alla nuova (lo fa `updateItem`).
 class ChecklistItemFormScreen extends ConsumerStatefulWidget {
   const ChecklistItemFormScreen({
     super.key,
@@ -275,8 +278,8 @@ class _ChecklistItemFormScreenState
 
     return Scaffold(
       appBar: AppBar(
-        // Una X invece della freccia: si chiude senza salvare.
-        leading: const CloseButton(),
+        // Una X tonda invece della freccia: si chiude senza salvare.
+        leading: const RoundBackButton.close(),
         title: Text(_isEdit ? l10n.checklistItemEdit : l10n.checklistItemNew),
         actions: [
           TextButton(
@@ -306,13 +309,13 @@ class _ChecklistItemFormScreenState
                   const SizedBox(height: 8),
                   _CategoryPicker(
                     categories: categories,
-                    selectedId: _categoryId,
+                    selectedId: _categoryId ?? categories.first.id,
                     onSelected: (id) => setState(() => _categoryId = id),
                   ),
                   const SizedBox(height: 24),
                   InkWell(
                     onTap: _pickDate,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(AppShapes.field),
                     child: InputDecorator(
                       decoration: InputDecoration(
                         labelText: l10n.checklistItemDueDate,
@@ -339,7 +342,11 @@ class _ChecklistItemFormScreenState
                     ),
                   ],
                   const SizedBox(height: 32),
+                  // "Salva" pieno a tutta larghezza, alto 48.
                   FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
                     onPressed: _saving || _categoryId == null ? null : _save,
                     icon: const Icon(Icons.check),
                     label: Text(l10n.formSave),
@@ -363,8 +370,9 @@ class _ChecklistItemFormScreenState
   }
 }
 
-/// "Categoria" e, sotto, un `ChoiceChip` per ciascuna delle due categorie
-/// fisse (selezionata quella attuale).
+/// "Categoria" e, sotto, le due categorie fisse in un gruppo di pulsanti
+/// uniti a scelta singola ([ChoiceButtonGroup]); scelta quella attuale.
+/// Con il testo grande le etichette vanno su due righe invece di tagliarsi.
 class _CategoryPicker extends StatelessWidget {
   const _CategoryPicker({
     required this.categories,
@@ -373,7 +381,7 @@ class _CategoryPicker extends StatelessWidget {
   });
 
   final List<ChecklistCategory> categories;
-  final String? selectedId;
+  final String selectedId;
   final ValueChanged<String> onSelected;
 
   @override
@@ -381,26 +389,25 @@ class _CategoryPicker extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
       children: [
         Text(
           l10n.checklistItemCategory,
-          style: theme.textTheme.bodySmall?.copyWith(
+          style: theme.textTheme.labelLarge?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
+        ChoiceButtonGroup<String>(
+          choices: [
             for (final c in categories)
-              ChoiceChip(
-                label: Text(checklistCategoryLabel(l10n, c)),
-                selected: c.id == selectedId,
-                onSelected: (_) => onSelected(c.id),
+              ButtonGroupChoice(
+                value: c.id,
+                label: checklistCategoryLabel(l10n, c),
               ),
           ],
+          selected: selectedId,
+          onChanged: onSelected,
         ),
       ],
     );

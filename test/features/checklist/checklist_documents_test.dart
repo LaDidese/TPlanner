@@ -14,6 +14,7 @@ import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/checklist/data/checklist_tables.dart';
+import 'package:tplanner/features/checklist/ui/checklist_checkbox.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_row.dart';
 import 'package:tplanner/features/checklist/ui/checklist_screen.dart';
@@ -151,9 +152,11 @@ void main() {
     matching: find.byTooltip('Documenti allegati'),
   );
 
-  /// Il cerchio da spuntare della voce [title].
-  Finder circleOf(String title) =>
-      find.descendant(of: rowOf(title), matching: find.byType(ChecklistCircle));
+  /// La casella da spuntare della voce [title].
+  Finder circleOf(String title) => find.descendant(
+    of: rowOf(title),
+    matching: find.byType(ChecklistCheckbox),
+  );
 
   /// Il pulsante [label] nella barra in basso.
   Finder snackButton(String label) => find.descendant(

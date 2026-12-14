@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
+import 'package:tplanner/core/widgets/button_group.dart';
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/checklist/data/checklist_tables.dart';
@@ -122,9 +124,14 @@ void main() {
 
   Finder titleField() => find.widgetWithText(TextFormField, 'Cosa');
 
-  /// La scelta (ChoiceChip) della categoria [name].
+  /// Il pulsante della categoria [name] nel gruppo di pulsanti uniti.
   Finder categoryChip(String name) =>
-      find.ancestor(of: find.text(name), matching: find.byType(ChoiceChip));
+      find.ancestor(of: find.text(name), matching: find.byType(FilledButton));
+
+  /// L'ID della categoria scelta nel gruppo di pulsanti uniti.
+  String chosenCategory(WidgetTester tester) => tester
+      .widget<ChoiceButtonGroup<String>>(find.byType(ChoiceButtonGroup<String>))
+      .selected;
 
   Future<void> chooseCategory(WidgetTester tester, String name) async {
     await tester.tap(categoryChip(name));
@@ -156,14 +163,7 @@ void main() {
   testWidgets('categoryId passato: è scelta quella categoria', (tester) async {
     await openForm(tester, preselectClothes: true);
 
-    expect(
-      tester.widget<ChoiceChip>(categoryChip('Durante il viaggio')).selected,
-      isTrue,
-    );
-    expect(
-      tester.widget<ChoiceChip>(categoryChip('Preparazione viaggio')).selected,
-      isFalse,
-    );
+    expect(chosenCategory(tester), clothes);
     await tester.enterText(titleField(), 'Giacca');
     await tester.tap(saveButton());
     await settle(tester);
@@ -450,7 +450,7 @@ void main() {
     expect(find.text('Questa voce non esiste più'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.byType(TextFormField), findsNothing);
-    await tester.tap(find.byType(CloseButton));
+    await tester.tap(find.byType(RoundBackButton));
     await settle(tester);
     expect(find.byType(ChecklistItemFormScreen), findsNothing);
     await closeDatabase(tester, db.close);

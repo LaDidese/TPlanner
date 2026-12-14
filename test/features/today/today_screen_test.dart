@@ -612,7 +612,7 @@ void main() {
         locationOf(tester, find.byType(ChecklistItemFormScreen)),
         '/trips/$tripId/today/checklist/$id',
       );
-      await tester.tap(find.byType(CloseButton).hitTestable());
+      await tester.tap(find.byType(RoundBackButton).hitTestable());
       await settleIo(tester);
 
       picker.file = writeSource(tmp, 'Scontrino.pdf');

@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
-/// La riga "+ Aggiungi voce" in fondo alle voci da fare di una categoria.
+/// La riga "+ Aggiungi voce", ultima del blocco delle voci da fare di una
+/// categoria.
 ///
 /// Un tocco la trasforma in un campo di testo con il focus. Con Invio la
 /// voce si salva (in fondo alla categoria), il campo si svuota e resta
@@ -131,36 +131,25 @@ class _QuickAddRowState extends ConsumerState<QuickAddRow> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
     if (!_editing) {
-      return InkWell(
-        onTap: _open,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-            child: Row(
-              spacing: 12,
-              children: [
-                Icon(Icons.add, size: 20, color: colors.primary),
-                Text(
-                  l10n.checklistQuickAdd,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.primary,
-                  ),
-                ),
-              ],
-            ),
-          ),
+      // Una riga come le voci (allineata alle loro caselle), ultima del
+      // blocco di lista della categoria.
+      return ListTile(
+        contentPadding: const EdgeInsets.only(left: 4, right: 12),
+        leading: SizedBox(
+          width: 48,
+          child: Icon(Icons.add, color: colors.primary),
         ),
+        title: Text(
+          l10n.checklistQuickAdd,
+          style: TextStyle(color: colors.primary),
+        ),
+        onTap: _open,
       );
     }
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.page,
-        vertical: 4,
-      ),
+      padding: const EdgeInsets.all(8),
       child: TextField(
         controller: _controller,
         focusNode: _focus,

@@ -3,14 +3,13 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/features/checklist/ui/checklist_checkbox.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
-/// Durata dell'animazione del cerchio (vuoto → spuntato).
-const _circleAnimation = Duration(milliseconds: 200);
-
-/// Una voce della checklist: cerchio da spuntare, titolo (grigio e barrato
-/// se fatta) e, sotto, la scadenza; se è passata, in rosso con il
-/// triangolo d'avviso.
+/// Una voce della checklist: la `Checkbox` di Material
+/// ([ChecklistCheckbox]), titolo (grigio e barrato se fatta) e, sotto, la
+/// scadenza; se è passata, in rosso con il triangolo d'avviso. Sta in un
+/// elemento del blocco di lista (lo mette la sezione).
 ///
 /// Si può far scorrere di lato: verso sinistra elimina ([onDelete]), verso
 /// destra spunta o toglie la spunta ([onToggle]) e la riga torna al suo
@@ -82,17 +81,23 @@ class ChecklistItemRow extends StatelessWidget {
       },
       onDismissed: (_) => onDelete(),
       child: ListTile(
-        leading: ChecklistCircle(
+        // Come le righe di Oggi: la casella ha già la sua area da 48.
+        contentPadding: const EdgeInsets.only(left: 4, right: 12),
+        leading: ChecklistCheckbox(
           done: item.done,
           label: item.title,
           onChanged: onToggle,
         ),
+        // Titolo come nelle altre righe dei blocchi (titleMedium del
+        // ListTile); fatta: grigio e barrato.
         title: Text(
           item.title,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: item.done ? colors.onSurfaceVariant : null,
-            decoration: item.done ? TextDecoration.lineThrough : null,
-          ),
+          style: item.done
+              ? TextStyle(
+                  color: colors.onSurfaceVariant,
+                  decoration: TextDecoration.lineThrough,
+                )
+              : null,
         ),
         subtitle: due == null
             ? null
@@ -145,79 +150,6 @@ class ChecklistItemRow extends StatelessWidget {
                 ],
               ),
         onTap: onTap,
-      ),
-    );
-  }
-}
-
-/// Il cerchio da spuntare: vuoto se la voce è da fare, pieno con la
-/// spunta se è fatta. Al tocco una breve animazione e una vibrazione
-/// leggera, poi [onChanged] con il nuovo stato.
-///
-/// Per VoiceOver è una casella con il titolo della voce come etichetta
-/// (ListTile non unisce le etichette dei figli).
-class ChecklistCircle extends StatefulWidget {
-  const ChecklistCircle({
-    super.key,
-    required this.done,
-    required this.label,
-    required this.onChanged,
-  });
-
-  final bool done;
-  final String label;
-  final Future<void> Function(bool done) onChanged;
-
-  @override
-  State<ChecklistCircle> createState() => _ChecklistCircleState();
-}
-
-class _ChecklistCircleState extends State<ChecklistCircle> {
-  /// Lo stato mostrato durante l'animazione, prima che il database
-  /// confermi; null quando si segue [ChecklistCircle.done].
-  bool? _pending;
-
-  @override
-  void didUpdateWidget(ChecklistCircle oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.done != widget.done) _pending = null;
-  }
-
-  Future<void> _toggle() async {
-    if (_pending != null) return; // tocco doppio durante l'animazione
-    final next = !widget.done;
-    HapticFeedback.lightImpact();
-    setState(() => _pending = next);
-    // Lascio vedere la spunta prima che la voce cambi gruppo.
-    await Future<void>.delayed(_circleAnimation);
-    await widget.onChanged(next);
-    // Salvato o no, il cerchio torna a seguire il database (se il
-    // salvataggio non riesce, la voce resta com'era).
-    if (mounted) setState(() => _pending = null);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final shown = _pending ?? widget.done;
-    return Semantics(
-      container: true,
-      label: widget.label,
-      checked: shown,
-      onTap: _toggle,
-      excludeSemantics: true,
-      child: IconButton(
-        onPressed: _toggle,
-        icon: AnimatedSwitcher(
-          duration: _circleAnimation,
-          transitionBuilder: (child, animation) =>
-              ScaleTransition(scale: animation, child: child),
-          child: Icon(
-            shown ? Icons.check_circle : Icons.radio_button_unchecked,
-            key: ValueKey(shown),
-            color: colors.primary,
-          ),
-        ),
       ),
     );
   }

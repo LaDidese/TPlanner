@@ -75,7 +75,8 @@ Pesi del tema: display e headline 700, `titleLarge` 700, `titleMedium` e
   24 (16 tra campo e testo d'aiuto).
 - **Raggi degli angoli** (`AppShapes` in `theme.dart`):
   - 28 (`extraLarge`): card grandi (radar, Adesso, viaggio in evidenza,
-    tappa), finestre di dialogo e fogli dal basso (questi ultimi dal tema);
+    tappa), finestre di dialogo, fogli dal basso e barra con Annulla (questi
+    ultimi dal tema);
   - 22 (`dayCard`): card del giorno (Itinerario);
   - 20/6 (`listOuter`/`listInner`) e 2 px di stacco (`listGap`): blocchi di
     lista, 20 sul lato esterno del primo e dell'ultimo elemento, 6 dentro;
@@ -340,21 +341,31 @@ basso con i documenti (icona del tipo, titolo, "PDF"/"Immagine") per scegliere.
   traduzioni in base a `kind`, con `checklistCategoryLabel`). Non si creano,
   rinominano, cancellano né riordinano; la Checklist crea quelle che mancano
   all'apertura (una volta per viaggio).
-- In cima una riga alta 48 con "Checklist" e il totale "fatte/totali" (cifre
-  tabulari); niente menu.
-- Una sezione per categoria: freccia (▾ aperta, ▸ chiusa) e nome in
-  `titleSmall` `primary`, "fatte/totali" in `labelMedium` e menu ⋮
-  (**Aggiungi voce qui**; sotto una linea, **Ordina per scadenza** /
-  **Ordine manuale** con la spunta sul modo attuale). Dopo il nome, in
-  piccolo (`labelSmall`, `onSurfaceVariant`), "· per scadenza" o
-  "· manuale".
-  Un tocco sul nome chiude o apre la categoria; da chiusa i conteggi restano.
-  Una categoria vuota mostra "Nessuna voce".
-- Voce: **cerchio** a sinistra (`radio_button_unchecked` / `check_circle`, in
-  `primary`, breve animazione e vibrazione leggera), titolo, sotto
-  "entro 10 gen". Scadenza passata: data in `error` con `warning_amber`.
-- Le voci fatte stanno in fondo alla categoria nel gruppo **"Completate (N)"**
-  (`labelLarge`, `onSurfaceVariant`), chiuso all'inizio; dentro, titolo grigio
+- In cima il **titolo grande** "Checklist" (`PageTitle`, scorre con la
+  lista) e a destra il totale "fatte/totali" (`titleMedium`,
+  `onSurfaceVariant`, cifre tabulari); se non c'è posto il totale va sotto.
+- Una sezione per categoria. **Intestazione**: nome con `SectionHeader`
+  (18/24, peso 700) e, a destra, il contatore "fatte/totali" in un **chip a
+  pillola `secondaryContainer`** (`labelLarge`, cifre tabulari) e la freccia
+  (▾ aperta, ▸ chiusa, `onSurfaceVariant`); sotto il nome, in
+  `labelMedium` `onSurfaceVariant`, "In ordine di scadenza" o "In ordine
+  manuale". A destra di tutto il menu ⋮ (**Aggiungi voce qui**; sotto una
+  linea, **Ordina per scadenza** / **Ordine manuale** con la spunta sul modo
+  attuale). Un tocco sull'intestazione chiude o apre la categoria (per
+  VoiceOver è un'intestazione e un pulsante, con il contatore come valore e
+  "Chiudi/Apri la categoria" come suggerimento); da chiusa il contatore
+  resta. Una categoria vuota mostra "Nessuna voce".
+- Le voci da fare stanno in un **blocco di lista** (`ListBlockItem`, a 12
+  dai lati) e l'ultima riga del blocco è sempre **"+ Aggiungi voce"**
+  (aggiunta veloce, `primary`). Voce: la **`Checkbox`** di Material a
+  sinistra (`ChecklistCheckbox`: area di tocco 48, la spunta si vede per 200
+  ms con una vibrazione leggera, poi si salva; per VoiceOver il titolo e
+  "selezionata"), titolo (`titleMedium`), sotto "entro 10 gen". Scadenza
+  passata: data in `error` con `warning_amber`.
+- Le voci fatte: sotto il blocco il **chip tonale "Completate (N)"**
+  (`FilledButton.tonalIcon` a pillola, `secondaryContainer`, con ▸/▾; per
+  VoiceOver "espanso/compresso"), chiuso all'inizio; aperto, le voci fatte
+  in un secondo blocco, con la casella spuntata e il titolo grigio
   (`onSurfaceVariant`) e barrato.
 - **Swipe** su una voce: verso destra spunta o toglie la spunta (sfondo
   `primary`, icona `onPrimary`), verso sinistra elimina subito (sfondo `error`,
@@ -375,11 +386,12 @@ basso con i documenti (icona del tipo, titolo, "PDF"/"Immagine") per scegliere.
   suggerimento non si apre con la pressione lunga, che resta al trascinamento;
   anche lo swipe partito dalla graffetta muove la riga. Le pagine dei documenti
   si aprono sopra la scheda Checklist (indietro si torna lì).
-- Nel modulo della voce la categoria si sceglie con due `ChoiceChip` in un
-  `Wrap` sotto l'etichetta "Categoria" (`bodySmall`, `onSurfaceVariant`): a
-  320 pt con il testo grande vanno a capo invece di tagliare i nomi (un
-  `SegmentedButton` li taglierebbe). Cambiando categoria la voce va in fondo
-  alla nuova.
+- Nel modulo della voce (vedi Moduli: X tonda, Salva alto 48, Elimina in
+  `error`) la categoria si sceglie con un **`ChoiceButtonGroup`** sotto
+  l'etichetta "Categoria" (`labelLarge`, `onSurfaceVariant`): a 320 pt con il
+  testo grande le etichette vanno su due righe invece di tagliarsi. Le
+  scadenze rapide (Oggi, Domani, …) restano `ChoiceChip` a pillola.
+  Cambiando categoria la voce va in fondo alla nuova.
 - Nel modulo di una voce già salvata c'è la sezione **Documenti** come
   nell'itinerario (Scollega, "Allega documento" → Da File / Da Foto / Già nel
   viaggio).
@@ -392,10 +404,14 @@ Dopo un'azione che si può annullare (voce spuntata, voce eliminata) compare in
 basso una `SnackBar` "«titolo» completata" / "«titolo» eliminata" con l'azione
 **Annulla**, per 4 secondi (`persist: false`: con un'azione altrimenti
 resterebbe). Una barra nuova sostituisce la precedente (`hideCurrentSnackBar`).
+La barra è **staccata dai bordi** (sopra il FAB) con raggio 28: forma e
+posizione vengono dal tema (`snackBarTheme`), non dalla schermata.
 Dopo una **spunta** la barra ha due azioni, **Allega** e **Annulla**: sono
 `TextButton` nel contenuto della barra (colore `inversePrimary`, come
 `SnackBarAction`); Allega chiude la barra e apre Da File / Da Foto, poi il
 modulo del documento con la voce già collegata (quella della barra toccata).
+Con schermo stretto (< 360) o testo grande (> 1,3×) i pulsanti vanno sotto il
+messaggio, allineati a destra, invece di uscire dalla barra.
 Togliere la spunta non mostra la barra.
 
 ### Oggi
@@ -488,14 +504,14 @@ Icona grande (64) in `primary`, una frase in `bodyLarge` che dice cosa fare
 
 | Cosa | File |
 |---|---|
-| Seme, `ColorScheme`, font, pesi, temi dei componenti (FAB, campi, chip, dialog, fogli, pulsanti a icona) | `lib/app/theme.dart` |
+| Seme, `ColorScheme`, font, pesi, temi dei componenti (FAB, campi, chip, dialog, fogli, barra in basso con Annulla, pulsanti a icona) | `lib/app/theme.dart` |
 | Raggi e spazi come costanti (`AppShapes`, `AppSpacing`) | `lib/app/theme.dart` |
 | Font Roboto Flex e licenza | `assets/fonts/` |
 | Blocco di lista, gruppi di pulsanti, titoli, barra in basso, pulsante indietro | `lib/core/widgets/` (`list_block.dart`, `button_group.dart`, `page_title.dart`, `app_navigation_bar.dart`, `round_back_button.dart`) |
 | Card del giorno, riquadro data, etichetta Oggi | `lib/features/itinerary/ui/itinerary_screen.dart` |
 | Colore di una tappa | `lib/features/itinerary/ui/stop_colors.dart` |
 | Icona per tipo di voce, riga di voce | `lib/features/itinerary/ui/itinerary_item_tile.dart` |
-| Riga della checklist (cerchio, swipe), sezione richiudibile | `lib/features/checklist/ui/checklist_item_row.dart`, `checklist_section_view.dart` |
-| Casella da spuntare (`Checkbox` con attesa di 200 ms), per ora usata da Oggi | `lib/features/checklist/ui/checklist_checkbox.dart` |
+| Riga della checklist (casella, swipe), sezione richiudibile con intestazione e blocchi | `lib/features/checklist/ui/checklist_item_row.dart`, `checklist_section_view.dart` |
+| Casella da spuntare (`Checkbox` con attesa di 200 ms), usata da Checklist e Oggi | `lib/features/checklist/ui/checklist_checkbox.dart` |
 | Barra "completata" con Allega e Annulla | `lib/features/checklist/ui/checklist_done_bar.dart` |
 | Pagina Oggi, card Adesso, Dopo, Da fare oggi e Preparazione viaggio, radar | `lib/features/today/ui/` |

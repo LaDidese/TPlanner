@@ -7,7 +7,8 @@ import 'package:tplanner/l10n/app_localizations.dart';
 const checklistUndoDuration = Duration(seconds: 4);
 
 /// Mostra in basso [message] con Annulla, al posto della barra di prima.
-/// La usano la Checklist e la scheda Oggi.
+/// La usano la Checklist e la scheda Oggi. Forma e posizione (staccata dai
+/// bordi, raggio 28) vengono dal tema.
 ///
 /// Con [onAttach] c'è anche "Allega" (dopo una spunta). Le due azioni
 /// sono pulsanti dentro la barra (SnackBarAction ne ammette una sola);
@@ -38,24 +39,45 @@ void showChecklistDoneBar(
     if (context.mounted) showSaveError(context, e);
   });
 
+  final buttons = [
+    if (onAttach != null)
+      TextButton(
+        style: actionStyle,
+        onPressed: () => run(onAttach),
+        child: Text(l10n.checklistAttach),
+      ),
+    TextButton(
+      style: actionStyle,
+      onPressed: () => run(runUndo),
+      child: Text(l10n.formCancel),
+    ),
+  ];
+  // Con spazio a sufficienza i pulsanti stanno sulla riga del messaggio;
+  // con schermo stretto o testo grande vanno sotto, a destra (e a capo
+  // fra loro se serve), invece di uscire dalla barra.
+  final inline =
+      MediaQuery.textScalerOf(context).scale(1) <= 1.3 &&
+      MediaQuery.sizeOf(context).width >= 360;
+
   bar = messenger.showSnackBar(
     SnackBar(
-      content: Row(
-        children: [
-          Expanded(child: Text(message)),
-          if (onAttach != null)
-            TextButton(
-              style: actionStyle,
-              onPressed: () => run(onAttach),
-              child: Text(l10n.checklistAttach),
+      content: inline
+          ? Row(
+              children: [
+                Expanded(child: Text(message)),
+                ...buttons,
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(message),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Wrap(alignment: WrapAlignment.end, children: buttons),
+                ),
+              ],
             ),
-          TextButton(
-            style: actionStyle,
-            onPressed: () => run(runUndo),
-            child: Text(l10n.formCancel),
-          ),
-        ],
-      ),
       duration: checklistUndoDuration,
       // Con un'azione la barra resterebbe finché non la si tocca.
       persist: false,

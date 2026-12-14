@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
+import 'package:tplanner/core/widgets/page_title.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
@@ -22,7 +23,8 @@ import 'package:tplanner/l10n/app_localizations.dart';
 
 /// La scheda Checklist: le due categorie fisse ("Preparazione viaggio" e
 /// "Durante il viaggio"), sempre visibili anche se vuote, ognuna con le
-/// sue voci da spuntare. In cima il totale "fatte/totali".
+/// sue voci da spuntare. In cima il titolo grande "Checklist" con il
+/// totale "fatte/totali".
 ///
 /// All'apertura crea le categorie fisse che mancano
 /// (`checklistFixedCategoriesProvider`, una volta per viaggio).
@@ -45,8 +47,8 @@ class ChecklistScreen extends ConsumerStatefulWidget {
 
 class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
   /// Il repository, letto una volta sola: le scritture che finiscono dopo
-  /// che la pagina è stata chiusa (es. la spunta dopo l'animazione del
-  /// cerchio) non devono più usare `ref`.
+  /// che la pagina è stata chiusa (es. la spunta dopo l'attesa della
+  /// casella) non devono più usare `ref`.
   late final ChecklistRepository _repo;
 
   /// Voci appena eliminate con lo swipe: le nascondo subito, perché la
@@ -112,7 +114,7 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
 
   /// Spunta o toglie la spunta; dopo una spunta, la barra con Annulla.
   ///
-  /// Si arriva qui anche dopo l'animazione del cerchio, quando la pagina
+  /// Si arriva qui anche dopo l'attesa della casella, quando la pagina
   /// potrebbe essere già chiusa: prima si salva, poi (solo se la pagina
   /// c'è ancora) si usa il context.
   Future<void> _setDone(ChecklistItem item, bool done) async {
@@ -350,44 +352,38 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
       body: viewAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text(error.toString())),
-        data: (view) => Column(
-          children: [
-            _Toolbar(done: view.doneCount, total: view.totalCount),
-            Expanded(
+        data: (view) => Listener(
+          onPointerMove: _onPointerMove,
+          onPointerUp: _stopAutoScroll,
+          onPointerCancel: _stopAutoScroll,
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: AppSpacing.fabClearance),
+            children: [
+              // Il titolo grande scorre con la lista.
+              _Title(done: view.doneCount, total: view.totalCount),
               // Senza categorie: le sta creando
               // `checklistFixedCategoriesProvider`, arrivano a momenti.
-              child: view.sections.isEmpty
-                  ? const Center(child: CircularProgressIndicator())
-                  : Listener(
-                      onPointerMove: _onPointerMove,
-                      onPointerUp: _stopAutoScroll,
-                      onPointerCancel: _stopAutoScroll,
-                      child: ListView(
-                        padding: const EdgeInsets.only(
-                          bottom: AppSpacing.fabClearance,
-                        ),
-                        children: [
-                          for (final section in view.sections)
-                            _buildSection(
-                              _visible(section),
-                              now,
-                              folds,
-                              documents,
-                            ),
-                        ],
-                      ),
-                    ),
-            ),
-          ],
+              if (view.sections.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(AppSpacing.page),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else
+                for (final section in view.sections)
+                  _buildSection(_visible(section), now, folds, documents),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Riga in cima: titolo della scheda e totale "fatte/totali".
-class _Toolbar extends StatelessWidget {
-  const _Toolbar({required this.done, required this.total});
+/// Titolo grande "Checklist" ([PageTitle]) e, a destra, il totale
+/// "fatte/totali" (cifre tabulari). Se non c'è posto (schermo stretto,
+/// testo grande) il totale va sotto il titolo.
+class _Title extends StatelessWidget {
+  const _Title({required this.done, required this.total});
 
   final int done;
   final int total;
@@ -397,32 +393,25 @@ class _Toolbar extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(
-        left: AppSpacing.page,
-        right: AppSpacing.page,
-        top: 4,
-      ),
-      // Alta come prima, quando c'era il menu ⋮ (48).
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.tabChecklist,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium,
-              ),
-            ),
-            Text(
+      padding: PageTitle.defaultPadding,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        spacing: 12,
+        children: [
+          PageTitle(l10n.tabChecklist, padding: EdgeInsets.zero),
+          Padding(
+            // Sulla linea di base del titolo, più o meno.
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
               l10n.checklistProgress(done, total),
-              style: theme.textTheme.labelLarge?.copyWith(
+              style: theme.textTheme.titleMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

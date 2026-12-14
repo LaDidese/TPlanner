@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/widgets/list_block.dart';
+import 'package:tplanner/core/widgets/page_title.dart';
 import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
 import 'package:tplanner/features/checklist/ui/checklist_category_label.dart';
@@ -11,10 +13,14 @@ import 'package:tplanner/l10n/app_localizations.dart';
 enum ChecklistCategoryAction { addItem, sortByDue, sortManual }
 
 /// Una categoria della checklist: intestazione richiudibile, voci da fare
-/// e, in fondo, il gruppo "Completate (N)" che si apre con un tocco.
+/// in un blocco di lista con "Aggiungi voce" come ultima riga e, sotto, il
+/// chip tonale "Completate (N)" che apre un secondo blocco con le fatte.
 ///
 /// Lo stato aperto/chiuso arriva da fuori (tenuto in memoria);
-/// le righe delle voci le costruisce [itemBuilder].
+/// le righe delle voci le costruisce [itemBuilder]. Ogni riga sta in un
+/// [ListBlockItem] (non in un [ListBlock]): così le righe restano figlie
+/// dirette della colonna, con la loro chiave, e il piede può restare
+/// montato anche a categoria chiusa.
 class ChecklistSectionView extends StatelessWidget {
   const ChecklistSectionView({
     super.key,
@@ -40,13 +46,28 @@ class ChecklistSectionView extends StatelessWidget {
   final ValueChanged<ChecklistCategoryAction> onAction;
   final Widget Function(ChecklistItem item) itemBuilder;
 
-  /// Posto in fondo alle voci da fare (per l'aggiunta veloce). Con la
-  /// categoria chiusa resta montato ma nascosto, per non perderne lo stato.
+  /// Ultima riga del blocco delle voci da fare (l'aggiunta veloce). Con
+  /// la categoria chiusa resta montato ma nascosto, per non perderne lo
+  /// stato.
   final Widget? activeFooter;
+
+  /// Un elemento del blocco, con i margini laterali dei blocchi. La
+  /// chiave sta fuori, così la colonna riconosce la riga anche quando
+  /// cambiano quelle intorno.
+  static Widget _blockItem(Key key, int index, int count, Widget child) =>
+      Padding(
+        key: key,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.block),
+        child: ListBlockItem(index: index, count: count, child: child),
+      );
 
   @override
   Widget build(BuildContext context) {
+    final active = section.active;
     final completed = section.completed;
+    final footer = activeFooter;
+    // Righe del primo blocco: le voci da fare più l'aggiunta veloce.
+    final activeCount = active.length + (footer == null ? 0 : 1);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -58,37 +79,56 @@ class ChecklistSectionView extends StatelessWidget {
         ),
         if (!collapsed) ...[
           if (section.totalCount == 0) const _EmptySection(),
-          for (final item in section.active) itemBuilder(item),
+          for (var i = 0; i < active.length; i++)
+            _blockItem(
+              ValueKey('active-${active[i].id}'),
+              i,
+              activeCount,
+              itemBuilder(active[i]),
+            ),
         ],
         // Il piede resta montato (nascosto) anche a categoria chiusa: così
         // quanto scritto nell'aggiunta veloce non si perde.
-        if (activeFooter != null)
+        if (footer != null)
           Visibility(
             key: const ValueKey('activeFooter'),
             visible: !collapsed,
             maintainState: true,
-            child: activeFooter!,
-          ),
-        if (!collapsed) ...[
-          if (completed.isNotEmpty) ...[
-            _CompletedHeader(
-              count: completed.length,
-              open: completedOpen,
-              onTap: onToggleCompleted,
+            child: _blockItem(
+              const ValueKey('activeFooterItem'),
+              activeCount - 1,
+              activeCount,
+              footer,
             ),
-            if (completedOpen)
-              for (final item in completed) itemBuilder(item),
-          ],
+          ),
+        if (!collapsed && completed.isNotEmpty) ...[
+          _CompletedChip(
+            count: completed.length,
+            open: completedOpen,
+            onTap: onToggleCompleted,
+          ),
+          if (completedOpen)
+            for (var i = 0; i < completed.length; i++)
+              _blockItem(
+                ValueKey('done-${completed[i].id}'),
+                i,
+                completed.length,
+                itemBuilder(completed[i]),
+              ),
         ],
+        const SizedBox(height: 8),
       ],
     );
   }
 }
 
-/// Intestazione di una categoria: freccia e nome (un tocco la chiude o la
-/// apre), in piccolo il modo di ordinare ("· per scadenza" / "· manuale"),
-/// "fatte/totali" e menu ⋮ (Aggiungi voce qui e le due voci del modo,
-/// spuntata l'attuale). Il nome viene da [checklistCategoryLabel].
+/// Intestazione di una categoria: nome 18/700 ([SectionHeader]) con il
+/// contatore "fatte/totali" in un chip `secondaryContainer` e la freccia
+/// (▾ aperta, ▸ chiusa); sotto, in piccolo, il modo di ordinare ("In
+/// ordine di scadenza" / "In ordine manuale"). Un tocco sull'intestazione
+/// chiude o apre la categoria. A destra il menu ⋮ (Aggiungi voce qui e le
+/// due voci del modo, spuntata l'attuale). Il nome viene da
+/// [checklistCategoryLabel].
 class ChecklistSectionHeader extends StatelessWidget {
   const ChecklistSectionHeader({
     super.key,
@@ -115,56 +155,73 @@ class ChecklistSectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            // Per VoiceOver: il nome della categoria e, come suggerimento,
-            // cosa fa il tocco (chiudere o aprire).
+            // Per VoiceOver: un'intestazione con il nome della categoria
+            // e, come suggerimento, cosa fa il tocco (chiudere o aprire).
             child: Semantics(
               container: true,
+              header: true,
               button: true,
               expanded: !collapsed,
               label: name,
+              value: l10n.checklistProgress(
+                section.doneCount,
+                section.totalCount,
+              ),
               hint: collapsed ? l10n.checklistExpand : l10n.checklistCollapse,
               onTap: onToggle,
               excludeSemantics: true,
               child: InkWell(
                 onTap: onToggle,
-                borderRadius: BorderRadius.circular(AppShapes.small),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Row(
-                    spacing: 4,
-                    children: [
-                      Icon(
-                        collapsed ? Icons.chevron_right : Icons.expand_more,
-                        size: 20,
-                        color: colors.primary,
+                customBorder: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(AppShapes.listOuter),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SectionHeader(
+                      name,
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 16,
+                        end: 4,
                       ),
-                      Flexible(
-                        child: Text(
-                          name,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: colors.primary,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 4,
+                        children: [
+                          _CounterChip(
+                            l10n.checklistProgress(
+                              section.doneCount,
+                              section.totalCount,
+                            ),
                           ),
-                        ),
+                          Icon(
+                            collapsed ? Icons.chevron_right : Icons.expand_more,
+                            size: 20,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ],
                       ),
-                      Text(
-                        '· ${manual ? l10n.checklistSortModeManual : l10n.checklistSortModeDue}',
-                        maxLines: 1,
-                        style: theme.textTheme.labelSmall?.copyWith(
+                    ),
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 16,
+                        end: 4,
+                        bottom: 8,
+                      ),
+                      child: Text(
+                        manual
+                            ? l10n.checklistSortModeManual
+                            : l10n.checklistSortModeDue,
+                        style: theme.textTheme.labelMedium?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ),
-          Text(
-            l10n.checklistProgress(section.doneCount, section.totalCount),
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
           PopupMenuButton<ChecklistCategoryAction>(
@@ -194,9 +251,42 @@ class ChecklistSectionHeader extends StatelessWidget {
   }
 }
 
-/// "Completate (N)" in fondo alla categoria, con la freccia ▸/▾.
-class _CompletedHeader extends StatelessWidget {
-  const _CompletedHeader({
+/// Il contatore "3/8" in un chip a pillola `secondaryContainer`, con le
+/// cifre tabulari.
+class _CounterChip extends StatelessWidget {
+  const _CounterChip(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: colors.secondaryContainer,
+        shape: const StadiumBorder(),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Text(
+          text,
+          maxLines: 1,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: colors.onSecondaryContainer,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Completate (N)" sotto il blocco delle voci da fare: un pulsante
+/// tonale a pillola (dal tema) con la freccia ▸/▾; apre e chiude il
+/// blocco delle voci fatte.
+class _CompletedChip extends StatelessWidget {
+  const _CompletedChip({
     required this.count,
     required this.open,
     required this.onTap,
@@ -208,34 +298,30 @@ class _CompletedHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Semantics(
-      button: true,
-      expanded: open,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-            child: Row(
-              spacing: 4,
-              children: [
-                Icon(
-                  open ? Icons.expand_more : Icons.chevron_right,
-                  size: 20,
-                  color: colors.onSurfaceVariant,
-                ),
-                Flexible(
-                  child: Text(
-                    AppLocalizations.of(context).checklistCompletedGroup(count),
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.block,
+        8,
+        AppSpacing.block,
+        4,
+      ),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Semantics(
+          expanded: open,
+          child: FilledButton.tonalIcon(
+            onPressed: onTap,
+            // Area di tocco da 48 anche se il pulsante è più basso.
+            style: FilledButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.padded,
+              padding: const EdgeInsetsDirectional.only(start: 12, end: 16),
+            ),
+            icon: Icon(
+              open ? Icons.expand_more : Icons.chevron_right,
+              size: 20,
+            ),
+            label: Text(
+              AppLocalizations.of(context).checklistCompletedGroup(count),
             ),
           ),
         ),
@@ -252,12 +338,7 @@ class _EmptySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        4,
-        AppSpacing.page,
-        12,
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
       child: Text(
         AppLocalizations.of(context).checklistCategoryEmpty,
         style: theme.textTheme.bodyMedium?.copyWith(

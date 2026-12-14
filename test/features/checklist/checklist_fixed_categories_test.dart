@@ -8,6 +8,7 @@ import 'package:tplanner/app/app.dart';
 import 'package:tplanner/app/router.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
+import 'package:tplanner/core/widgets/button_group.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/checklist/data/checklist_tables.dart';
@@ -41,6 +42,15 @@ const _during = 'Durante il viaggio';
 void main() {
   late AppDatabase db;
   late _CountingRepository repo;
+
+  /// Il nome della categoria scelta nel modulo della voce.
+  String chosenCategory(WidgetTester tester) {
+    final group = tester.widget<ChoiceButtonGroup<String>>(
+      find.byType(ChoiceButtonGroup<String>),
+    );
+    return group.choices.firstWhere((c) => c.value == group.selected).label;
+  }
+
   late String tripId;
 
   /// Crea un viaggio (con le due categorie fisse); con [withoutCategories]
@@ -255,23 +265,20 @@ void main() {
     await tester.tap(find.text('Hotel'));
     await settle(tester);
     expect(find.byType(ChecklistItemFormScreen), findsOneWidget);
-    final chips = find.descendant(
+    // La categoria si sceglie nel gruppo di pulsanti uniti.
+    final group = find.descendant(
       of: find.byType(ChecklistItemFormScreen),
-      matching: find.byType(ChoiceChip),
-    );
-    ChoiceChip chip(String label) => tester.widget<ChoiceChip>(
-      find.ancestor(of: find.text(label), matching: find.byType(ChoiceChip)),
+      matching: find.byType(ChoiceButtonGroup<String>),
     );
     expect(
-      find.descendant(of: chips, matching: find.text(_prep)),
+      find.descendant(of: group, matching: find.text(_prep)),
       findsOneWidget,
     );
-    expect(chip(_prep).selected, isTrue);
-    expect(chip(_during).selected, isFalse);
+    expect(chosenCategory(tester), _prep);
 
     await tester.tap(find.text(_during));
     await settle(tester);
-    expect(chip(_during).selected, isTrue);
+    expect(chosenCategory(tester), _during);
     await tester.tap(
       find.descendant(of: find.byType(AppBar), matching: find.text('Salva')),
     );
@@ -308,10 +315,7 @@ void main() {
     await tester.tap(find.text('Aggiungi voce qui'));
     await settle(tester);
 
-    final chip = tester.widget<ChoiceChip>(
-      find.ancestor(of: find.text(_during), matching: find.byType(ChoiceChip)),
-    );
-    expect(chip.selected, isTrue);
+    expect(chosenCategory(tester), _during);
     await tester.enterText(find.byType(TextFormField), 'Museo');
     await tester.tap(
       find.descendant(of: find.byType(AppBar), matching: find.text('Salva')),

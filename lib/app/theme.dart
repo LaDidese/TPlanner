@@ -170,6 +170,12 @@ abstract final class AppTheme {
       // Chip a pillola; l'etichetta è già labelLarge (peso 600).
       chipTheme: const ChipThemeData(shape: StadiumBorder()),
       dialogTheme: DialogThemeData(shape: rounded(AppShapes.extraLarge)),
+      // Barra in basso (es. "completata" con Allega e Annulla): staccata
+      // dai bordi, sopra il FAB, con gli angoli delle card grandi.
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: rounded(AppShapes.extraLarge),
+      ),
       bottomSheetTheme: const BottomSheetThemeData(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(

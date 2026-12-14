@@ -13,6 +13,7 @@ import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
+import 'package:tplanner/features/checklist/ui/checklist_checkbox.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_row.dart';
 import 'package:tplanner/features/checklist/ui/checklist_screen.dart';
@@ -117,13 +118,13 @@ void main() {
     matching: find.byIcon(Icons.more_vert),
   );
 
-  /// Il cerchio da spuntare della voce [title].
+  /// La casella da spuntare della voce [title].
   Finder circleOf(String title) => find.descendant(
     of: find.ancestor(
       of: find.text(title),
       matching: find.byType(ChecklistItemRow),
     ),
-    matching: find.byType(ChecklistCircle),
+    matching: find.byType(ChecklistCheckbox),
   );
 
   Future<void> openCategoryMenu(WidgetTester tester, String name) async {
@@ -319,15 +320,17 @@ void main() {
     },
   );
 
-  testWidgets('il cerchio ha come etichetta il titolo della voce', (
+  testWidgets('la casella ha come etichetta il titolo della voce', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
     await openChecklist(tester, items: [('Hotel', _prep, null)]);
 
     expect(
-      tester.getSemantics(circleOf('Hotel')),
-      matchesSemantics(
+      tester.getSemantics(
+        find.descendant(of: circleOf('Hotel'), matching: find.byType(Checkbox)),
+      ),
+      isSemantics(
         label: 'Hotel',
         hasCheckedState: true,
         isChecked: false,
@@ -454,54 +457,55 @@ void main() {
     }
   }
 
-  testWidgets('⋮ → Ordine manuale: l\'ordine visibile resta e compare '
-      '"· manuale"; → Ordina per scadenza torna all\'ordine per scadenza', (
-    tester,
-  ) async {
-    await openChecklist(
-      tester,
-      items: [
-        ('Costume', _during, DateTime.utc(2027, 5, 20)),
-        ('Giacca', _during, null),
-        ('Calze', _during, DateTime.utc(2027, 5, 12)),
-      ],
-    );
-    expectShownInOrder(tester, ['Calze', 'Costume', 'Giacca']);
-    expect(find.text('· per scadenza'), findsNWidgets(2));
-    expect(find.byIcon(Icons.drag_handle), findsNothing);
+  testWidgets(
+    '⋮ → Ordine manuale: l\'ordine visibile resta e compare '
+    '"In ordine manuale"; → Ordina per scadenza torna all\'ordine per scadenza',
+    (tester) async {
+      await openChecklist(
+        tester,
+        items: [
+          ('Costume', _during, DateTime.utc(2027, 5, 20)),
+          ('Giacca', _during, null),
+          ('Calze', _during, DateTime.utc(2027, 5, 12)),
+        ],
+      );
+      expectShownInOrder(tester, ['Calze', 'Costume', 'Giacca']);
+      expect(find.text('In ordine di scadenza'), findsNWidgets(2));
+      expect(find.byIcon(Icons.drag_handle), findsNothing);
 
-    await openCategoryMenu(tester, _during);
-    expect(find.text('Ordina per scadenza'), findsOneWidget);
-    await tester.tap(find.text('Ordine manuale'));
-    await settle(tester);
+      await openCategoryMenu(tester, _during);
+      expect(find.text('Ordina per scadenza'), findsOneWidget);
+      await tester.tap(find.text('Ordine manuale'));
+      await settle(tester);
 
-    final vestitiId = categoryIds[_during]!;
-    final saved = (await savedCategories(tester))
-        .firstWhere((c) => c.id == vestitiId);
-    expect(saved.sortModeValue, ChecklistSortMode.manual);
-    expectShownInOrder(tester, ['Calze', 'Costume', 'Giacca']);
-    expect(find.text('· manuale'), findsOneWidget);
-    expect(find.text('· per scadenza'), findsOneWidget);
-    // La maniglia c'è solo nelle categorie manuali.
-    expect(find.byIcon(Icons.drag_handle), findsNWidgets(3));
+      final vestitiId = categoryIds[_during]!;
+      final saved = (await savedCategories(tester))
+          .firstWhere((c) => c.id == vestitiId);
+      expect(saved.sortModeValue, ChecklistSortMode.manual);
+      expectShownInOrder(tester, ['Calze', 'Costume', 'Giacca']);
+      expect(find.text('In ordine manuale'), findsOneWidget);
+      expect(find.text('In ordine di scadenza'), findsOneWidget);
+      // La maniglia c'è solo nelle categorie manuali.
+      expect(find.byIcon(Icons.drag_handle), findsNWidgets(3));
 
-    // In manuale l'ordine è libero: Giacca in cima.
-    final giacca = (await savedItem(tester, 'Giacca')).id;
-    await tester.runAsync(
-      () => repo.moveItem(giacca, toCategoryId: vestitiId, toIndex: 0),
-    );
-    await settle(tester);
-    expectShownInOrder(tester, ['Giacca', 'Calze', 'Costume']);
+      // In manuale l'ordine è libero: Giacca in cima.
+      final giacca = (await savedItem(tester, 'Giacca')).id;
+      await tester.runAsync(
+        () => repo.moveItem(giacca, toCategoryId: vestitiId, toIndex: 0),
+      );
+      await settle(tester);
+      expectShownInOrder(tester, ['Giacca', 'Calze', 'Costume']);
 
-    await openCategoryMenu(tester, _during);
-    await tester.tap(find.text('Ordina per scadenza'));
-    await settle(tester);
+      await openCategoryMenu(tester, _during);
+      await tester.tap(find.text('Ordina per scadenza'));
+      await settle(tester);
 
-    expectShownInOrder(tester, ['Calze', 'Costume', 'Giacca']);
-    expect(find.text('· manuale'), findsNothing);
-    expect(find.byIcon(Icons.drag_handle), findsNothing);
-    await closeDatabase(tester, db.close);
-  });
+      expectShownInOrder(tester, ['Calze', 'Costume', 'Giacca']);
+      expect(find.text('In ordine manuale'), findsNothing);
+      expect(find.byIcon(Icons.drag_handle), findsNothing);
+      await closeDatabase(tester, db.close);
+    },
+  );
 
   testWidgets('categoria manuale: la prima voce trascinata sotto la terza', (
     tester,
