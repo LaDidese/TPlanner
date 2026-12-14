@@ -200,10 +200,10 @@ class _StatusLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: theme.colorScheme.primaryContainer,
         // Pillola: tutto tondo.
-        borderRadius: const BorderRadius.all(Radius.circular(999)),
+        shape: const StadiumBorder(),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

@@ -142,8 +142,10 @@ void main() {
             .widgetList<DecoratedBox>(chip)
             .any(
               (d) =>
-                  (d.decoration as BoxDecoration).color ==
-                  colors.primaryContainer,
+                  d.decoration is ShapeDecoration &&
+                  (d.decoration as ShapeDecoration).color ==
+                      colors.primaryContainer &&
+                  (d.decoration as ShapeDecoration).shape is StadiumBorder,
             ),
         isTrue,
       );
