@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/widgets/app_navigation_bar.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
@@ -41,7 +42,7 @@ class TripShell extends ConsumerWidget {
       // perché le schermate del viaggio stanno sopra l'elenco.
       appBar: AppBar(title: _TripTitle(trip: trip.value)),
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: AppNavigationBar(
         selectedIndex: navigationShell.currentIndex,
         // Usiamo l'indirizzo completo (con l'ID del viaggio) invece di
         // goBranch: così ogni scheda mostra sempre il viaggio giusto,
@@ -49,30 +50,27 @@ class TripShell extends ConsumerWidget {
         onDestinationSelected: (i) =>
             context.go('/trips/$tripId/${tripTabPaths[i]}'),
         destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.wb_sunny_outlined),
-            selectedIcon: const Icon(Icons.wb_sunny),
+          AppNavigationDestination(
+            icon: Icons.wb_sunny_outlined,
+            selectedIcon: Icons.wb_sunny,
             label: l10n.tabToday,
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.map_outlined),
-            selectedIcon: const Icon(Icons.map),
+          AppNavigationDestination(
+            icon: Icons.map_outlined,
+            selectedIcon: Icons.map,
             label: l10n.tabItinerary,
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.checklist_outlined),
-            selectedIcon: const Icon(Icons.checklist),
+          AppNavigationDestination(
+            icon: Icons.checklist_outlined,
+            selectedIcon: Icons.checklist,
             label: l10n.tabChecklist,
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.payments_outlined),
-            selectedIcon: const Icon(Icons.payments),
+          AppNavigationDestination(
+            icon: Icons.payments_outlined,
+            selectedIcon: Icons.payments,
             label: l10n.tabExpenses,
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.more_horiz),
-            label: l10n.tabMore,
-          ),
+          AppNavigationDestination(icon: Icons.more_horiz, label: l10n.tabMore),
         ],
       ),
     );

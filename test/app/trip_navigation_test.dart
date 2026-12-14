@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tplanner/app/app.dart';
 import 'package:tplanner/app/router.dart';
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/widgets/app_navigation_bar.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 
@@ -47,7 +48,7 @@ void main() {
       appRouter.routerDelegate.currentConfiguration.uri.path,
       '/trips/$tripId/today',
     );
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(AppNavigationBar), findsOneWidget);
     // Il titolo nella barra in alto (l'elenco viaggi resta sotto, nella pila).
     expect(
       find.descendant(

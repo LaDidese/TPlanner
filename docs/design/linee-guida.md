@@ -1,8 +1,9 @@
 # TPlanner — Linee guida di design
 
-Ricavate dal mock Material Design 3
-(https://claude.ai/artifact/M21zAksmWRhxnYkC8KCJyk). Valgono per ogni nuova
-schermata. Quando il codice e queste linee guida non coincidono, si sistema il
+Ricavate dal mock Material 3 Expressive, variante **B**
+(https://claude.ai/artifact/S5V912ihuqE98Vvg31Lvx8, righe "B · …"; specifica in
+`docs/superpowers/specs/2026-12-13-restyling-m3-expressive-design.md`). Valgono
+per ogni nuova schermata. Quando il codice e queste linee guida non coincidono, si sistema il
 codice o si aggiorna questo file, mai "a occhio" in una sola schermata.
 
 ## 1. Principi
@@ -22,78 +23,156 @@ codice o si aggiorna questo file, mai "a occhio" in una sola schermata.
 
 Tutti i colori si prendono dal `ColorScheme` di Material 3, generato dal seme
 `#2E6B8A` (blu petrolio) in `lib/app/theme.dart`. **Mai colori esadecimali nei
-widget**: si usa il ruolo, così il tema scuro funziona da solo.
+widget**: si usa il ruolo, così il tema scuro funziona da solo. Il colore pieno
+(`primary`) è per ciò che conta *adesso*.
 
-| Uso | Ruolo M3 | Esempio nel mock |
-|---|---|---|
-| Sfondo pagina | `surface` | tutte le schermate |
-| Card piena, barra in basso | `surfaceContainer` / `surfaceContainerHigh` | card del viaggio, NavigationBar |
-| Riquadro "Dopo", copertura tappe | `surfaceContainerLow` | Oggi, Tappe |
-| Elemento in evidenza (Adesso, totale spese, FAB) | `primaryContainer` / `onPrimaryContainer` | card "Adesso", FAB |
-| Pulsante pieno | `primary` / `onPrimary` | "Apri il biglietto", "Salva" |
-| Intestazione tappa, chip selezionato, indicatore della scheda attiva, pulsante biglietto | `secondaryContainer` / `onSecondaryContainer` | "Tokyo", pulsante 🎫 |
-| Intestazioni di giorno e di sezione ("In arrivo") | `primary` | "sab 25 dic · Giorno 1" |
-| Testo secondario (luogo, date) | `onSurfaceVariant` | "Shinjuku" |
-| Bordi delle card con bordo e dei campi | `outlineVariant` / `outline` | card "Toscana" |
-| Accento raro (icona di un viaggio, checklist) | `tertiaryContainer` | quadrato viola |
-| Saldo negativo, scadenza passata | `error` (soltanto per i soldi in rosso e le scadenze della checklist passate, sempre con un segno o un'icona) | "− € 18,40", "⚠ entro 10 gen" |
+| Uso | Ruolo M3 |
+|---|---|
+| Sfondo pagina | `surface` |
+| Elementi dei blocchi di lista, card del giorno | `surfaceContainerLowest` (in scuro `surfaceContainer`, vedi sotto) |
+| Card del radar, barra in basso, pulsante indietro | `surfaceContainer` |
+| Campi dei moduli, segmenti non scelti | `surfaceContainerHigh` |
+| **Adesso**, viaggio in evidenza, FAB, scheda attiva, segmento scelto | `primary` / `onPrimary` |
+| Giorno di oggi (Itinerario), chip "ADESSO" e "Fra N giorni", pulsanti sulla card Adesso | `primaryContainer` / `onPrimaryContainer` |
+| Riquadro data e orario, pulsante del biglietto, contatore "3/8", tappa, gruppo di azioni | `secondaryContainer` / `onSecondaryContainer` |
+| Icona di viaggio e di documento | `tertiaryContainer` / `onTertiaryContainer` |
+| Testo secondario (luogo, date), icone delle schede non attive | `onSurfaceVariant` |
+| In ritardo, Elimina | `error` (sempre con un'icona o un testo, mai solo il colore) |
+
+**Tema scuro.** Stessi ruoli, con un'eccezione: in scuro
+`surfaceContainerLowest` è più scuro dello sfondo e i blocchi non si
+staccherebbero, quindi blocchi di lista e card del giorno usano
+`surfaceContainer`. La scelta sta in `ListBlock.colorOf(context)`: le
+schermate usano quello, mai il ruolo direttamente.
 
 ## 3. Tipografia
 
-Si usa la scala tipografica di M3 (`Theme.of(context).textTheme`), senza
-dimensioni scritte a mano. Su iOS il font è quello di sistema (San Francisco);
-sul mock Roboto.
+Font **Roboto Flex**, incluso nell'app (`assets/fonts/RobotoFlex.ttf`, licenza
+OFL in `assets/fonts/OFL.txt`; nessun pacchetto, funziona offline). È un font
+variabile: un solo file con tutti i pesi; `FontWeight.w600`/`w700` bastano, il
+motore li traduce nell'asse del peso. Si usa la scala di M3
+(`Theme.of(context).textTheme`) con pesi più decisi, senza dimensioni scritte a
+mano nelle schermate.
 
 | Elemento | Stile |
 |---|---|
-| Titolo grande della pagina iniziale ("I miei viaggi") | `headlineMedium` |
-| Titolo nella barra in alto | `titleLarge` |
-| Nome del viaggio nella card in evidenza | `titleLarge` |
-| Nome di tappa, titolo di card | `titleMedium` |
-| Intestazione di giorno o di sezione | `titleSmall`, colore `primary` |
-| Titolo di una voce | `bodyLarge` |
-| Luogo, date, testi secondari | `bodyMedium`, colore `onSurfaceVariant` |
-| Etichette piccole ("Da fare in giornata") | `labelMedium`, colore `onSurfaceVariant` |
-| Orari e importi | `labelLarge` / `bodyLarge` con **cifre tabulari** (`FontFeature.tabularFigures()`), così si allineano in colonna |
+| Titolo grande della pagina ("Kyoto", "Checklist", "I miei viaggi") | `displaySmall`: 36/44, peso 700 → widget `PageTitle` |
+| Intestazione di sezione ("Dopo", "Da fare oggi", "Preparazione viaggio") | 18/24, peso 700, `onSurface` → widget `SectionHeader` |
+| Titolo nella barra in alto | `titleLarge` (peso 700) |
+| Nome del viaggio nella barra in alto (dentro un viaggio) | `titleMedium` (16, peso 600), `onSurfaceVariant` |
+| Titolo di una riga | `titleMedium` (16, peso 600); è già il titolo dei `ListTile` |
+| Testo secondario (luogo, date) | `bodyMedium` (14), `onSurfaceVariant` |
+| Etichette di pulsanti e chip | `labelLarge` (14, peso 600); nei gruppi di pulsanti 15 |
+| Orari e importi | come gli altri, con **cifre tabulari** (`FontFeature.tabularFigures()`), così si allineano in colonna |
+
+Pesi del tema: display e headline 700, `titleLarge` 700, `titleMedium` e
+`titleSmall` 600, label 600, body 400.
 
 ## 4. Forme e spazi
 
-- **Griglia da 4 px.** Margini laterali della pagina: 16. Spazio tra card: 12.
-  Spazio tra campi di un modulo: 24 (16 tra campo e testo d'aiuto).
+- **Griglia da 4 px.** Margini laterali della pagina: 16; dei blocchi di lista
+  12 (`AppSpacing.block`). Spazio tra card: 12. Spazio tra campi di un modulo:
+  24 (16 tra campo e testo d'aiuto).
 - **Raggi degli angoli** (`AppShapes` in `theme.dart`):
-  - 8: chip ed etichette piccole;
-  - 12: card normali, riquadri informativi e icone in un quadrato;
-  - 16: card in evidenza (Adesso, totale spese) e FAB;
-  - 28: finestre di dialogo e fogli dal basso;
-  - pillola (metà dell'altezza): pulsanti e indicatore della scheda attiva.
-- **Righe degli elenchi:** almeno 56 px di altezza; 72 se hanno due righe di
-  testo e un'icona o un numero a sinistra.
+  - 28 (`extraLarge`): card grandi (radar, Adesso, viaggio in evidenza,
+    tappa), finestre di dialogo e fogli dal basso (questi ultimi dal tema);
+  - 22 (`dayCard`): card del giorno (Itinerario);
+  - 20/6 (`listOuter`/`listInner`) e 2 px di stacco (`listGap`): blocchi di
+    lista, 20 sul lato esterno del primo e dell'ultimo elemento, 6 dentro;
+  - 24/8 (`groupOuter`/`groupInner`): gruppo di pulsanti uniti;
+  - 20 (`fab`): FAB esteso, alto 64 (dal tema);
+  - 16 (`field`): campi dei moduli (dal tema);
+  - 14 (`box`) o 12 (`medium`): riquadro data, orario in un riquadro, icone in
+    un quadrato;
+  - **pillola** (tutto tondo, `StadiumBorder`): pulsanti, chip, campi di
+    ricerca, scheda attiva della barra in basso.
+- **Righe degli elenchi:** almeno 56 px di altezza; 64–72 se hanno due righe di
+  testo.
 - **Area di tocco** di ogni elemento cliccabile: almeno 48×48 px (minimo iOS 44).
 - Il contenuto che scorre lascia **96 px liberi in fondo**, così il FAB non copre
   l'ultima riga.
+- A 320 px di larghezza con il testo grande (1,5×) niente deve uscire dallo
+  schermo: i testi vanno a capo o si accorciano con "…".
 
 ## 5. Icone
 
 - Icone Material **contornate** (`*_outlined`) di norma. La versione piena solo
-  per la scheda selezionata della barra in basso.
-- Dimensioni: 24 nelle barre, 20 nelle righe degli elenchi, 18 dentro i pulsanti.
+  per la scheda attiva della barra in basso.
+- Dimensioni: 24 nelle barre (22 nella pillola della scheda attiva), 20 nelle
+  righe degli elenchi e nei gruppi di pulsanti, 18 dentro i pulsanti piccoli.
 - Ogni tipo di voce ha la sua icona (`itemKindIcon`): attività → `local_activity`,
   trasporto → `directions_transit`, pernottamento → `hotel`.
 - Il biglietto è sempre `confirmation_number_outlined`; i documenti allegati a
   una voce della checklist sono `attach_file` (graffetta).
+- I pulsanti a icona usano lo stile **M3 Expressive** di `material_ui`
+  (`StyleVariant.material3Expressive` nel tema): tondi, con la forma che cambia
+  alla pressione.
 - Niente emoji nell'interfaccia.
 
 ## 6. Componenti
 
+### Componenti comuni (`lib/core/widgets/`)
+Le schermate non ripetono colori, raggi o stili: usano questi widget, costruiti
+sopra i componenti Material.
+
+| Widget | Cosa fa |
+|---|---|
+| `ListBlock(children: [...])` | Blocco di lista: raggi 20/6, 2 px di stacco, colore `ListBlock.colorOf`. Per liste "pigre" o riordinabili `ListBlockItem(index:, count:, child:)` |
+| `ActionButtonGroup(actions: [ButtonGroupAction(...)])` | Pulsanti uniti con azioni ("Biglietto \| Indicazioni"), tonali o con i colori passati |
+| `ChoiceButtonGroup<T>(choices:, selected:, onChanged:)` | Pulsanti uniti a scelta singola, al posto del `SegmentedButton`; per VoiceOver quello scelto è "selezionato" |
+| `PageTitle('Checklist')` | Titolo grande della pagina, sotto la barra, scorre con il contenuto |
+| `SectionHeader('Dopo', trailing: ...)` | Intestazione di sezione 18/24, peso 700 |
+| `AppNavigationBar` | Barra in basso (sotto) |
+| `RoundBackButton()` / `RoundBackButton.close()` | Indietro tondo 48 px su `surfaceContainer`; la X dei moduli |
+
+Spunte: la **`Checkbox` quadrata di Material**, non cerchi disegnati a mano.
+
 ### Barra in alto (dentro un viaggio)
-Freccia indietro verso "I miei viaggi" + **nome del viaggio** (`titleLarge`) con
-la **destinazione sotto** (`bodySmall`, `onSurfaceVariant`). Nessuna ombra:
-quando il contenuto scorre sotto, la barra prende il colore `surfaceContainer`
-(comportamento predefinito di M3).
+Pulsante indietro tondo e **nome del viaggio** piccolo (`titleMedium`,
+`onSurfaceVariant`). Il **titolo grande** (`PageTitle`) sta solo sulle pagine
+principali (I miei viaggi, Oggi, Checklist, Altro, Documenti); Itinerario,
+dettaglio del giorno, tappe, mappa, visualizzatore e moduli tengono la barra
+normale. Nessuna ombra: quando il contenuto scorre sotto, la barra prende il
+colore `surfaceContainer` (comportamento predefinito di M3).
 
 ### Barra in basso
-`NavigationBar` con cinque schede: Oggi · Itinerario · Checklist · Spese · Altro.
-Etichette sempre visibili.
+`AppNavigationBar` (in `trip_shell.dart`) con cinque schede: Oggi · Itinerario ·
+Checklist · Spese · Altro. Sfondo `surfaceContainer`, alta 72. La scheda attiva
+è una **pillola `primary`** alta 48, più larga, con icona piena ed etichetta
+affiancate (14, peso 700); le altre hanno l'icona contornata e sotto
+un'etichetta piccola (11, peso 600, `onSurfaceVariant`). Con il testo grande le
+etichette si rimpiccioliscono invece di uscire. Per VoiceOver ogni scheda è un
+pulsante, quella attiva è "selezionata". È un widget nostro perché
+`NavigationBar` non permette l'etichetta accanto all'icona.
+
+### FAB
+Sempre **esteso** (icona + testo), `primary`, raggio 20, alto 64, in basso a
+destra, 16 px sopra la barra in basso. Tutto dal tema: basta
+`FloatingActionButton.extended`.
+
+### Moduli
+- Si aprono a tutto schermo, con la **X** a sinistra (`RoundBackButton.close`,
+  chiudi senza salvare), il titolo e **"Salva"** a destra nella barra.
+- Campi **pieni senza bordo** (`surfaceContainerHigh`, raggio 16, dal tema),
+  con l'etichetta sempre presente; con il fuoco compare un bordo `primary`.
+- Le scelte (es. tipo di voce) sono un `ChoiceButtonGroup`.
+- Il campo opzionale ha una **X** per svuotarlo (es. orario).
+- In fondo c'è un `FilledButton` "Salva" a tutta larghezza alto 48 e, se si sta
+  modificando, un `TextButton` "Elimina" in `error`. Prima di eliminare si chiede
+  conferma con un `AlertDialog`.
+- Nel modulo di una voce già salvata, prima di "Salva", la sezione **Documenti**:
+  etichetta `labelLarge`, una riga per documento collegato (icona del tipo,
+  titolo; tocco → visualizzatore; a destra `IconButton` "Scollega" con
+  `link_off`) e il `TextButton` "Allega documento" con la graffetta, che apre il
+  foglio "Da File" / "Da Foto" / "Già nel viaggio". Collegare e scollegare valgono
+  subito, senza "Salva". Nel modulo di una voce nuova la sezione non c'è.
+
+### Le schermate
+Le sezioni qui sotto descrivono il comportamento di ogni schermata. L'aspetto
+(barra in alto compresa) passa alla variante B schermata per schermata (passi
+del restyling): dove una
+sezione nomina card con bordo, cerchi da spuntare, `SegmentedButton` o raggi
+diversi da §4, vale la variante B (§2–§6 sopra e la specifica del restyling).
 
 ### Pagina iniziale
 - Titolo grande "I miei viaggi" sotto la barra (`SliverAppBar.large`).
@@ -151,26 +230,6 @@ biglietto: **pulsante tonale rotondo** da 40 px (`IconButton.filledTonal`) con
 l'icona del biglietto e il tooltip "Apri il biglietto". C'è quando la voce ha
 almeno un documento collegato: con uno lo apre subito, con più apre un foglio in
 basso con i documenti (icona del tipo, titolo, "PDF"/"Immagine") per scegliere.
-
-### FAB
-Sempre **esteso** (icona + testo), `primaryContainer`, raggio 16, in basso a
-destra, 16 px sopra la barra in basso.
-
-### Moduli
-- Si aprono a tutto schermo, con la **X** a sinistra (chiudi senza salvare) e
-  **"Salva"** a destra nella barra.
-- Campi **contornati** (`OutlineInputBorder`), con l'etichetta sempre presente.
-- Il tipo di voce si sceglie con un `SegmentedButton` a tre segmenti.
-- Il campo opzionale ha una **X** per svuotarlo (es. orario).
-- In fondo c'è un `FilledButton` "Salva" a tutta larghezza e, se si sta
-  modificando, un `TextButton` "Elimina" in `error`. Prima di eliminare si chiede
-  conferma con un `AlertDialog`.
-- Nel modulo di una voce già salvata, prima di "Salva", la sezione **Documenti**:
-  etichetta `labelLarge`, una riga per documento collegato (icona del tipo,
-  titolo; tocco → visualizzatore; a destra `IconButton` "Scollega" con
-  `link_off`) e il `TextButton` "Allega documento" con la graffetta, che apre il
-  foglio "Da File" / "Da Foto" / "Già nel viaggio". Collegare e scollegare valgono
-  subito, senza "Salva". Nel modulo di una voce nuova la sezione non c'è.
 
 ### Altro → Documenti
 - Elenco di righe (`ListTile`): icona del tipo a sinistra, titolo e, se il
@@ -355,8 +414,10 @@ Icona grande (64) in `primary`, una frase in `bodyLarge` che dice cosa fare
 
 | Cosa | File |
 |---|---|
-| Seme, `ColorScheme`, temi dei componenti (card, FAB, campi, barre) | `lib/app/theme.dart` |
+| Seme, `ColorScheme`, font, pesi, temi dei componenti (FAB, campi, chip, dialog, fogli, pulsanti a icona) | `lib/app/theme.dart` |
 | Raggi e spazi come costanti (`AppShapes`, `AppSpacing`) | `lib/app/theme.dart` |
+| Font Roboto Flex e licenza | `assets/fonts/` |
+| Blocco di lista, gruppi di pulsanti, titoli, barra in basso, pulsante indietro | `lib/core/widgets/` (`list_block.dart`, `button_group.dart`, `page_title.dart`, `app_navigation_bar.dart`, `round_back_button.dart`) |
 | Card del giorno, riquadro data, etichetta Oggi | `lib/features/itinerary/ui/itinerary_screen.dart` |
 | Colore di una tappa | `lib/features/itinerary/ui/stop_colors.dart` |
 | Icona per tipo di voce, riga di voce | `lib/features/itinerary/ui/itinerary_item_tile.dart` |

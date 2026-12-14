@@ -15,6 +15,7 @@ import 'package:tplanner/core/map/geo_point.dart';
 import 'package:tplanner/core/map/radar_map.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/external_links.dart';
+import 'package:tplanner/core/widgets/app_navigation_bar.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
@@ -858,7 +859,7 @@ void main() {
 
       expect(tester.widget<RadarCard>(find.byType(RadarCard)).mapHeight, 200);
       final card = tester.getRect(find.byType(TodayNowCard));
-      final bar = tester.getRect(find.byType(NavigationBar));
+      final bar = tester.getRect(find.byType(AppNavigationBar));
       expect(card.bottom, lessThanOrEqualTo(bar.top));
       expect(tester.takeException(), isNull);
       await closeDb(tester);

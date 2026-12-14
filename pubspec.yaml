@@ -107,3 +107,10 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+  # Roboto Flex (licenza OFL, assets/fonts/OFL.txt): font variabile, un solo
+  # file con tutti i pesi. Incluso nell'app per funzionare offline.
+  fonts:
+    - family: RobotoFlex
+      fonts:
+        - asset: assets/fonts/RobotoFlex.ttf
