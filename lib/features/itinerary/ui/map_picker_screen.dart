@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/map/app_map.dart';
 import 'package:tplanner/core/map/geo_point.dart';
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/stop_location.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
@@ -57,7 +58,7 @@ class _MapPickerScreenState extends ConsumerState<MapPickerScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: const CloseButton(),
+        leading: const RoundBackButton.close(),
         title: Text(l10n.mapPickerTitle),
       ),
       body: camera == null
@@ -82,16 +83,26 @@ class _MapPickerScreenState extends ConsumerState<MapPickerScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(l10n.mapPickerHint),
+                        Text(
+                          l10n.mapPickerHint,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                        ),
                         const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: _picked == null
-                                ? null
-                                : () => Navigator.of(context).pop(_picked),
-                            child: Text(l10n.mapPickerConfirm),
+                        // Pieno, a tutta larghezza, alto 48 (come "Salva").
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
                           ),
+                          onPressed: _picked == null
+                              ? null
+                              : () => Navigator.of(context).pop(_picked),
+                          child: Text(l10n.mapPickerConfirm),
                         ),
                       ],
                     ),

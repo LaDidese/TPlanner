@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
@@ -102,8 +103,8 @@ void main() {
     await openForm(tester, initialDate: DateTime.utc(2027, 5, 14));
 
     expect(find.text('Nuova voce'), findsOneWidget);
-    // Si chiude con la X, non con la freccia.
-    expect(find.byType(CloseButton), findsOneWidget);
+    // Si chiude con la X (tonda), non con la freccia.
+    expect(find.widgetWithIcon(RoundBackButton, Icons.close), findsOneWidget);
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Titolo'),
       'Piazzale Michelangelo',

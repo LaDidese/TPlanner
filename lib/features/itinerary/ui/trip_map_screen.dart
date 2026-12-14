@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/map/geo_point.dart';
 import 'package:tplanner/core/map/trip_map.dart';
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/ui/stop_colors.dart';
 import 'package:tplanner/features/trips/data/trip_timing.dart';
@@ -74,7 +76,7 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: const CloseButton(),
+        leading: const RoundBackButton.close(),
         title: Text(l10n.tripMapTitle),
         actions: [
           IconButton(
@@ -131,15 +133,19 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
             spacing: 8,
             children: [
               if (mapStops.isEmpty)
-                Card(
+                _MapPanel(
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(20),
                     child: Text(l10n.tripMapEmpty),
                   ),
                 )
               else if (missing > 0)
-                Card(
+                _MapPanel(
                   child: ListTile(
+                    contentPadding: const EdgeInsetsDirectional.only(
+                      start: 20,
+                      end: 16,
+                    ),
                     leading: const Icon(Icons.location_off_outlined),
                     title: Text(l10n.tripMapMissing(missing)),
                     trailing: const Icon(Icons.chevron_right),
@@ -179,14 +185,15 @@ class _StopCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Card(
+    return _MapPanel(
       child: ListTile(
+        contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 8),
         leading: CircleAvatar(
           backgroundColor: color,
           foregroundColor: textColorOn(color),
           child: Text('$number'),
         ),
-        title: Text(stop.name),
+        title: Text(stop.name, maxLines: 2, overflow: TextOverflow.ellipsis),
         subtitle: Text(
           [
             formatTripDates(context, stop.arrivalDate, stop.departureDate),
@@ -203,6 +210,25 @@ class _StopCard extends StatelessWidget {
               )
             : null,
       ),
+    );
+  }
+}
+
+/// Pannello sopra la mappa: card grande (raggio 28) su `surfaceContainer`,
+/// come le card grandi del resto dell'app. La mappa resta com'è.
+class _MapPanel extends StatelessWidget {
+  const _MapPanel({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: Theme.of(context).colorScheme.surfaceContainer,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppShapes.extraLarge)),
+      ),
+      child: child,
     );
   }
 }

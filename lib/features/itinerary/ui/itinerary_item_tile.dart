@@ -39,6 +39,9 @@ double timeColumnWidth(BuildContext context) {
 
 /// Una riga dell'itinerario: orario, icona del tipo, titolo e luogo.
 ///
+/// È un `ListTile` da mettere in un blocco di lista (`ListBlock`), che dà
+/// sfondo e angoli: la riga non ha colori di sfondo propri.
+///
 /// A destra c'è il pulsante biglietto: compare solo se [onTicketTap] non è
 /// null, cioè quando la voce ha almeno un documento collegato (vedi
 /// `itemTicketTap`): con uno lo apre subito, con più fa scegliere.
@@ -68,11 +71,15 @@ class ItineraryItemTile extends StatelessWidget {
         width: timeColumnWidth(context),
         child: Center(
           child: minutes != null
-              ? Text(formatMinutes(minutes), style: timeTextStyle(context))
+              ? Text(
+                  formatMinutes(minutes),
+                  style: timeTextStyle(context)
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                )
               : Icon(
                   Icons.circle_outlined,
                   size: 16,
-                  color: theme.colorScheme.outline,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
         ),
       ),
@@ -84,14 +91,23 @@ class ItineraryItemTile extends StatelessWidget {
             color: theme.colorScheme.primary,
           ),
           const SizedBox(width: 8),
-          Expanded(child: Text(item.title)),
+          Expanded(
+            child: Text(
+              item.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
-      subtitle: item.place.isEmpty ? null : Text(item.place),
+      subtitle: item.place.isEmpty
+          ? null
+          : Text(item.place, maxLines: 1, overflow: TextOverflow.ellipsis),
       // Il pulsante ha un suo tocco: non attiva onTap della riga.
       trailing: onTicketTap == null
           ? null
-          // Pulsante "tonale" rotondo: si nota senza gridare.
+          // Pulsante "tonale" rotondo (secondaryContainer): si nota
+          // senza gridare.
           : IconButton.filledTonal(
               icon: const Icon(Icons.confirmation_number_outlined, size: 20),
               tooltip: l10n.itineraryOpenTicket,

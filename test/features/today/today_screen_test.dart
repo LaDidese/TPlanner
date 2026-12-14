@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/app/app.dart';
 import 'package:tplanner/app/router.dart';
 import 'package:tplanner/core/database/app_database.dart';
@@ -425,7 +426,7 @@ void main() {
       expect(find.byType(DocumentViewerScreen), findsNothing);
       expect(find.byType(ItemFormScreen), findsOneWidget);
 
-      await tester.tap(find.byType(CloseButton).hitTestable());
+      await tester.tap(find.byType(RoundBackButton).hitTestable());
       await settleIo(tester);
       expect(find.byType(ItemFormScreen), findsNothing);
       expect(find.byType(TodayScreen), findsOneWidget);

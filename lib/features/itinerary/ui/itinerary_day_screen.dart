@@ -6,6 +6,9 @@ import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/dates.dart';
+import 'package:tplanner/core/widgets/list_block.dart';
+import 'package:tplanner/core/widgets/page_title.dart';
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
 import 'package:tplanner/features/documents/ui/item_documents_section.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
@@ -88,20 +91,29 @@ class _ItineraryDayScreenState extends ConsumerState<ItineraryDayScreen> {
     final material = MaterialLocalizations.of(context);
     final title = material.formatMediumDate(day.date);
 
+    final theme = Theme.of(context);
+    final barText = theme.colorScheme.onSurfaceVariant;
+
     return Scaffold(
       appBar: AppBar(
+        leading: const RoundBackButton(),
+        // Barra "di contesto", come quella del viaggio: data piccola
+        // (titleMedium) e, sotto, giorno e tappa.
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title[0].toUpperCase() + title.substring(1)),
+            Text(
+              title[0].toUpperCase() + title.substring(1),
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium?.copyWith(color: barText),
+            ),
             Text(
               [
                 l10n.itineraryDayOf(day.dayNumber, days.length),
                 stop?.name ?? l10n.itineraryNoStop,
               ].join(' · '),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(color: barText),
             ),
           ],
         ),
@@ -179,16 +191,23 @@ class _DayPager extends StatelessWidget {
     final material = MaterialLocalizations.of(context);
     String label(int i) => material.formatMediumDate(days[i].date);
 
+    // Le date dei giorni vicini: si accorciano con "…" se il testo è
+    // grande, così i puntini restano al centro.
+    Widget dayLabel(String text) =>
+        Text(text, maxLines: 1, overflow: TextOverflow.ellipsis);
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
       child: Row(
         children: [
-          Tooltip(
-            message: l10n.itineraryPrevDay,
-            child: TextButton.icon(
-              onPressed: onPrev,
-              icon: const Icon(Icons.chevron_left),
-              label: Text(current > 0 ? label(current - 1) : ''),
+          Flexible(
+            child: Tooltip(
+              message: l10n.itineraryPrevDay,
+              child: TextButton.icon(
+                onPressed: onPrev,
+                icon: const Icon(Icons.chevron_left),
+                label: dayLabel(current > 0 ? label(current - 1) : ''),
+              ),
             ),
           ),
           Expanded(
@@ -201,12 +220,13 @@ class _DayPager extends StatelessWidget {
                 : ExcludeSemantics(
                     child: Wrap(
                       alignment: WrapAlignment.center,
-                      spacing: 3,
+                      spacing: 4,
+                      runSpacing: 4,
                       children: [
                         for (var i = 0; i < days.length; i++)
                           AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
-                            width: i == current ? 14 : 5,
+                            width: i == current ? 18 : 6,
                             height: 6,
                             decoration: BoxDecoration(
                               color: i == current
@@ -219,13 +239,17 @@ class _DayPager extends StatelessWidget {
                     ),
                   ),
           ),
-          Tooltip(
-            message: l10n.itineraryNextDay,
-            child: TextButton.icon(
-              onPressed: onNext,
-              iconAlignment: IconAlignment.end,
-              icon: const Icon(Icons.chevron_right),
-              label: Text(current < days.length - 1 ? label(current + 1) : ''),
+          Flexible(
+            child: Tooltip(
+              message: l10n.itineraryNextDay,
+              child: TextButton.icon(
+                onPressed: onNext,
+                iconAlignment: IconAlignment.end,
+                icon: const Icon(Icons.chevron_right),
+                label: dayLabel(
+                  current < days.length - 1 ? label(current + 1) : '',
+                ),
+              ),
             ),
           ),
         ],
@@ -234,7 +258,8 @@ class _DayPager extends StatelessWidget {
   }
 }
 
-/// Una pagina: la tappa del giorno e le sue voci, come card separate.
+/// Una pagina: la card della tappa del giorno (raggio 28) e le sue voci
+/// in blocchi di lista: prima quelle con orario, poi "Da fare in giornata".
 class _DayPage extends StatelessWidget {
   const _DayPage({
     required this.day,
@@ -259,40 +284,45 @@ class _DayPage extends StatelessWidget {
     final colors = theme.colorScheme;
     final stop = this.stop;
 
-    Widget itemCard(ItineraryItem item) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Card(
-        color: colors.surfaceContainerLow,
-        child: ItineraryItemTile(
-          item: item,
-          onTap: () => onOpenItem(item),
-          onTicketTap: ticketTap(item),
-        ),
-      ),
+    Widget block(List<ItineraryItem> items) => ListBlock(
+      children: [
+        for (final item in items)
+          ItineraryItemTile(
+            item: item,
+            onTap: () => onOpenItem(item),
+            onTicketTap: ticketTap(item),
+          ),
+      ],
     );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
+        AppSpacing.block,
         4,
-        AppSpacing.page,
+        AppSpacing.block,
         AppSpacing.fabClearance,
       ),
       children: [
         if (stop != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.only(bottom: 12),
             child: Card(
               color: colors.secondaryContainer,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(
+                  Radius.circular(AppShapes.extraLarge),
+                ),
+              ),
               child: ListTile(
                 onTap: () => onOpenStop(stop),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
                 leading: Icon(
                   Icons.place_outlined,
                   color: colors.onSecondaryContainer,
                 ),
                 title: Text(
                   stop.name,
-                  style: theme.textTheme.titleSmall?.copyWith(
+                  style: theme.textTheme.titleMedium?.copyWith(
                     color: colors.onSecondaryContainer,
                   ),
                 ),
@@ -307,7 +337,7 @@ class _DayPage extends StatelessWidget {
                       nightsBetween(stop.arrivalDate, stop.departureDate),
                     ),
                   ].join(' · '),
-                  style: theme.textTheme.bodySmall?.copyWith(
+                  style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSecondaryContainer,
                   ),
                 ),
@@ -318,18 +348,13 @@ class _DayPage extends StatelessWidget {
               ),
             ),
           ),
-        for (final item in day.timed) itemCard(item),
+        if (day.timed.isNotEmpty) block(day.timed),
         if (day.untimed.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-            child: Text(
-              l10n.itineraryUntimed,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
+          SectionHeader(
+            l10n.itineraryUntimed,
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
           ),
-          for (final item in day.untimed) itemCard(item),
+          block(day.untimed),
         ],
         if (day.items.isEmpty) const _EmptyDay(),
       ],

@@ -8,6 +8,7 @@ import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/date_input.dart';
 import 'package:tplanner/core/utils/dates.dart';
+import 'package:tplanner/core/widgets/list_block.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
 import 'package:tplanner/features/documents/ui/item_documents_section.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
@@ -154,10 +155,12 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
                 // I giorni di un viaggio sono pochi: li costruisco tutti
                 // insieme (Column), così "vai a oggi" li trova sempre.
                 child: SingleChildScrollView(
+                  // Margini dei blocchi (12): le card arrivano più vicine
+                  // ai bordi, come nel mock.
                   padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.page,
+                    AppSpacing.block,
                     0,
-                    AppSpacing.page,
+                    AppSpacing.block,
                     AppSpacing.fabClearance,
                   ),
                   child: Column(
@@ -179,7 +182,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
                         for (final day in section.days)
                           Padding(
                             key: _keyFor(day.date),
-                            padding: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.only(bottom: 8),
                             child: DayCard(
                               day: day,
                               isToday: day.date == today,
@@ -191,16 +194,21 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
                       ],
                       if (view.outOfRange.isNotEmpty) ...[
                         _StopHeader.label(l10n.itineraryOutOfRange),
-                        for (final item in view.outOfRange)
-                          ItineraryItemTile(
-                            item: item,
-                            onTap: () => context.go('$_base/items/${item.id}'),
-                            onTicketTap: itemTicketTap(
-                              context,
-                              widget.tripId,
-                              documentsByItem[item.id],
-                            ),
-                          ),
+                        ListBlock(
+                          children: [
+                            for (final item in view.outOfRange)
+                              ItineraryItemTile(
+                                item: item,
+                                onTap: () =>
+                                    context.go('$_base/items/${item.id}'),
+                                onTicketTap: itemTicketTap(
+                                  context,
+                                  widget.tripId,
+                                  documentsByItem[item.id],
+                                ),
+                              ),
+                          ],
+                        ),
                       ],
                     ],
                   ),
@@ -216,6 +224,9 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
 
 /// I pulsanti in cima alla pagina. "Vai a oggi" c'è solo durante il
 /// viaggio ([onGoToToday] non null); "Vai al giorno" sempre.
+///
+/// "Vai a oggi" è un pulsante tonale a pillola; mappa e calendario sono
+/// pulsanti a icona tondi su `surfaceContainer`, come l'indietro.
 class _Toolbar extends StatelessWidget {
   const _Toolbar({
     required this.onGoToToday,
@@ -232,8 +243,15 @@ class _Toolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final roundStyle = IconButton.styleFrom(
+      backgroundColor: colors.surfaceContainer,
+      foregroundColor: colors.onSurface,
+    );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.block, 4, 4, 4),
+      // Niente spazio fra i pulsanti: a 320 px "Vai a oggi" deve restare
+      // leggibile (i pulsanti a icona hanno già il loro margine).
       child: Row(
         children: [
           // Expanded + Align: "Vai a oggi" prende lo spazio che resta ai
@@ -244,16 +262,20 @@ class _Toolbar extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: onGoToToday == null
                   ? null
-                  : TextButton.icon(
+                  : FilledButton.tonalIcon(
                       onPressed: onGoToToday,
-                      icon: const Icon(Icons.wb_sunny_outlined),
+                      icon: const Icon(Icons.wb_sunny_outlined, size: 18),
                       label: Text(
                         l10n.itineraryGoToToday,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      style: TextButton.styleFrom(
+                      style: FilledButton.styleFrom(
                         visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsetsDirectional.only(
+                          start: 12,
+                          end: 16,
+                        ),
                       ),
                     ),
             ),
@@ -262,6 +284,7 @@ class _Toolbar extends StatelessWidget {
             onPressed: onMap,
             icon: const Icon(Icons.public),
             tooltip: l10n.itineraryMap,
+            style: roundStyle,
             // Più stretti del normale: con "Vai a oggi" la riga è piena.
             visualDensity: VisualDensity.compact,
           ),
@@ -272,6 +295,7 @@ class _Toolbar extends StatelessWidget {
               onPressed: onGoToDay,
               icon: const Icon(Icons.calendar_month_outlined),
               tooltip: l10n.itineraryGoToDay,
+              style: roundStyle,
               visualDensity: VisualDensity.compact,
             ),
           TextButton.icon(
@@ -288,6 +312,9 @@ class _Toolbar extends StatelessWidget {
 
 /// Intestazione leggera di un gruppo di giorni: pallino del colore della
 /// tappa, nome, date e notti. Oppure "Senza tappa", o un'etichetta.
+///
+/// Toccandola (tutta la riga) si modifica la tappa: la matita a destra è
+/// in un cerchio `surfaceContainer`, come i pulsanti a icona della barra.
 class _StopHeader extends StatelessWidget {
   const _StopHeader({required this.stop, required this.color, this.onTap})
     : label = null;
@@ -306,6 +333,7 @@ class _StopHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final stop = this.stop;
     final details = stop == null
         ? null
@@ -318,43 +346,59 @@ class _StopHeader extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppShapes.small),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-        child: Row(
-          spacing: 8,
-          children: [
-            if (color != null)
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label ?? stop?.name ?? l10n.itineraryNoStop,
-                    style: theme.textTheme.titleSmall,
+      customBorder: const StadiumBorder(),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 12, 0, 8),
+          child: Row(
+            spacing: 12,
+            children: [
+              if (color != null)
+                Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
                   ),
-                  if (details != null)
+                ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      details,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                      label ?? stop?.name ?? l10n.itineraryNoStop,
+                      style: theme.textTheme.titleSmall,
                     ),
-                ],
+                    if (details != null)
+                      Text(
+                        details,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            if (onTap != null)
-              Icon(
-                Icons.edit_outlined,
-                size: 18,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-          ],
+              if (onTap != null)
+                // Solo un segno: il tocco è dell'intera riga.
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: SizedBox.square(
+                    dimension: 40,
+                    child: Icon(
+                      Icons.edit_outlined,
+                      size: 20,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -363,6 +407,11 @@ class _StopHeader extends StatelessWidget {
 
 /// La card di un giorno: riquadro con la data, "Giorno N", quante voci,
 /// e l'anteprima delle prime due.
+///
+/// Card piena, raggio 22, del colore dei blocchi di lista
+/// (`ListBlock.colorOf`: `surfaceContainerLowest` in chiaro,
+/// `surfaceContainer` in scuro). Oggi è `primaryContainer`, con il
+/// riquadro data `primary`.
 class DayCard extends StatelessWidget {
   const DayCard({
     super.key,
@@ -374,7 +423,7 @@ class DayCard extends StatelessWidget {
   final ItineraryDay day;
   final VoidCallback onTap;
 
-  /// Il giorno è oggi: bordo blu, etichetta "Oggi", data piena.
+  /// Il giorno è oggi: card primaryContainer, etichetta "Oggi", data piena.
   final bool isToday;
 
   /// Quante voci si vedono nell'anteprima.
@@ -386,17 +435,19 @@ class DayCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final items = day.items;
-    final secondary = theme.textTheme.bodyMedium?.copyWith(
-      color: colors.onSurfaceVariant,
-    );
+    // Sulla card di oggi tutto il testo è onPrimaryContainer (contrasto
+    // garantito dalla coppia di ruoli); sulle altre il secondario è
+    // onSurfaceVariant.
+    final onCard = isToday ? colors.onPrimaryContainer : colors.onSurface;
+    final onCardVariant = isToday
+        ? colors.onPrimaryContainer
+        : colors.onSurfaceVariant;
+    final preview = theme.textTheme.bodyMedium?.copyWith(color: onCard);
 
-    return Card.outlined(
-      color: colors.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppShapes.large),
-        side: isToday
-            ? BorderSide(color: colors.primary, width: 2)
-            : BorderSide(color: colors.outlineVariant),
+    return Card(
+      color: isToday ? colors.primaryContainer : ListBlock.colorOf(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppShapes.dayCard)),
       ),
       child: InkWell(
         onTap: onTap,
@@ -404,7 +455,7 @@ class DayCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
+            spacing: 14,
             children: [
               DateTile(date: day.date, highlighted: isToday),
               Expanded(
@@ -428,23 +479,32 @@ class DayCard extends StatelessWidget {
                             Flexible(
                               child: Text(
                                 l10n.itineraryDayTitle(day.dayNumber),
-                                style: theme.textTheme.titleMedium,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: onCard,
+                                ),
                               ),
                             ),
-                            if (isToday) TodayLabel(text: l10n.itineraryToday),
+                            if (isToday)
+                              TodayLabel(
+                                text: l10n.itineraryToday,
+                                strong: true,
+                              ),
                           ],
                         ),
                         if (items.isNotEmpty)
                           Text(
                             l10n.itineraryItemsCount(items.length),
                             style: theme.textTheme.labelMedium?.copyWith(
-                              color: colors.onSurfaceVariant,
+                              color: onCardVariant,
                             ),
                           ),
                       ],
                     ),
                     if (items.isEmpty)
-                      Text(l10n.itineraryDayEmpty, style: secondary),
+                      Text(
+                        l10n.itineraryDayEmpty,
+                        style: preview?.copyWith(color: onCardVariant),
+                      ),
                     for (final item in items.take(previewCount))
                       Row(
                         spacing: 8,
@@ -455,7 +515,8 @@ class DayCard extends StatelessWidget {
                               item.startMinutes == null
                                   ? '·'
                                   : formatMinutes(item.startMinutes!),
-                              style: timeTextStyle(context),
+                              style: timeTextStyle(context)
+                                  ?.copyWith(color: onCardVariant),
                             ),
                           ),
                           Expanded(
@@ -463,7 +524,7 @@ class DayCard extends StatelessWidget {
                               item.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: secondary,
+                              style: preview,
                             ),
                           ),
                         ],
@@ -487,6 +548,9 @@ class DayCard extends StatelessWidget {
 }
 
 /// Riquadro con la data: giorno della settimana, numero, mese.
+///
+/// 52×60, raggio 14, `secondaryContainer`; quello di oggi ([highlighted])
+/// è `primary`. Con il testo grande cresce in altezza invece di sforare.
 class DateTile extends StatelessWidget {
   const DateTile({super.key, required this.date, this.highlighted = false});
 
@@ -498,48 +562,65 @@ class DateTile extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final locale = Localizations.localeOf(context).toString();
-    final fg = highlighted ? colors.onPrimary : colors.onSurface;
+    final fg = highlighted ? colors.onPrimary : colors.onSecondaryContainer;
 
     return Container(
       width: 52,
-      height: 60,
+      constraints: const BoxConstraints(minHeight: 60),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       decoration: BoxDecoration(
-        color: highlighted ? colors.primary : colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppShapes.medium),
+        color: highlighted ? colors.primary : colors.secondaryContainer,
+        borderRadius: BorderRadius.circular(AppShapes.box),
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            DateFormat.E(locale).format(date),
-            style: theme.textTheme.labelSmall?.copyWith(color: fg),
-          ),
-          Text(
-            '${date.day}',
-            style: theme.textTheme.titleLarge?.copyWith(color: fg, height: 1.1),
-          ),
-          Text(
-            DateFormat.MMM(locale).format(date),
-            style: theme.textTheme.labelSmall?.copyWith(color: fg),
-          ),
-        ],
+      // FittedBox: con il testo molto grande il riquadro resta largo 52 e
+      // le scritte si rimpiccioliscono invece di uscire ai lati.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              DateFormat.E(locale).format(date),
+              style: theme.textTheme.labelSmall?.copyWith(color: fg),
+            ),
+            Text(
+              '${date.day}',
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: fg,
+                height: 1.1,
+              ),
+            ),
+            Text(
+              DateFormat.MMM(locale).format(date),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: fg,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Etichetta "Oggi".
+/// Etichetta "Oggi" (raggio 8).
+///
+/// Di norma `primaryContainer`; con [strong] è `primary`, per stare sulla
+/// card di oggi, che è già `primaryContainer`.
 class TodayLabel extends StatelessWidget {
-  const TodayLabel({super.key, required this.text});
+  const TodayLabel({super.key, required this.text, this.strong = false});
 
   final String text;
+  final bool strong;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer,
+        color: strong ? colors.primary : colors.primaryContainer,
         borderRadius: BorderRadius.circular(AppShapes.small),
       ),
       child: Padding(
@@ -547,7 +628,8 @@ class TodayLabel extends StatelessWidget {
         child: Text(
           text,
           style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onPrimaryContainer,
+            fontWeight: FontWeight.w700,
+            color: strong ? colors.onPrimary : colors.onPrimaryContainer,
           ),
         ),
       ),

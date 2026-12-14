@@ -1,16 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:tplanner/core/utils/date_input.dart';
-
+import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
+import 'package:tplanner/core/utils/date_input.dart';
 import 'package:tplanner/core/utils/dates.dart';
+import 'package:tplanner/core/widgets/button_group.dart';
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/documents/ui/item_documents_section.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_items_table.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
-import 'package:tplanner/features/itinerary/ui/itinerary_item_tile.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
@@ -231,8 +232,8 @@ class _ItemFormScreenState extends ConsumerState<ItemFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        // Una X invece della freccia: si chiude senza salvare.
-        leading: const CloseButton(),
+        // Una X tonda invece della freccia: si chiude senza salvare.
+        leading: const RoundBackButton.close(),
         title: Text(_isEdit ? l10n.itemFormEditTitle : l10n.itemFormNewTitle),
         actions: [
           TextButton(
@@ -258,29 +259,36 @@ class _ItemFormScreenState extends ConsumerState<ItemFormScreen> {
                   const SizedBox(height: 8),
                   Text(
                     l10n.itemFormKind,
-                    style: Theme.of(context).textTheme.labelLarge,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 8),
-                  SegmentedButton<ItemKind>(
-                    segments: [
-                      for (final (kind, label) in [
-                        (ItemKind.activity, l10n.itemKindActivity),
-                        (ItemKind.transport, l10n.itemKindTransport),
-                        (ItemKind.stay, l10n.itemKindStay),
-                      ])
-                        ButtonSegment(
-                          value: kind,
-                          icon: Icon(itemKindIcon(kind)),
-                          label: Text(label),
-                        ),
+                  // Gruppo di pulsanti uniti a scelta singola (al posto del
+                  // SegmentedButton). Senza icone, come nel mock: a 320 px
+                  // con il testo grande le etichette hanno più spazio.
+                  ChoiceButtonGroup<ItemKind>(
+                    choices: [
+                      ButtonGroupChoice(
+                        value: ItemKind.activity,
+                        label: l10n.itemKindActivity,
+                      ),
+                      ButtonGroupChoice(
+                        value: ItemKind.transport,
+                        label: l10n.itemKindTransport,
+                      ),
+                      ButtonGroupChoice(
+                        value: ItemKind.stay,
+                        label: l10n.itemKindStay,
+                      ),
                     ],
-                    selected: {_kind},
-                    onSelectionChanged: (s) => setState(() => _kind = s.first),
+                    selected: _kind,
+                    onChanged: (kind) => setState(() => _kind = kind),
                   ),
                   const SizedBox(height: 24),
                   InkWell(
                     onTap: _pickDate,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(AppShapes.field),
                     child: InputDecorator(
                       decoration: InputDecoration(
                         labelText: l10n.itemFormDate,
@@ -292,7 +300,7 @@ class _ItemFormScreenState extends ConsumerState<ItemFormScreen> {
                   const SizedBox(height: 24),
                   InkWell(
                     onTap: _pickTime,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(AppShapes.field),
                     child: InputDecorator(
                       decoration: InputDecoration(
                         labelText: l10n.itemFormTime,
@@ -335,7 +343,11 @@ class _ItemFormScreenState extends ConsumerState<ItemFormScreen> {
                     ),
                   ],
                   const SizedBox(height: 32),
+                  // "Salva" pieno a tutta larghezza, alto 48.
                   FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
                     onPressed: _saving ? null : _save,
                     icon: const Icon(Icons.check),
                     label: Text(l10n.formSave),

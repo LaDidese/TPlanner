@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/app/app.dart';
 import 'package:tplanner/app/router.dart';
 import 'package:tplanner/core/database/app_database.dart';
@@ -155,7 +156,7 @@ void main() {
     expect(find.text('Galleria degli Uffizi').hitTestable(), findsOneWidget);
 
     // Tornando all'elenco, la card del Giorno 2 conta la voce.
-    await tester.tap(find.byType(BackButton).hitTestable());
+    await tester.tap(find.byType(RoundBackButton).hitTestable());
     await settle(tester);
     expect(find.text('1 voce'), findsOneWidget);
     expect(find.text('Nessun programma'), findsNWidgets(2));
@@ -339,7 +340,8 @@ void main() {
     expect(find.byKey(const Key('fake-trip-map')), findsOneWidget);
     expect(find.text('Mappa del viaggio'), findsWidgets);
 
-    await tester.tap(find.byType(CloseButton));
+    // La X tonda della mappa (sotto resta visibile l'indietro del viaggio).
+    await tester.tap(find.widgetWithIcon(RoundBackButton, Icons.close));
     await settle(tester);
     expect(find.byKey(const Key('fake-trip-map')), findsNothing);
     expect(find.byType(ItineraryScreen), findsOneWidget);
@@ -420,7 +422,11 @@ void main() {
     await tester.pump();
     await settle(tester);
 
-    final today = find.widgetWithText(TextButton, 'Vai a oggi');
+    // "Vai a oggi" è un pulsante tonale (FilledButton.tonalIcon).
+    final today = find.ancestor(
+      of: find.text('Vai a oggi'),
+      matching: find.byWidgetPredicate((w) => w is FilledButton),
+    );
     final map = find.byTooltip('Mappa del viaggio');
     final day = find.byTooltip('Vai al giorno');
     final stops = find.widgetWithText(TextButton, 'Tappe');
@@ -580,7 +586,7 @@ void main() {
     await settle(tester);
     expect(find.byType(StopFormScreen), findsOneWidget);
 
-    await tester.tap(find.byType(CloseButton));
+    await tester.tap(find.byType(RoundBackButton).hitTestable());
     await settle(tester);
     expect(
       appRouter.routerDelegate.currentConfiguration.uri.path,

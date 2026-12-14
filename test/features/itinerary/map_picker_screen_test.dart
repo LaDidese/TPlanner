@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/map/app_map.dart';
 import 'package:tplanner/core/map/geo_point.dart';
@@ -93,7 +94,7 @@ void main() {
     expect(find.text('43.7,11.2'), findsOneWidget);
     await tester.tap(find.byKey(const Key('fake-map-tap')));
     await settle(tester);
-    await tester.tap(find.byType(CloseButton));
+    await tester.tap(find.byType(RoundBackButton));
     await settle(tester);
 
     expect(popped, isTrue);

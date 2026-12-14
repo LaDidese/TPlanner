@@ -128,8 +128,13 @@ sopra i componenti Material.
 Spunte: la **`Checkbox` quadrata di Material**, non cerchi disegnati a mano.
 
 ### Barra in alto (dentro un viaggio)
-Pulsante indietro tondo e **nome del viaggio** piccolo (`titleMedium`,
-`onSurfaceVariant`). Il **titolo grande** (`PageTitle`) sta solo sulle pagine
+Pulsante indietro tondo (`RoundBackButton`, riporta a I miei viaggi; c'è
+negli stessi casi della freccia automatica di `AppBar`) e **nome del
+viaggio** piccolo (`titleMedium`, `onSurfaceVariant`) con sotto la
+destinazione (`bodySmall`, `onSurfaceVariant`); è in `trip_shell.dart`
+(`_TripTitle`). Le pagine aperte sopra il viaggio (dettaglio del giorno,
+tappe) hanno lo stesso indietro tondo; mappa, "Scegli sulla mappa" e moduli
+la X tonda (`RoundBackButton.close`). Il **titolo grande** (`PageTitle`) sta solo sulle pagine
 principali (I miei viaggi, Oggi, Checklist, Altro, Documenti); Itinerario,
 dettaglio del giorno, tappe, mappa, visualizzatore e moduli tengono la barra
 normale. Nessuna ombra: quando il contenuto scorre sotto, la barra prende il
@@ -155,7 +160,13 @@ destra, 16 px sopra la barra in basso. Tutto dal tema: basta
   chiudi senza salvare), il titolo e **"Salva"** a destra nella barra.
 - Campi **pieni senza bordo** (`surfaceContainerHigh`, raggio 16, dal tema),
   con l'etichetta sempre presente; con il fuoco compare un bordo `primary`.
-- Le scelte (es. tipo di voce) sono un `ChoiceButtonGroup`.
+- Le scelte (es. tipo di voce: Attività | Trasporto | Pernottamento) sono un
+  `ChoiceButtonGroup`, senza icone (a 320 px con il testo grande le
+  etichette hanno più spazio); sopra, l'etichetta "Tipo" in `labelLarge`
+  `onSurfaceVariant`.
+- I campi che aprono un selettore (data, orario, date della tappa) sono un
+  `InputDecorator` dentro un `InkWell` con lo stesso raggio del campo
+  (`AppShapes.field`).
 - Il campo opzionale ha una **X** per svuotarlo (es. orario).
 - In fondo c'è un `FilledButton` "Salva" a tutta larghezza alto 48 e, se si sta
   modificando, un `TextButton` "Elimina" in `error`. Prima di eliminare si chiede
@@ -191,46 +202,68 @@ diversi da §4, vale la variante B (§2–§6 sopra e la specifica del restyling
 - Pagina "Altro": `PageTitle` e le voci in un `ListBlock`.
 
 ### Itinerario: elenco dei giorni
-- Un elenco di **card, una per giorno**, distanziate di 10 px, raggruppate per
-  tappa. Si sceglie un giorno toccando la sua card.
-- **Intestazione del gruppo:** pallino col colore della tappa (`stopColor`:
-  `primary`, `secondary`, `tertiary` a rotazione, uguale alla barra della
-  copertura), nome in `titleSmall`, sotto "date · N notti" in `bodySmall`, matita
-  a destra. Toccandola si modifica la tappa. "Senza tappa" ha il pallino grigio e
-  niente matita.
-- **Card del giorno** (`DayCard`): con bordo `outlineVariant`, raggio 16, sfondo
-  `surfaceContainerLowest`. A sinistra il **riquadro data** 52×60 (giorno della
-  settimana, numero, mese). A destra "Giorno N" in `titleMedium`, il conteggio
-  "3 voci" in `labelMedium`, l'**anteprima delle prime 2 voci** (orario + titolo
-  su una riga) e "+N altre" in `primary`. Senza voci: "Nessun programma".
-- **Oggi:** bordo `primary` da 2 px, riquadro data pieno `primary`, etichetta
-  "Oggi". All'apertura la pagina scorre fino a oggi; il pulsante "Vai a oggi"
-  compare solo durante il viaggio. L'icona calendario **Vai al giorno** c'è
-  sempre: apre un calendario limitato alle date del viaggio e scorre fino al
-  giorno scelto.
-  Il **mappamondo** (tooltip "Mappa del viaggio") apre la mappa a schermo
-  intero con tutte le tappe; la barra usa pulsanti compatti e "Vai a oggi" si
-  accorcia con "…" se manca spazio.
+- Barra normale (niente titolo grande): quella del viaggio.
+- Un elenco di **card, una per giorno**, distanziate di 8 px, con 12 px ai lati
+  (`AppSpacing.block`), raggruppate per tappa. Si sceglie un giorno toccando la
+  sua card.
+- **Intestazione del gruppo:** pallino da 12 col colore della tappa
+  (`stopColor`: `primary`, `secondary`, `tertiary` a rotazione, uguale alla
+  barra della copertura), nome in `titleSmall`, sotto "date · N notti" in
+  `bodySmall`, a destra la matita in un cerchio `surfaceContainer` (solo un
+  segno: si tocca l'intera riga, alta almeno 48, e si modifica la tappa).
+  "Senza tappa" ha il pallino grigio e niente matita.
+- **Card del giorno** (`DayCard`): piena, senza bordo, raggio 22
+  (`AppShapes.dayCard`), colore `ListBlock.colorOf` (`surfaceContainerLowest`
+  in chiaro, `surfaceContainer` in scuro). A sinistra il **riquadro data**
+  (`DateTile`) largo 52 e alto almeno 60, raggio 14 (`AppShapes.box`),
+  `secondaryContainer` (giorno della settimana, numero, mese; con il testo
+  grande le scritte si rimpiccioliscono invece di uscire). A destra "Giorno N"
+  in `titleMedium`, il conteggio "3 voci" in `labelMedium` `onSurfaceVariant`
+  (va sotto se non ci sta), l'**anteprima delle prime 2 voci** (orario in
+  `onSurfaceVariant` + titolo `bodyMedium` su una riga) e "+N altre" in
+  `primary`. Senza voci: "Nessun programma".
+- **Oggi:** card `primaryContainer` (testi `onPrimaryContainer`), riquadro data
+  pieno `primary`, etichetta "Oggi" `primary`/`onPrimary` (raggio 8, peso 700).
+  All'apertura la pagina scorre fino a oggi.
+- **Barra dei comandi** sopra l'elenco: "Vai a oggi" è un **pulsante tonale a
+  pillola** (`FilledButton.tonalIcon`, `secondaryContainer`) e compare solo
+  durante il viaggio; si accorcia con "…" se manca spazio. Poi il
+  **mappamondo** (tooltip "Mappa del viaggio", apre la mappa a schermo intero
+  con tutte le tappe) e l'icona calendario **Vai al giorno** (c'è sempre: apre
+  un calendario limitato alle date del viaggio e scorre fino al giorno scelto),
+  pulsanti a icona tondi su `surfaceContainer` (compatti, perché la riga è
+  piena a 320 px); infine "Tappe" (`TextButton` con icona).
+- Le voci fuori dalle date del viaggio stanno in fondo, in un `ListBlock`.
 - **Orari:** cifre a larghezza fissa; la colonna è larga quanto "00:00" misurato
   con il carattere e la dimensione del testo del telefono, mai un numero fisso.
 
 ### Itinerario: dettaglio del giorno
-- Barra in alto: "Lun 27 dic" e, sotto, "Giorno 3 di 14 · Tokyo"; a destra
-  l'etichetta "Oggi" se serve.
+- Barra in alto: indietro tondo, "Lun 27 dic" piccolo (`titleMedium`,
+  `onSurfaceVariant`) e, sotto, "Giorno 3 di 14 · Tokyo" (`bodySmall`); a
+  destra l'etichetta "Oggi" (`primaryContainer`, raggio 8) se serve.
 - Sotto la barra, la riga per cambiare giorno: "‹ dom 26 dic", i **puntini**
-  (uno per giorno, quello attuale allungato; oltre 15 giorni diventa "3/40"),
-  "mar 28 dic ›". Si cambia giorno anche **trascinando di lato**.
-- In cima alla pagina la card della tappa (`secondaryContainer`), poi le voci
-  come **card separate** (`surfaceContainerLow`, raggio 12, 8 px tra l'una e
-  l'altra), "Da fare in giornata" e, se il giorno è vuoto, lo stato vuoto.
+  (6×6, distanziati di 4, `outlineVariant`; quello attuale lungo 18 e
+  `primary`; oltre 15 giorni diventa "3/40"), "mar 28 dic ›" (le date si
+  accorciano con "…" se il testo è grande). Si cambia giorno anche
+  **trascinando di lato**.
+- In cima alla pagina la **card della tappa**: raggio 28, `secondaryContainer`
+  (testi `onSecondaryContainer`), tocco → modulo della tappa. Poi le voci con
+  orario in un **`ListBlock`**, l'intestazione "Da fare in giornata"
+  (`SectionHeader`) con le voci senza orario in un altro blocco e, se il giorno
+  è vuoto, lo stato vuoto. Margini ai lati 12 (`AppSpacing.block`).
 - "Nuova voce" preseleziona il giorno. Moduli e tappe si aprono **sopra** il
   dettaglio e, chiusi, tornano lì.
 
 ### Riga di una voce
-Si usa nel dettaglio del giorno. Colonna orario larga 48 (cifre tabulari) oppure cerchietto vuoto per "da fare in
-giornata", icona del tipo in `primary`, titolo e luogo. A destra, solo se c'è un
-biglietto: **pulsante tonale rotondo** da 40 px (`IconButton.filledTonal`) con
-l'icona del biglietto e il tooltip "Apri il biglietto". C'è quando la voce ha
+`ItineraryItemTile`, un `ListTile` senza sfondo proprio: sta in un `ListBlock`
+(dettaglio del giorno, voci fuori dalle date). Colonna orario larga quanto
+"00:00" (cifre tabulari, `labelLarge`, `onSurfaceVariant`) oppure cerchietto
+vuoto `onSurfaceVariant` per "da fare in giornata", icona del tipo (20) in
+`primary`, titolo (`titleMedium`, al massimo 2 righe) e luogo (`bodyMedium`
+`onSurfaceVariant`, una riga con "…"). A destra, solo se c'è un biglietto:
+**pulsante tonale rotondo** da 40 px (`IconButton.filledTonal`,
+`secondaryContainer`) con l'icona del biglietto e il tooltip "Apri il
+biglietto". C'è quando la voce ha
 almeno un documento collegato: con uno lo apre subito, con più apre un foglio in
 basso con i documenti (icona del tipo, titolo, "PDF"/"Immagine") per scegliere.
 
@@ -270,11 +303,28 @@ basso con i documenti (icona del tipo, titolo, "PDF"/"Immagine") per scegliere.
   "Sostituisci file" e `TextButton` "Elimina" in `error`; il pulsante QR sparisce.
 
 ### Elenco delle tappe
-- In cima un riquadro (`surfaceContainerLow`, raggio 16) con la **barra della
-  copertura**: un segmento per tappa, largo quanto le sue notti, e i giorni
-  scoperti in grigio. Sotto, una frase che dice se tutti i giorni hanno una tappa.
-- Poi le tappe in righe da 72 px: **numero** in un cerchio
-  `secondaryContainer`, nome, "date · N notti", freccia.
+- Barra normale con l'indietro tondo e il titolo "Tappe".
+- In cima una card grande (`surfaceContainer`, raggio 28, 12 px ai lati) con
+  la **barra della copertura**: un segmento a pillola per tappa, largo quanto
+  le sue notti, e i giorni scoperti in grigio; sopra il titolo (`titleMedium`)
+  e prima data · durata · ultima data (vanno a capo se il testo è grande).
+  Sotto, una frase che dice se tutti i giorni hanno una tappa.
+- Poi le tappe in un **`ListBlock`** (12 px ai lati), righe da 72 px:
+  **numero** in un cerchio `secondaryContainer`, nome, "date · N notti",
+  freccia.
+
+### Mappa del viaggio e "Scegli sulla mappa"
+- La mappa resta com'è; cambiano barra, pannelli e pulsanti.
+- Barra con la X tonda (`RoundBackButton.close`).
+- Mappa del viaggio: i pannelli sopra la mappa (scheda della tappa toccata,
+  avviso "N tappe senza posizione", mappa vuota) sono card grandi
+  `surfaceContainer`, raggio 28.
+- "Scegli sulla mappa": sotto la mappa la frase d'aiuto (`bodyMedium`,
+  `onSurfaceVariant`, centrata) e "Usa questo punto", `FilledButton` a tutta
+  larghezza alto 48.
+- Nel modulo della tappa, l'anteprima della posizione ha raggio 12
+  (`AppShapes.medium`); senza posizione, la riga "Posizione da aggiungere" con
+  "Scegli sulla mappa" (che va sotto se non ci sta).
 
 ### Checklist
 - Due categorie **fisse**, sempre in quest'ordine e sempre visibili anche se

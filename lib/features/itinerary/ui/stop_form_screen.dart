@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:tplanner/core/utils/date_input.dart';
-
+import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/map/geo_point.dart';
+import 'package:tplanner/core/utils/date_input.dart';
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
@@ -248,8 +249,8 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        // Una X invece della freccia: si chiude senza salvare.
-        leading: const CloseButton(),
+        // Una X tonda invece della freccia: si chiude senza salvare.
+        leading: const RoundBackButton.close(),
         title: Text(_isEdit ? l10n.stopFormEditTitle : l10n.stopFormNewTitle),
         actions: [
           TextButton(
@@ -276,7 +277,7 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
                   const SizedBox(height: 8),
                   InkWell(
                     onTap: _pickDates,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(AppShapes.field),
                     child: InputDecorator(
                       decoration: InputDecoration(
                         labelText: l10n.stopFormDates,
@@ -307,7 +308,11 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
                     maxLines: 6,
                   ),
                   const SizedBox(height: 32),
+                  // "Salva" pieno a tutta larghezza, alto 48.
                   FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
                     onPressed: _saving ? null : _save,
                     icon: const Icon(Icons.check),
                     label: Text(l10n.formSave),

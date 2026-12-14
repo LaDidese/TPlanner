@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/widgets/app_navigation_bar.dart';
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
@@ -38,9 +39,17 @@ class TripShell extends ConsumerWidget {
     }
 
     return Scaffold(
-      // La freccia indietro (verso "I miei viaggi") la mette AppBar da sola,
-      // perché le schermate del viaggio stanno sopra l'elenco.
-      appBar: AppBar(title: _TripTitle(trip: trip.value)),
+      appBar: AppBar(
+        // Indietro tondo (verso "I miei viaggi"): le schermate del viaggio
+        // stanno sopra l'elenco. Compare negli stessi casi della freccia
+        // automatica di AppBar, cioè quando c'è una pagina sotto.
+        leading: (ModalRoute.of(context)?.impliesAppBarDismissal ?? false)
+            ? const RoundBackButton()
+            : null,
+        // Widget a parte: la scheda Oggi potrà nasconderlo quando il
+        // titolo grande ripete già il nome del viaggio.
+        title: _TripTitle(trip: trip.value),
+      ),
       body: navigationShell,
       bottomNavigationBar: AppNavigationBar(
         selectedIndex: navigationShell.currentIndex,
@@ -77,7 +86,8 @@ class TripShell extends ConsumerWidget {
   }
 }
 
-/// Titolo della barra in alto: nome del viaggio e, sotto, la destinazione.
+/// Titolo della barra in alto: nome del viaggio, piccolo (`titleMedium`,
+/// 16 peso 600, `onSurfaceVariant`) e, sotto, la destinazione.
 class _TripTitle extends StatelessWidget {
   const _TripTitle({required this.trip});
 
@@ -92,7 +102,13 @@ class _TripTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(trip.title, overflow: TextOverflow.ellipsis),
+        Text(
+          trip.title,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
         if (trip.destination.isNotEmpty)
           Text(
             trip.destination,

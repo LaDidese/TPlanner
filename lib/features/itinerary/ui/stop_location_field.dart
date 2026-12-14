@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/map/app_map.dart';
 import 'package:tplanner/core/map/geo_point.dart';
 import 'package:tplanner/core/places/place_search.dart';
@@ -246,10 +247,8 @@ class _StopLocationFieldState extends ConsumerState<StopLocationField> {
             for (final place in places)
               ListTile(
                 leading: const Icon(Icons.place_outlined),
-                title: Text(
-                  place.name,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
+                // Il titolo è già titleMedium (16, peso 600) dal tema.
+                title: Text(place.name),
                 subtitle: place.detail.isEmpty ? null : Text(place.detail),
                 onTap: () => _choose(place),
               ),
@@ -289,7 +288,7 @@ class _StopLocationFieldState extends ConsumerState<StopLocationField> {
         SizedBox(
           height: 140,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppShapes.medium),
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -328,17 +327,29 @@ class _StopLocationFieldState extends ConsumerState<StopLocationField> {
   Widget _buildMissing(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return Row(
+    // Wrap: con il testo grande "Scegli sulla mappa" va sotto invece di
+    // schiacciare la frase o sforare.
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      alignment: WrapAlignment.spaceBetween,
       children: [
-        Icon(Icons.location_off_outlined, color: theme.colorScheme.outline),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            l10n.stopLocationMissing,
-            style: theme.textTheme.bodyMedium?.copyWith(
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
+          children: [
+            Icon(
+              Icons.location_off_outlined,
               color: theme.colorScheme.onSurfaceVariant,
             ),
-          ),
+            Flexible(
+              child: Text(
+                l10n.stopLocationMissing,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
         ),
         TextButton.icon(
           onPressed: _pickOnMap,

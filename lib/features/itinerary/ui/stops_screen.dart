@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/map/geo_point.dart';
+import 'package:tplanner/core/widgets/list_block.dart';
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_view.dart';
 import 'package:tplanner/features/itinerary/ui/stop_colors.dart';
@@ -28,7 +30,10 @@ class StopsScreen extends ConsumerWidget {
     final base = '/trips/$tripId/itinerary/stops';
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.stopsTitle)),
+      appBar: AppBar(
+        leading: const RoundBackButton(),
+        title: Text(l10n.stopsTitle),
+      ),
       body: stops.when(
         data: (list) => list.isEmpty
             ? _EmptyStops(message: l10n.stopsEmpty)
@@ -39,12 +44,23 @@ class StopsScreen extends ConsumerWidget {
                 ),
                 children: [
                   if (view != null) _CoverageCard(view: view, stops: list),
-                  for (final (i, stop) in list.indexed)
-                    _StopRow(
-                      number: i + 1,
-                      stop: stop,
-                      onTap: () => context.go('$base/${stop.id}'),
+                  // Le tappe in un blocco di lista, con i margini dei
+                  // blocchi (12).
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.block,
                     ),
+                    child: ListBlock(
+                      children: [
+                        for (final (i, stop) in list.indexed)
+                          _StopRow(
+                            number: i + 1,
+                            stop: stop,
+                            onTap: () => context.go('$base/${stop.id}'),
+                          ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -90,32 +106,35 @@ class _CoverageCard extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
+        AppSpacing.block,
         0,
-        AppSpacing.page,
-        8,
+        AppSpacing.block,
+        AppSpacing.cardGap,
       ),
+      // Card grande (raggio 28) su surfaceContainer, come il radar di Oggi.
       child: Card(
-        color: colors.surfaceContainerLow,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppShapes.large),
+        color: colors.surfaceContainer,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(AppShapes.extraLarge)),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
             children: [
-              Text(l10n.stopsCoverageTitle, style: theme.textTheme.titleSmall),
-              Row(
+              Text(l10n.stopsCoverageTitle, style: theme.textTheme.titleMedium),
+              // Wrap: con il testo grande le tre scritte vanno a capo
+              // invece di sforare.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 8,
                 children: [
                   Text(
                     material.formatShortMonthDay(days.first.date),
                     style: small,
                   ),
-                  const Spacer(),
                   Text(l10n.tripLengthDays(days.length), style: small),
-                  const Spacer(),
                   Text(
                     material.formatShortMonthDay(days.last.date),
                     style: small,
@@ -130,9 +149,10 @@ class _CoverageCard extends StatelessWidget {
                       flex: section.days.length,
                       child: Container(
                         height: 12,
-                        decoration: BoxDecoration(
+                        // Segmento a pillola (tutto tondo).
+                        decoration: ShapeDecoration(
                           color: colorFor(section.stop),
-                          borderRadius: BorderRadius.circular(6),
+                          shape: const StadiumBorder(),
                         ),
                       ),
                     ),
@@ -180,7 +200,7 @@ class _StopRow extends StatelessWidget {
         foregroundColor: colors.onSecondaryContainer,
         child: Text('$number'),
       ),
-      title: Text(stop.name),
+      title: Text(stop.name, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

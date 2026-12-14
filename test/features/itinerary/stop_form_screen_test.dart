@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/map/app_map.dart';
 import 'package:tplanner/core/map/geo_point.dart';
@@ -510,7 +511,7 @@ void main() {
     await settle(tester);
     expect(find.byType(MapPickerScreen), findsOneWidget);
 
-    await tester.tap(find.byType(CloseButton));
+    await tester.tap(find.byType(RoundBackButton).hitTestable());
     await settle(tester);
     expect(find.byType(MapPickerScreen), findsNothing);
 

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/map/trip_map.dart';
 import 'package:tplanner/features/itinerary/data/itinerary_providers.dart';
@@ -190,7 +191,7 @@ void main() {
   testWidgets('la X chiude con risultato null', (tester) async {
     final result = await pump(tester);
     await open(tester);
-    await tester.tap(find.byType(CloseButton));
+    await tester.tap(find.byType(RoundBackButton));
     await tester.pumpAndSettle();
     expect(await result(), isNull);
   });
