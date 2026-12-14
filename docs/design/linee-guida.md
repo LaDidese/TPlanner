@@ -175,17 +175,20 @@ sezione nomina card con bordo, cerchi da spuntare, `SegmentedButton` o raggi
 diversi da §4, vale la variante B (§2–§6 sopra e la specifica del restyling).
 
 ### Pagina iniziale
-- Titolo grande "I miei viaggi" sotto la barra (`SliverAppBar.large`).
+- Titolo grande "I miei viaggi" (`PageTitle`) sotto la barra di stato; scorre con
+  il contenuto, nessuna barra in alto.
 - Sezioni **"In arrivo"** (anche i viaggi in corso) e **"Passati"**, con
-  intestazione `titleSmall` in `primary`.
-- Il **primo viaggio in arrivo o in corso** è una **card in evidenza**: piena
-  (`surfaceContainerHighest`), raggio 12, spazio per la copertina in alto
-  (`primaryContainer` finché non c'è una foto), nome in `titleLarge`, etichetta a
-  destra ("In corso", "Fra 17 giorni", "Domani"), destinazione, date e durata.
-- Gli altri viaggi sono **card con bordo**: icona in un quadrato da 56 px
-  (raggio 12, `tertiaryContainer`), nome, "destinazione · date", freccia a destra.
+  `SectionHeader`.
+- Il **primo viaggio in arrivo o in corso** è la **card in evidenza**: `primary`,
+  raggio 28, un chip a pillola `primaryContainer` con lo stato ("In corso",
+  "Fra 17 giorni", "Domani"), nome in `headlineSmall` (peso 700), destinazione,
+  date e durata in `onPrimary`.
+- Gli altri viaggi stanno in un **`ListBlock`**: riga alta almeno 72, icona in un
+  quadrato da 48 px (raggio 12, `tertiaryContainer`), nome, "destinazione ·
+  date", freccia a destra.
 - I viaggi passati usano un quadrato grigio (`surfaceContainerHighest`) e testo
-  secondario.
+  secondario, in un blocco a parte.
+- Pagina "Altro": `PageTitle` e le voci in un `ListBlock`.
 
 ### Itinerario: elenco dei giorni
 - Un elenco di **card, una per giorno**, distanziate di 10 px, raggruppate per

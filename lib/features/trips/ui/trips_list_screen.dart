@@ -6,6 +6,8 @@ import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/dates.dart';
+import 'package:tplanner/core/widgets/list_block.dart';
+import 'package:tplanner/core/widgets/page_title.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_timing.dart';
 import 'package:tplanner/features/trips/ui/trip_dates_text.dart';
@@ -13,8 +15,9 @@ import 'package:tplanner/l10n/app_localizations.dart';
 
 /// Schermata iniziale: "I miei viaggi".
 ///
-/// Il primo viaggio in corso o in arrivo è una card grande ("in evidenza");
-/// gli altri sono card con bordo, divisi tra "In arrivo" e "Passati".
+/// Il primo viaggio in corso o in arrivo è una card grande "in evidenza"
+/// (`primary`); gli altri stanno in blocchi di lista, divisi tra "In arrivo"
+/// e "Passati".
 class TripsListScreen extends ConsumerWidget {
   const TripsListScreen({super.key});
 
@@ -29,8 +32,16 @@ class TripsListScreen extends ConsumerWidget {
       // AsyncValue ha tre stati: dati pronti, caricamento, errore.
       body: CustomScrollView(
         slivers: [
-          // Barra con il titolo grande, che si rimpicciolisce scorrendo.
-          SliverAppBar.large(title: Text(l10n.tripsTitle)),
+          // Titolo grande sotto la barra di stato: scorre con il contenuto.
+          SliverSafeArea(
+            sliver: SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: PageTitle(l10n.tripsTitle),
+              ),
+            ),
+            bottom: false,
+          ),
           ...trips.when(
             data: (list) => list.isEmpty
                 ? [
@@ -70,33 +81,39 @@ class TripsListScreen extends ConsumerWidget {
   ) {
     final l10n = AppLocalizations.of(context);
     final split = splitTrips(list, now);
-    final children = <Widget>[
-      if (split.upcoming.isNotEmpty) ...[
-        _SectionLabel(l10n.tripsUpcoming),
-        _FeaturedTripCard(
-          trip: split.upcoming.first,
-          timing: tripTiming(split.upcoming.first, now),
-        ),
-        for (final trip in split.upcoming.skip(1)) _TripCard(trip: trip),
-      ],
-      if (split.past.isNotEmpty) ...[
-        _SectionLabel(l10n.tripsPast),
-        for (final trip in split.past) _TripCard(trip: trip, past: true),
-      ],
-    ];
+    final others = split.upcoming.skip(1).toList();
     return [
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(
-          AppSpacing.page,
+          AppSpacing.block,
           0,
-          AppSpacing.page,
+          AppSpacing.block,
           AppSpacing.fabClearance,
         ),
-        sliver: SliverList.separated(
-          itemCount: children.length,
-          separatorBuilder: (_, _) =>
-              const SizedBox(height: AppSpacing.cardGap),
-          itemBuilder: (_, i) => children[i],
+        sliver: SliverList(
+          delegate: SliverChildListDelegate([
+            if (split.upcoming.isNotEmpty) ...[
+              SectionHeader(l10n.tripsUpcoming),
+              _FeaturedTripCard(
+                trip: split.upcoming.first,
+                timing: tripTiming(split.upcoming.first, now),
+              ),
+              if (others.isNotEmpty) ...[
+                const SizedBox(height: AppShapes.listGap),
+                ListBlock(
+                  children: [for (final t in others) _TripRow(trip: t)],
+                ),
+              ],
+            ],
+            if (split.past.isNotEmpty) ...[
+              SectionHeader(l10n.tripsPast),
+              ListBlock(
+                children: [
+                  for (final t in split.past) _TripRow(trip: t, past: true),
+                ],
+              ),
+            ],
+          ]),
         ),
       ),
     ];
@@ -105,27 +122,6 @@ class TripsListScreen extends ConsumerWidget {
 
 void _openTrip(BuildContext context, Trip trip) =>
     context.go('/trips/${trip.id}/today');
-
-/// Intestazione di sezione: "In arrivo", "Passati".
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Text(
-        text,
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.primary,
-        ),
-      ),
-    );
-  }
-}
 
 /// La card grande del prossimo viaggio (o di quello in corso).
 class _FeaturedTripCard extends StatelessWidget {
@@ -149,66 +145,52 @@ class _FeaturedTripCard extends StatelessWidget {
       l10n.tripLengthDays(tripLengthInDays(trip.startDate, trip.endDate)),
     ].join(' · ');
 
-    return Card(
-      color: colors.surfaceContainerHighest,
+    return Material(
+      key: const ValueKey('featured-trip-card'),
+      color: colors.primary,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppShapes.extraLarge)),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => _openTrip(context, trip),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Spazio per la foto di copertina (arriverà con i documenti).
-            Container(
-              height: 136,
-              color: colors.primaryContainer,
-              alignment: Alignment.center,
-              child: Icon(
-                Icons.landscape_outlined,
-                size: 48,
-                color: colors.onPrimaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 6,
+            children: [
+              _StatusLabel(status),
+              const SizedBox(height: 6),
+              Text(
+                trip.title,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: colors.onPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 4,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          trip.title,
-                          style: theme.textTheme.titleLarge,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      _StatusLabel(status),
-                    ],
+              if (trip.destination.isNotEmpty)
+                Text(
+                  trip.destination,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: colors.onPrimary,
                   ),
-                  if (trip.destination.isNotEmpty)
-                    Text(
-                      trip.destination,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  Text(
-                    details,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+                ),
+              Text(
+                details,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onPrimary,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Etichetta piccola a destra del nome: "In corso", "Fra 17 giorni".
+/// Chip a pillola sopra il nome: "In corso", "Fra 17 giorni".
 class _StatusLabel extends StatelessWidget {
   const _StatusLabel(this.text);
 
@@ -219,15 +201,16 @@ class _StatusLabel extends StatelessWidget {
     final theme = Theme.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: theme.colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(AppShapes.small),
+        color: theme.colorScheme.primaryContainer,
+        // Pillola: tutto tondo.
+        borderRadius: const BorderRadius.all(Radius.circular(999)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Text(
           text,
           style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onSecondaryContainer,
+            color: theme.colorScheme.onPrimaryContainer,
           ),
         ),
       ),
@@ -235,9 +218,9 @@ class _StatusLabel extends StatelessWidget {
   }
 }
 
-/// Card con bordo per gli altri viaggi.
-class _TripCard extends StatelessWidget {
-  const _TripCard({required this.trip, this.past = false});
+/// Riga di un viaggio dentro un blocco di lista.
+class _TripRow extends StatelessWidget {
+  const _TripRow({required this.trip, this.past = false});
 
   final Trip trip;
   final bool past;
@@ -251,51 +234,33 @@ class _TripCard extends StatelessWidget {
       formatTripDates(context, trip.startDate, trip.endDate),
     ].join(' · ');
 
-    return Card.outlined(
-      child: InkWell(
-        onTap: () => _openTrip(context, trip),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            spacing: 16,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: past
-                      ? colors.surfaceContainerHighest
-                      : colors.tertiaryContainer,
-                  borderRadius: BorderRadius.circular(AppShapes.medium),
-                ),
-                child: Icon(
-                  Icons.luggage_outlined,
-                  size: 28,
-                  color: past
-                      ? colors.onSurfaceVariant
-                      : colors.onTertiaryContainer,
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 2,
-                  children: [
-                    Text(trip.title, style: theme.textTheme.titleMedium),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
-            ],
-          ),
+    return ListTile(
+      minTileHeight: 72,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      leading: Container(
+        key: const ValueKey('trip-icon-square'),
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: past
+              ? colors.surfaceContainerHighest
+              : colors.tertiaryContainer,
+          borderRadius: BorderRadius.circular(AppShapes.medium),
+        ),
+        child: Icon(
+          Icons.luggage_outlined,
+          color: past ? colors.onSurfaceVariant : colors.onTertiaryContainer,
         ),
       ),
+      title: Text(trip.title),
+      subtitle: Text(
+        subtitle,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+      ),
+      trailing: Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+      onTap: () => _openTrip(context, trip),
     );
   }
 }

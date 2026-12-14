@@ -2,15 +2,19 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
+import 'package:tplanner/core/widgets/list_block.dart';
+import 'package:tplanner/core/widgets/page_title.dart';
 import 'package:tplanner/features/trips/ui/trips_list_screen.dart';
 
-import '../../helpers/localized_app.dart';
 import '../../helpers/settle.dart';
+import '../../helpers/themed_app.dart';
 
 void main() {
   late AppDatabase db;
@@ -19,6 +23,7 @@ void main() {
     WidgetTester tester, {
     required DateTime today,
     List<(String, DateTime, DateTime)> trips = const [],
+    double textScale = 1,
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
@@ -41,7 +46,13 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(() => today),
         ],
-        child: localizedApp(const TripsListScreen()),
+        child: themedApp(
+          MediaQuery.withClampedTextScaling(
+            minScaleFactor: textScale,
+            maxScaleFactor: textScale,
+            child: const TripsListScreen(),
+          ),
+        ),
       ),
     );
     await settle(tester);
@@ -94,5 +105,91 @@ void main() {
 
     expect(find.text('Domani'), findsOneWidget);
     await closeDatabase(tester, db.close);
+  });
+
+  group('aspetto M3 Expressive', () {
+    final trips = [
+      ('Vecchio', DateTime(2025, 1, 1), DateTime(2025, 1, 5)),
+      ('Toscana', DateTime(2027, 5, 13), DateTime(2027, 5, 17)),
+      ('Tohoku', DateTime(2026, 12, 25), DateTime(2027, 1, 7)),
+    ];
+
+    testWidgets('titolo grande e card in evidenza primary raggio 28', (
+      tester,
+    ) async {
+      await pumpList(tester, today: DateTime(2026, 12, 8), trips: trips);
+      final colors = Theme.of(tester.element(find.byType(PageTitle)))
+          .colorScheme;
+
+      expect(find.widgetWithText(PageTitle, 'I miei viaggi'), findsOneWidget);
+      final card = tester.widget<Material>(
+        find.byKey(const ValueKey('featured-trip-card')),
+      );
+      expect(card.color, colors.primary);
+      expect(
+        card.shape,
+        const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(AppShapes.extraLarge)),
+        ),
+      );
+      // Il chip "Fra N giorni" sta nella card, su primaryContainer.
+      final chip = find.ancestor(
+        of: find.text('Fra 17 giorni'),
+        matching: find.byType(DecoratedBox),
+      );
+      expect(
+        tester
+            .widgetList<DecoratedBox>(chip)
+            .any(
+              (d) =>
+                  (d.decoration as BoxDecoration).color ==
+                  colors.primaryContainer,
+            ),
+        isTrue,
+      );
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('gli altri viaggi stanno in un blocco con quadrato colorato', (
+      tester,
+    ) async {
+      await pumpList(tester, today: DateTime(2026, 12, 8), trips: trips);
+      final colors = Theme.of(tester.element(find.byType(PageTitle)))
+          .colorScheme;
+
+      // Un blocco per "In arrivo" (Toscana) e uno per "Passati" (Vecchio).
+      expect(find.byType(ListBlock), findsNWidgets(2));
+      Color? squareColor(String title) {
+        final row = find.ancestor(
+          of: find.text(title),
+          matching: find.byType(ListTile),
+        );
+        final square = find.descendant(
+          of: row,
+          matching: find.byKey(const ValueKey('trip-icon-square')),
+        );
+        return ((tester.widget<Container>(square)).decoration! as BoxDecoration)
+            .color;
+      }
+
+      expect(squareColor('Toscana'), colors.tertiaryContainer);
+      expect(squareColor('Vecchio'), colors.surfaceContainerHighest);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('a 320 px con testo 1,5x non va in overflow', (tester) async {
+      tester.view.physicalSize = const Size(320 * 3, 640 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await pumpList(
+        tester,
+        today: DateTime(2026, 12, 8),
+        trips: trips,
+        textScale: 1.5,
+      );
+
+      expect(tester.takeException(), isNull);
+      await closeDatabase(tester, db.close);
+    });
   });
 }

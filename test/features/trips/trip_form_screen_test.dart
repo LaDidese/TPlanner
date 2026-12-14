@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
@@ -79,6 +81,69 @@ void main() {
       [for (final c in categories) c.kind],
       [ChecklistCategoryKind.preparation, ChecklistCategoryKind.during],
     );
+    await closeDatabase(tester, db.close);
+  });
+
+  testWidgets('modulo: X tonda, campi pieni, Salva pieno a tutta larghezza', (
+    tester,
+  ) async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final db = AppDatabase(NativeDatabase.memory());
+    tester.view.physicalSize = const Size(320 * 3, 640 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          locale: const Locale('it'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery.withClampedTextScaling(
+            minScaleFactor: 1.5,
+            maxScaleFactor: 1.5,
+            child: child!,
+          ),
+          home: const TripFormScreen(),
+        ),
+      ),
+    );
+    await settle(tester);
+
+    expect(find.byType(RoundBackButton), findsOneWidget);
+    expect(find.byIcon(Icons.close), findsOneWidget);
+    final decorator = tester.widget<InputDecorator>(
+      find.byType(InputDecorator).first,
+    );
+    expect(decorator.decoration.filled ?? true, isTrue);
+    final colors = Theme.of(tester.element(find.byType(TripFormScreen)))
+        .colorScheme;
+    expect(
+      Theme.of(tester.element(find.byType(TripFormScreen)))
+          .inputDecorationTheme
+          .fillColor,
+      colors.surfaceContainerHigh,
+    );
+
+    // "Salva" in fondo: FilledButton largo come lo schermo (meno i margini)
+    // e alto almeno 48.
+    final save = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(FilledButton),
+    );
+    await tester.scrollUntilVisible(
+      save,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final size = tester.getSize(save);
+    expect(size.width, 320 - 2 * AppSpacing.page);
+    expect(size.height, greaterThanOrEqualTo(48));
+    expect(tester.takeException(), isNull);
     await closeDatabase(tester, db.close);
   });
 }
