@@ -173,8 +173,8 @@ void main() {
         findsOneWidget,
       );
       // Il modo di ordinare resta scritto sotto il nome.
-      expect(find.text('In ordine manuale'), findsOneWidget);
-      expect(find.text('In ordine di scadenza'), findsOneWidget);
+      expect(find.text('manuale'), findsOneWidget);
+      expect(find.text('per scadenza'), findsOneWidget);
 
       // Voci da fare: Checkbox di Material dentro un blocco di lista.
       expect(find.byType(ChecklistCheckbox), findsNWidgets(2));

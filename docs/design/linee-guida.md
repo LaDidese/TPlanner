@@ -348,8 +348,8 @@ basso con i documenti (icona del tipo, titolo, "PDF"/"Immagine") per scegliere.
   (18/24, peso 700) e, a destra, il contatore "fatte/totali" in un **chip a
   pillola `secondaryContainer`** (`labelLarge`, cifre tabulari) e la freccia
   (▾ aperta, ▸ chiusa, `onSurfaceVariant`); sotto il nome, in
-  `labelMedium` `onSurfaceVariant`, "In ordine di scadenza" o "In ordine
-  manuale". A destra di tutto il menu ⋮ (**Aggiungi voce qui**; sotto una
+  `labelMedium` `onSurfaceVariant`, il modo di ordinare: "per scadenza" o
+  "manuale". A destra di tutto il menu ⋮ (**Aggiungi voce qui**; sotto una
   linea, **Ordina per scadenza** / **Ordine manuale** con la spunta sul modo
   attuale). Un tocco sull'intestazione chiude o apre la categoria (per
   VoiceOver è un'intestazione e un pulsante, con il contatore come valore e

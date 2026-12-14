@@ -892,13 +892,13 @@ abstract class AppLocalizations {
   /// No description provided for @checklistSortModeDue.
   ///
   /// In it, this message translates to:
-  /// **'In ordine di scadenza'**
+  /// **'per scadenza'**
   String get checklistSortModeDue;
 
   /// No description provided for @checklistSortModeManual.
   ///
   /// In it, this message translates to:
-  /// **'In ordine manuale'**
+  /// **'manuale'**
   String get checklistSortModeManual;
 
   /// No description provided for @documentsEmpty.

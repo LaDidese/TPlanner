@@ -124,8 +124,8 @@ class ChecklistSectionView extends StatelessWidget {
 
 /// Intestazione di una categoria: nome 18/700 ([SectionHeader]) con il
 /// contatore "fatte/totali" in un chip `secondaryContainer` e la freccia
-/// (▾ aperta, ▸ chiusa); sotto, in piccolo, il modo di ordinare ("In
-/// ordine di scadenza" / "In ordine manuale"). Un tocco sull'intestazione
+/// (▾ aperta, ▸ chiusa); sotto, in piccolo, il modo di ordinare ("per
+/// scadenza" / "manuale"). Un tocco sull'intestazione
 /// chiude o apre la categoria. A destra il menu ⋮ (Aggiungi voce qui e le
 /// due voci del modo, spuntata l'attuale). Il nome viene da
 /// [checklistCategoryLabel].
@@ -338,7 +338,12 @@ class _EmptySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        4,
+        AppSpacing.page,
+        12,
+      ),
       child: Text(
         AppLocalizations.of(context).checklistCategoryEmpty,
         style: theme.textTheme.bodyMedium?.copyWith(
