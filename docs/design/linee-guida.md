@@ -243,11 +243,13 @@ diversi da §4, vale la variante B (§2–§6 sopra e la specifica del restyling
 - Barra in alto: indietro tondo, "Lun 27 dic" piccolo (`titleMedium`,
   `onSurfaceVariant`) e, sotto, "Giorno 3 di 14 · Tokyo" (`bodySmall`); a
   destra l'etichetta "Oggi" (`primaryContainer`, raggio 8) se serve.
-- Sotto la barra, la riga per cambiare giorno: "‹ dom 26 dic", i **puntini**
-  (pillole 6×6, distanziate di 4, `outlineVariant`; quella attuale lunga 18 e
-  `primary`; oltre 15 giorni diventa "3/40"), "mar 28 dic ›". I due lati
-  sono larghi uguali e i puntini stanno sempre al centro (anche il primo e
-  l'ultimo giorno); le date si accorciano con "…" se non ci stanno. Si cambia giorno anche
+- Sotto la barra, la riga per cambiare giorno: "‹ dom 26" (data breve: giorno
+  della settimana e numero), i **puntini** (pillole 6×6, distanziate di 3,
+  `outlineVariant`; quella attuale lunga 18 e `primary`; se ne vedono al
+  massimo 7, una finestra intorno al giorno attuale; oltre 15 giorni diventa
+  "3/40"), "mar 28 ›". I due lati sono larghi uguali e i puntini stanno
+  sempre al centro (anche il primo e l'ultimo giorno); a 320 px le date si
+  leggono intere, con il testo molto grande si accorciano con "…". Si cambia giorno anche
   **trascinando di lato**.
 - In cima alla pagina la **card della tappa**: raggio 28, `secondaryContainer`
   (testi `onSecondaryContainer`), tocco → modulo della tappa. Poi le voci con

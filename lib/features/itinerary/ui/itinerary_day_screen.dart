@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/app/theme.dart';
@@ -166,7 +167,7 @@ class _ItineraryDayScreenState extends ConsumerState<ItineraryDayScreen> {
   }
 }
 
-/// La riga sotto la barra: "‹ dom 26 dic", i puntini, "mar 28 dic ›".
+/// La riga sotto la barra: "‹ dom 26", i puntini, "mar 28 ›".
 class _DayPager extends StatelessWidget {
   const _DayPager({
     required this.days,
@@ -180,40 +181,73 @@ class _DayPager extends StatelessWidget {
   final VoidCallback? onPrev;
   final VoidCallback? onNext;
 
-  /// Oltre questo numero di giorni i puntini non stanno: si scrive "3/40".
+  /// Oltre questo numero di giorni si scrive "3/40" invece dei puntini.
   static const maxDots = 15;
+
+  /// Quanti puntini si vedono al massimo: una "finestra" intorno al giorno
+  /// attuale. Così il blocco dei puntini resta stretto anche nei viaggi
+  /// lunghi e le date dei giorni vicini hanno spazio.
+  static const dotWindow = 7;
+
+  /// Primo giorno della finestra di puntini: centrata su [current], ma
+  /// senza uscire dal viaggio.
+  static int windowStart(int current, int count) {
+    if (count <= dotWindow) return 0;
+    final start = current - dotWindow ~/ 2;
+    return start.clamp(0, count - dotWindow);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final material = MaterialLocalizations.of(context);
-    String label(int i) => material.formatMediumDate(days[i].date);
+    final locale = Localizations.localeOf(context).toString();
+    // Data breve, come nel mock: giorno della settimana e numero ("mar 17").
+    String label(int i) => DateFormat.E(locale).add_d().format(days[i].date);
 
     // I due lati hanno la stessa larghezza (Expanded) e i puntini stanno
     // in mezzo, larghi quanto servono: così restano al centro anche il
-    // primo e l'ultimo giorno, quando un lato è vuoto. Le date dei giorni
-    // vicini si accorciano con "…" se non ci stanno.
+    // primo e l'ultimo giorno, quando un lato è vuoto. Le date si
+    // accorciano con "…" solo se non ci stanno (testo molto grande).
     Widget side({
       required String message,
       required VoidCallback? onPressed,
       required String text,
       required bool next,
-    }) => Expanded(
-      child: Align(
-        alignment: next ? Alignment.centerRight : Alignment.centerLeft,
-        child: Tooltip(
-          message: message,
-          child: TextButton.icon(
-            onPressed: onPressed,
-            iconAlignment: next ? IconAlignment.end : IconAlignment.start,
-            icon: Icon(next ? Icons.chevron_right : Icons.chevron_left),
-            label: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+    }) {
+      final chevron = Icon(
+        next ? Icons.chevron_right : Icons.chevron_left,
+        size: 20,
+      );
+      final date = Flexible(
+        child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+      );
+      return Expanded(
+        child: Align(
+          alignment: next ? Alignment.centerRight : Alignment.centerLeft,
+          child: Tooltip(
+            message: message,
+            // TextButton con una riga propria (non TextButton.icon): margini
+            // più stretti, così la data ha più spazio.
+            child: TextButton(
+              onPressed: onPressed,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 2,
+                children: next ? [date, chevron] : [chevron, date],
+              ),
+            ),
           ),
         ),
-      ),
-    );
+      );
+    }
+
+    final first = windowStart(current, days.length);
+    final last = (first + dotWindow).clamp(0, days.length);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
@@ -237,10 +271,13 @@ class _DayPager extends StatelessWidget {
                 : ExcludeSemantics(
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
-                      spacing: 4,
+                      spacing: 3,
                       children: [
-                        for (var i = 0; i < days.length; i++)
+                        for (var i = first; i < last; i++)
                           AnimatedContainer(
+                            // Chiave = giorno: quando la finestra scorre,
+                            // ogni puntino resta legato al suo giorno.
+                            key: ValueKey(i),
                             duration: const Duration(milliseconds: 200),
                             width: i == current ? 18 : 6,
                             height: 6,

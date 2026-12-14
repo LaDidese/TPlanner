@@ -348,6 +348,81 @@ void main() {
     }
   });
 
+  group('Viaggio lungo (15 giorni)', () {
+    /// Viaggio dal 13 al 27 maggio 2027, senza tappe né voci.
+    Future<void> prepareLongTrip(WidgetTester tester) async {
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      db = AppDatabase(NativeDatabase.memory());
+      tripId = (await tester.runAsync(
+        () => TripRepository(db).createTrip(
+          title: 'Giro lungo',
+          destination: '',
+          startDate: DateTime(2027, 5, 13),
+          endDate: DateTime(2027, 5, 27),
+          timeZone: 'Europe/Rome',
+          baseCurrency: 'EUR',
+        ),
+      ))!;
+    }
+
+    /// La data [text] dentro il pulsante con [tooltip].
+    RenderParagraph dateOf(WidgetTester tester, String tooltip, String text) =>
+        tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.byTooltip(tooltip),
+            matching: find.text(text),
+          ),
+        );
+
+    testWidgets('a 320 px le date vicine si leggono intere e i puntini '
+        'restano al centro', (tester) async {
+      await prepareLongTrip(tester);
+      await pumpScreen(
+        tester,
+        ItineraryDayScreen(tripId: tripId, date: DateTime.utc(2027, 5, 20)),
+        scale: 1,
+      );
+
+      // Data breve: giorno della settimana e numero.
+      expect(find.text('mer 19'), findsOneWidget);
+      expect(find.text('ven 21'), findsOneWidget);
+      for (final (tooltip, text) in [
+        ('Giorno precedente', 'mer 19'),
+        ('Giorno successivo', 'ven 21'),
+      ]) {
+        final date = dateOf(tester, tooltip, text);
+        expect(date.didExceedMaxLines, isFalse);
+        expect(
+          date.size.width,
+          greaterThanOrEqualTo(
+            date.getMaxIntrinsicWidth(double.infinity) - 0.01,
+          ),
+        );
+      }
+      final dots = find.byKey(const ValueKey('day-pager-dots'));
+      expect(tester.getCenter(dots).dx, moreOrLessEquals(160, epsilon: 1));
+      // Si vede solo una finestra di puntini intorno al giorno attuale.
+      expect(
+        find.descendant(of: dots, matching: find.byType(AnimatedContainer)),
+        findsNWidgets(7),
+      );
+      expect(tester.takeException(), isNull);
+      await closeDb(tester);
+    });
+
+    testWidgets('a 320 px con testo 1,5× niente sfora', (tester) async {
+      await prepareLongTrip(tester);
+      await pumpScreen(
+        tester,
+        ItineraryDayScreen(tripId: tripId, date: DateTime.utc(2027, 5, 20)),
+      );
+      final dots = find.byKey(const ValueKey('day-pager-dots'));
+      expect(tester.getCenter(dots).dx, moreOrLessEquals(160, epsilon: 1));
+      expect(tester.takeException(), isNull);
+      await closeDb(tester);
+    });
+  });
+
   group('Tappe e mappa', () {
     testWidgets('elenco: indietro tondo, copertura raggio 28, tappe in un '
         'blocco, a 320 px e 1,5×', (tester) async {
