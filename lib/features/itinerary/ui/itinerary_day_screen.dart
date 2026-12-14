@@ -191,26 +191,43 @@ class _DayPager extends StatelessWidget {
     final material = MaterialLocalizations.of(context);
     String label(int i) => material.formatMediumDate(days[i].date);
 
-    // Le date dei giorni vicini: si accorciano con "…" se il testo è
-    // grande, così i puntini restano al centro.
-    Widget dayLabel(String text) =>
-        Text(text, maxLines: 1, overflow: TextOverflow.ellipsis);
+    // I due lati hanno la stessa larghezza (Expanded) e i puntini stanno
+    // in mezzo, larghi quanto servono: così restano al centro anche il
+    // primo e l'ultimo giorno, quando un lato è vuoto. Le date dei giorni
+    // vicini si accorciano con "…" se non ci stanno.
+    Widget side({
+      required String message,
+      required VoidCallback? onPressed,
+      required String text,
+      required bool next,
+    }) => Expanded(
+      child: Align(
+        alignment: next ? Alignment.centerRight : Alignment.centerLeft,
+        child: Tooltip(
+          message: message,
+          child: TextButton.icon(
+            onPressed: onPressed,
+            iconAlignment: next ? IconAlignment.end : IconAlignment.start,
+            icon: Icon(next ? Icons.chevron_right : Icons.chevron_left),
+            label: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        ),
+      ),
+    );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
       child: Row(
         children: [
-          Flexible(
-            child: Tooltip(
-              message: l10n.itineraryPrevDay,
-              child: TextButton.icon(
-                onPressed: onPrev,
-                icon: const Icon(Icons.chevron_left),
-                label: dayLabel(current > 0 ? label(current - 1) : ''),
-              ),
-            ),
+          side(
+            message: l10n.itineraryPrevDay,
+            onPressed: onPrev,
+            text: current > 0 ? label(current - 1) : '',
+            next: false,
           ),
-          Expanded(
+          Padding(
+            key: const ValueKey('day-pager-dots'),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: days.length > maxDots
                 ? Text(
                     '${current + 1}/${days.length}',
@@ -218,39 +235,32 @@ class _DayPager extends StatelessWidget {
                     style: theme.textTheme.labelMedium,
                   )
                 : ExcludeSemantics(
-                    child: Wrap(
-                      alignment: WrapAlignment.center,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       spacing: 4,
-                      runSpacing: 4,
                       children: [
                         for (var i = 0; i < days.length; i++)
                           AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
                             width: i == current ? 18 : 6,
                             height: 6,
-                            decoration: BoxDecoration(
+                            // Puntino a pillola (tutto tondo).
+                            decoration: ShapeDecoration(
                               color: i == current
                                   ? colors.primary
                                   : colors.outlineVariant,
-                              borderRadius: BorderRadius.circular(3),
+                              shape: const StadiumBorder(),
                             ),
                           ),
                       ],
                     ),
                   ),
           ),
-          Flexible(
-            child: Tooltip(
-              message: l10n.itineraryNextDay,
-              child: TextButton.icon(
-                onPressed: onNext,
-                iconAlignment: IconAlignment.end,
-                icon: const Icon(Icons.chevron_right),
-                label: dayLabel(
-                  current < days.length - 1 ? label(current + 1) : '',
-                ),
-              ),
-            ),
+          side(
+            message: l10n.itineraryNextDay,
+            onPressed: onNext,
+            text: current < days.length - 1 ? label(current + 1) : '',
+            next: true,
           ),
         ],
       ),

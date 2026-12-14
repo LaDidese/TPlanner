@@ -222,6 +222,29 @@ void main() {
       );
       expect(shapeAbove(tester, find.text('Vai a oggi')), isA<StadiumBorder>());
 
+      // Tutti i comandi della riga hanno un'area di tocco di almeno 48×48
+      // anche a 320 px con il testo 1,5×, e stanno nello schermo.
+      for (final control in [
+        goToday,
+        find.byTooltip('Mappa del viaggio'),
+        find.byTooltip('Vai al giorno'),
+        find.byTooltip('Tappe'),
+      ]) {
+        // L'area di tocco è quella del pulsante intero (per i pulsanti a
+        // icona il tooltip copre solo l'icona tonda da 40).
+        final button = find.ancestor(
+          of: control,
+          matching: find.byType(IconButton),
+        );
+        final rect = tester.getRect(
+          button.evaluate().isEmpty ? control : button.first,
+        );
+        expect(rect.width, greaterThanOrEqualTo(48));
+        expect(rect.height, greaterThanOrEqualTo(48));
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(320));
+      }
+
       expect(tester.takeException(), isNull);
       await closeDb(tester);
     });
@@ -303,6 +326,26 @@ void main() {
       expect(tester.takeException(), isNull);
       await closeDb(tester);
     });
+  });
+
+  group('Puntini dei giorni', () {
+    for (final (name, date) in [
+      ('primo', DateTime.utc(2027, 5, 13)),
+      ('ultimo', DateTime.utc(2027, 5, 15)),
+    ]) {
+      testWidgets('al centro della riga anche il $name giorno', (tester) async {
+        await prepareData(tester);
+        await pumpScreen(
+          tester,
+          ItineraryDayScreen(tripId: tripId, date: date),
+        );
+        final dots = find.byKey(const ValueKey('day-pager-dots'));
+        expect(dots, findsOneWidget);
+        expect(tester.getCenter(dots).dx, moreOrLessEquals(160, epsilon: 1));
+        expect(tester.takeException(), isNull);
+        await closeDb(tester);
+      });
+    }
   });
 
   group('Tappe e mappa', () {

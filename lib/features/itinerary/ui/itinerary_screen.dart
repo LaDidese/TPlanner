@@ -225,8 +225,9 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
 /// I pulsanti in cima alla pagina. "Vai a oggi" c'è solo durante il
 /// viaggio ([onGoToToday] non null); "Vai al giorno" sempre.
 ///
-/// "Vai a oggi" è un pulsante tonale a pillola; mappa e calendario sono
-/// pulsanti a icona tondi su `surfaceContainer`, come l'indietro.
+/// "Vai a oggi" è un pulsante tonale a pillola; mappa, calendario e Tappe
+/// sono pulsanti a icona tondi su `surfaceContainer`, come l'indietro.
+/// Tutti hanno un'area di tocco di almeno 48×48.
 class _Toolbar extends StatelessWidget {
   const _Toolbar({
     required this.onGoToToday,
@@ -271,7 +272,6 @@ class _Toolbar extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       style: FilledButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
                         padding: const EdgeInsetsDirectional.only(
                           start: 12,
                           end: 16,
@@ -285,24 +285,22 @@ class _Toolbar extends StatelessWidget {
             icon: const Icon(Icons.public),
             tooltip: l10n.itineraryMap,
             style: roundStyle,
-            // Più stretti del normale: con "Vai a oggi" la riga è piena.
-            visualDensity: VisualDensity.compact,
           ),
-          // Solo l'icona (come nel disegno della specifica): con tre
-          // pulsanti di testo la riga non starebbe su un telefono.
+          // Solo icone, con area di tocco di 48: con pulsanti di testo la
+          // riga non starebbe su un telefono. Il tooltip è anche
+          // l'etichetta letta da VoiceOver.
           if (onGoToDay != null)
             IconButton(
               onPressed: onGoToDay,
               icon: const Icon(Icons.calendar_month_outlined),
               tooltip: l10n.itineraryGoToDay,
               style: roundStyle,
-              visualDensity: VisualDensity.compact,
             ),
-          TextButton.icon(
+          IconButton(
             onPressed: onStops,
             icon: const Icon(Icons.place_outlined),
-            label: Text(l10n.itineraryStops),
-            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            tooltip: l10n.itineraryStops,
+            style: roundStyle,
           ),
         ],
       ),

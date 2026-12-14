@@ -230,9 +230,11 @@ diversi da §4, vale la variante B (§2–§6 sopra e la specifica del restyling
   durante il viaggio; si accorcia con "…" se manca spazio. Poi il
   **mappamondo** (tooltip "Mappa del viaggio", apre la mappa a schermo intero
   con tutte le tappe) e l'icona calendario **Vai al giorno** (c'è sempre: apre
-  un calendario limitato alle date del viaggio e scorre fino al giorno scelto),
-  pulsanti a icona tondi su `surfaceContainer` (compatti, perché la riga è
-  piena a 320 px); infine "Tappe" (`TextButton` con icona).
+  un calendario limitato alle date del viaggio e scorre fino al giorno scelto)
+  e **Tappe** (`place_outlined`, tooltip "Tappe", apre l'elenco delle tappe):
+  pulsanti a icona tondi su `surfaceContainer`, con area di tocco 48×48
+  (niente densità compatta). A 320 px con il testo grande è "Vai a oggi" ad
+  accorciarsi.
 - Le voci fuori dalle date del viaggio stanno in fondo, in un `ListBlock`.
 - **Orari:** cifre a larghezza fissa; la colonna è larga quanto "00:00" misurato
   con il carattere e la dimensione del testo del telefono, mai un numero fisso.
@@ -242,9 +244,10 @@ diversi da §4, vale la variante B (§2–§6 sopra e la specifica del restyling
   `onSurfaceVariant`) e, sotto, "Giorno 3 di 14 · Tokyo" (`bodySmall`); a
   destra l'etichetta "Oggi" (`primaryContainer`, raggio 8) se serve.
 - Sotto la barra, la riga per cambiare giorno: "‹ dom 26 dic", i **puntini**
-  (6×6, distanziati di 4, `outlineVariant`; quello attuale lungo 18 e
-  `primary`; oltre 15 giorni diventa "3/40"), "mar 28 dic ›" (le date si
-  accorciano con "…" se il testo è grande). Si cambia giorno anche
+  (pillole 6×6, distanziate di 4, `outlineVariant`; quella attuale lunga 18 e
+  `primary`; oltre 15 giorni diventa "3/40"), "mar 28 dic ›". I due lati
+  sono larghi uguali e i puntini stanno sempre al centro (anche il primo e
+  l'ultimo giorno); le date si accorciano con "…" se non ci stanno. Si cambia giorno anche
   **trascinando di lato**.
 - In cima alla pagina la **card della tappa**: raggio 28, `secondaryContainer`
   (testi `onSecondaryContainer`), tocco → modulo della tappa. Poi le voci con

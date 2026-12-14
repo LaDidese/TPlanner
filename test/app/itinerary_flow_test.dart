@@ -84,7 +84,8 @@ void main() {
     expect(find.text('Vai a oggi'), findsNothing);
     // "Vai al giorno" invece c'è sempre, anche prima di partire.
     expect(find.byTooltip('Vai al giorno'), findsOneWidget);
-    expect(find.text('Tappe'), findsOneWidget);
+    // "Tappe" è un pulsante a icona: il testo è il suo tooltip.
+    expect(find.byTooltip('Tappe'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await closeDatabase(tester, db.close);
   });
@@ -277,7 +278,7 @@ void main() {
   testWidgets('il pulsante Tappe apre l\'elenco delle tappe', (tester) async {
     await openItinerary(tester);
 
-    await tester.tap(find.text('Tappe'));
+    await tester.tap(find.byTooltip('Tappe'));
     await settle(tester);
 
     expect(
@@ -429,18 +430,28 @@ void main() {
     );
     final map = find.byTooltip('Mappa del viaggio');
     final day = find.byTooltip('Vai al giorno');
-    final stops = find.widgetWithText(TextButton, 'Tappe');
+    final stops = find.byTooltip('Tappe');
     expect(today, findsOneWidget);
     expect(map, findsOneWidget);
 
     // Controllo geometrico (niente nomi di classi del framework): i pulsanti
     // stanno tutti nei 320 px, uno accanto all'altro e senza sovrapporsi.
+    // Per i pulsanti a icona conta il pulsante intero (area di tocco),
+    // non il tooltip, che copre solo l'icona tonda.
+    Finder hitArea(Finder f) {
+      final button = find.ancestor(of: f, matching: find.byType(IconButton));
+      return button.evaluate().isEmpty ? f : button.first;
+    }
+
     final rects = [
-      for (final f in [today, map, day, stops]) tester.getRect(f),
+      for (final f in [today, map, day, stops]) tester.getRect(hitArea(f)),
     ];
     for (final r in rects) {
       expect(r.left, greaterThanOrEqualTo(0));
       expect(r.right, lessThanOrEqualTo(320));
+      // Area di tocco di almeno 48×48 per ogni pulsante.
+      expect(r.width, greaterThanOrEqualTo(48));
+      expect(r.height, greaterThanOrEqualTo(48));
     }
     for (var i = 0; i < rects.length - 1; i++) {
       expect(rects[i].right, lessThanOrEqualTo(rects[i + 1].left + 0.5));
