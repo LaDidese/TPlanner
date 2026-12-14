@@ -29,7 +29,15 @@ const radarWarmUpFrameDuration = Duration(seconds: 1);
 /// Zoom iniziale della mappa del radar.
 const _initialZoom = 6.0;
 
-/// Card del radar della pioggia, centrata sulla tappa.
+/// Spessore della barra di avanzamento.
+const _progressThickness = 8.0;
+
+/// Lato del pulsante ▶/⏸.
+const _playSize = 56.0;
+
+/// Card del radar della pioggia, centrata sulla tappa: card
+/// `surfaceContainer` raggio 28 con la mappa (raggio 20), il pulsante ▶/⏸
+/// da 56 `primary`, la barra di avanzamento spessa 8 e "Apri in Windy".
 ///
 /// Con la tappa senza coordinate mostra solo l'invito ad aggiungerle.
 class RadarCard extends ConsumerStatefulWidget {
@@ -177,15 +185,15 @@ class _RadarCardState extends ConsumerState<RadarCard> {
     final colors = Theme.of(context).colorScheme;
     final position = stop.position;
 
-    return Card.outlined(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppShapes.large),
-        side: BorderSide(color: colors.outlineVariant),
+    // Card grande surfaceContainer, raggio 28, senza bordo.
+    return Card(
+      color: colors.surfaceContainer,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppShapes.extraLarge)),
       ),
       child: position == null
           ? ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20),
               leading: const Icon(Icons.add_location_alt_outlined),
               title: Text(l10n.radarAddPosition),
               onTap: widget.onAddPosition,
@@ -269,27 +277,36 @@ class _RadarCardState extends ConsumerState<RadarCard> {
     );
     final controls = Row(
       children: [
-        SizedBox.square(
-          dimension: 44,
-          child: IconButton(
-            padding: EdgeInsets.zero,
-            tooltip: _playing ? l10n.radarPause : l10n.radarPlay,
-            onPressed: frames.length < 2 ? null : _togglePlay,
-            icon: Icon(
-              _playing ? Icons.pause_outlined : Icons.play_arrow_outlined,
+        // ▶/⏸ quadrato-arrotondato da 56, pieno primary.
+        IconButton.filled(
+          style: IconButton.styleFrom(
+            fixedSize: const Size.square(_playSize),
+            backgroundColor: colors.primary,
+            foregroundColor: colors.onPrimary,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(
+                Radius.circular(AppShapes.squareButton),
+              ),
             ),
           ),
+          tooltip: _playing ? l10n.radarPause : l10n.radarPlay,
+          onPressed: frames.length < 2 ? null : _togglePlay,
+          icon: Icon(
+            _playing ? Icons.pause_outlined : Icons.play_arrow_outlined,
+          ),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               LinearProgressIndicator(
                 value: frames.length < 2 ? 0 : index / (frames.length - 1),
-                borderRadius: BorderRadius.circular(2),
+                minHeight: _progressThickness,
+                // Estremi tondi: metà dello spessore.
+                borderRadius: BorderRadius.circular(_progressThickness / 2),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               // Flexible: se lo spazio è poco le etichette sfumano invece
               // di far sforare la riga.
               Row(
@@ -304,7 +321,7 @@ class _RadarCardState extends ConsumerState<RadarCard> {
         ),
       ],
     );
-    final windy = TextButton.icon(
+    final windy = FilledButton.tonalIcon(
       onPressed: () =>
           ref.read(externalLinkProvider)(windyUri(position.lat, position.lng)),
       icon: const Icon(Icons.open_in_new_outlined),
@@ -317,31 +334,39 @@ class _RadarCardState extends ConsumerState<RadarCard> {
         MediaQuery.textScalerOf(context).scale(1) <= 1.3 &&
         MediaQuery.sizeOf(context).width >= 360;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(height: widget.mapHeight, child: map),
-        Padding(
-          padding: EdgeInsets.fromLTRB(4, 4, inline ? 4 : 12, inline ? 4 : 0),
-          child: inline
-              ? Row(
-                  children: [
-                    Expanded(child: controls),
-                    const SizedBox(width: 8),
-                    windy,
-                  ],
-                )
-              : controls,
-        ),
-        if (!inline)
-          Align(
-            alignment: Alignment.centerRight,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 4, bottom: 4),
-              child: windy,
-            ),
+    // Dentro la card: 8 di margine, mappa con raggio 20, sotto i
+    // controlli (e "Apri in Windy" sulla stessa riga o sotto).
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppShapes.inset),
+            child: SizedBox(height: widget.mapHeight, child: map),
           ),
-      ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: inline
+                ? Row(
+                    children: [
+                      Expanded(child: controls),
+                      const SizedBox(width: 8),
+                      windy,
+                    ],
+                  )
+                : controls,
+          ),
+          if (!inline)
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8, right: 4),
+                child: windy,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

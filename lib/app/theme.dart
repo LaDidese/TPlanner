@@ -42,6 +42,13 @@ abstract final class AppShapes {
   /// Gruppo di pulsanti uniti: lati interni.
   static const double groupInner = 8;
 
+  /// Contenuto dentro una card grande, staccato dal bordo (la mappa del
+  /// radar dentro la sua card da 28).
+  static const double inset = 20;
+
+  /// Pulsante quadrato-arrotondato da 56 (play del radar).
+  static const double squareButton = 16;
+
   /// Card grandi (radar, Adesso, viaggio in evidenza, tappa), finestre di
   /// dialogo e fogli dal basso.
   static const double extraLarge = 28;

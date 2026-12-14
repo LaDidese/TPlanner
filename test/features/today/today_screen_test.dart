@@ -17,10 +17,12 @@ import 'package:tplanner/core/map/radar_map.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/external_links.dart';
 import 'package:tplanner/core/widgets/app_navigation_bar.dart';
+import 'package:tplanner/core/widgets/button_group.dart';
+import 'package:tplanner/core/widgets/list_block.dart';
+import 'package:tplanner/core/widgets/page_title.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
-import 'package:tplanner/features/checklist/ui/checklist_item_row.dart';
 import 'package:tplanner/features/documents/data/document_file_store.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
 import 'package:tplanner/features/documents/data/document_repository.dart';
@@ -128,12 +130,14 @@ void main() {
     WidgetTester tester, {
     String name = 'Roma',
     GeoPoint? position = const GeoPoint(41.9, 12.5),
+    DateTime? arrival,
+    DateTime? departure,
   }) async => (await tester.runAsync(
     () => itinerary.createStop(
       tripId: tripId,
       name: name,
-      arrivalDate: DateTime(2027, 3, 15),
-      departureDate: DateTime(2027, 3, 28),
+      arrivalDate: arrival ?? DateTime(2027, 3, 15),
+      departureDate: departure ?? DateTime(2027, 3, 28),
       position: position,
     ),
   ))!;
@@ -573,15 +577,15 @@ void main() {
         findsOneWidget,
       );
 
-      final circle = find.descendant(
+      final checkbox = find.descendant(
         of: find.ancestor(
           of: find.text('Prenotare cena'),
           matching: find.byType(ListTile),
         ),
-        matching: find.byType(ChecklistCircle),
+        matching: find.byType(Checkbox),
       );
-      await tester.ensureVisible(circle);
-      await tester.tap(circle);
+      await tester.ensureVisible(checkbox);
+      await tester.tap(checkbox);
       await settleIo(tester);
       expect(find.text('Prenotare cena'), findsNothing);
       expect(find.text('«Prenotare cena» completata'), findsOneWidget);
@@ -612,8 +616,8 @@ void main() {
       await settleIo(tester);
 
       picker.file = writeSource(tmp, 'Scontrino.pdf');
-      await tester.ensureVisible(find.byType(ChecklistCircle));
-      await tester.tap(find.byType(ChecklistCircle));
+      await tester.ensureVisible(find.byType(Checkbox));
+      await tester.tap(find.byType(Checkbox));
       await settleIo(tester);
       await tester.tap(snackButton('Allega'));
       await settle(tester);
@@ -644,7 +648,7 @@ void main() {
   });
 
   group('Preparazione viaggio', () {
-    testWidgets('prima della partenza: righe con ⚠, graffetta e cerchio; '
+    testWidgets('prima della partenza: righe con ⚠, graffetta e casella; '
         'spunta con Allega e Annulla', (tester) async {
       await createTrip(tester);
       await addStop(tester);
@@ -672,22 +676,22 @@ void main() {
         findsOneWidget,
       );
       expect(find.byTooltip('Documenti allegati'), findsOneWidget);
-      expect(find.byType(ChecklistCircle), findsNWidgets(2));
+      expect(find.byType(Checkbox), findsNWidgets(2));
       // In ritardo prima della voce senza data.
       expect(
         tester.getTopLeft(find.text('Passaporto')).dy,
         lessThan(tester.getTopLeft(find.text('Valigia')).dy),
       );
 
-      final circle = find.descendant(
+      final checkbox = find.descendant(
         of: find.ancestor(
           of: find.text('Valigia'),
           matching: find.byType(ListTile),
         ),
-        matching: find.byType(ChecklistCircle),
+        matching: find.byType(Checkbox),
       );
-      await tester.ensureVisible(circle);
-      await tester.tap(circle);
+      await tester.ensureVisible(checkbox);
+      await tester.tap(checkbox);
       await settleIo(tester);
       expect(find.text('Valigia'), findsNothing);
       expect(find.text('«Valigia» completata'), findsOneWidget);
@@ -879,6 +883,203 @@ void main() {
       await openApp(tester, DateTime(2027, 3, 18, 10, 30), textScale: 1.5);
 
       expect(tester.widget<RadarCard>(find.byType(RadarCard)).mapHeight, 140);
+      await closeDb(tester);
+    });
+  });
+
+  /// Il nome del viaggio nella barra in alto (non nel titolo grande).
+  Finder barTitle(String text) =>
+      find.descendant(of: find.byType(AppBar), matching: find.text(text));
+
+  /// Una scheda della barra in basso.
+  Finder tab(String label) => find.descendant(
+    of: find.byType(AppNavigationBar),
+    matching: find.text(label),
+  );
+
+  group('titolo grande e barra in alto', () {
+    testWidgets('durante il viaggio: la tappa del giorno; la barra ha il '
+        'nome del viaggio', (tester) async {
+      await romeDay(tester);
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30));
+
+      expect(find.widgetWithText(PageTitle, 'Roma'), findsOneWidget);
+      expect(barTitle('Lazio'), findsOneWidget);
+      // Niente più titolo del viaggio ripetuto sotto la barra.
+      expect(find.text('Lazio'), findsOneWidget);
+      await closeDb(tester);
+    });
+
+    testWidgets('prima del viaggio la prima tappa, dopo l\'ultima', (
+      tester,
+    ) async {
+      await createTrip(tester);
+      await addStop(
+        tester,
+        name: 'Firenze',
+        arrival: DateTime(2027, 3, 22),
+        departure: DateTime(2027, 3, 28),
+      );
+      await addStop(
+        tester,
+        name: 'Roma',
+        arrival: DateTime(2027, 3, 15),
+        departure: DateTime(2027, 3, 22),
+      );
+      await openApp(tester, DateTime(2027, 3, 3, 9));
+      expect(find.widgetWithText(PageTitle, 'Roma'), findsOneWidget);
+      expect(barTitle('Lazio'), findsOneWidget);
+
+      tick.add(DateTime(2027, 3, 30, 9));
+      await settleIo(tester);
+      expect(find.widgetWithText(PageTitle, 'Firenze'), findsOneWidget);
+      expect(barTitle('Lazio'), findsOneWidget);
+      await closeDb(tester);
+    });
+
+    testWidgets('viaggio senza tappe: il nome del viaggio, e la barra non lo '
+        'ripete (solo su Oggi)', (tester) async {
+      await createTrip(tester);
+      await addItem(tester, 'Colosseo', at: 600);
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30));
+
+      expect(find.widgetWithText(PageTitle, 'Lazio'), findsOneWidget);
+      expect(barTitle('Lazio'), findsNothing);
+      expect(find.text('Lazio'), findsOneWidget);
+
+      // Sulle altre schede la barra torna a mostrarlo.
+      await tester.tap(tab('Itinerario'));
+      await settleIo(tester);
+      expect(barTitle('Lazio'), findsOneWidget);
+
+      // Con una tappa, anche Oggi torna a mostrarlo.
+      await tester.tap(tab('Oggi'));
+      await settleIo(tester);
+      expect(barTitle('Lazio'), findsNothing);
+      await addStop(tester);
+      await settleIo(tester);
+      expect(find.widgetWithText(PageTitle, 'Roma'), findsOneWidget);
+      expect(barTitle('Lazio'), findsOneWidget);
+      await closeDb(tester);
+    });
+  });
+
+  group('aspetto', () {
+    BorderRadius? radiusOf(Card card) =>
+        (card.shape as RoundedRectangleBorder?)?.borderRadius as BorderRadius?;
+
+    for (final brightness in Brightness.values) {
+      testWidgets('radar, Adesso, Dopo e Da fare oggi (${brightness.name})', (
+        tester,
+      ) async {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final ids = await romeDay(tester);
+        await addDocument(tester, 'Biglietto', itemId: ids['Colosseo']);
+        await addTodo(tester, 'Comprare acqua', DateTime(2027, 3, 18));
+        await openApp(tester, DateTime(2027, 3, 18, 10, 30));
+        final colors = Theme.of(tester.element(find.byType(TodayScreen)))
+            .colorScheme;
+        expect(colors.brightness, brightness);
+
+        // Radar: card surfaceContainer raggio 28, play 56 primary,
+        // barra di avanzamento spessa 8.
+        final radarCard = tester.widget<Card>(
+          find.descendant(
+            of: find.byType(RadarCard),
+            matching: find.byType(Card),
+          ),
+        );
+        expect(radarCard.color, colors.surfaceContainer);
+        expect(radiusOf(radarCard), BorderRadius.circular(28));
+        final play = find.ancestor(
+          of: find.byIcon(Icons.pause_outlined),
+          matching: find.byType(IconButton),
+        );
+        expect(tester.getSize(play), const Size(56, 56));
+        final playStyle = tester.widget<IconButton>(play).style!;
+        expect(playStyle.backgroundColor?.resolve(const {}), colors.primary);
+        final progress = find.descendant(
+          of: find.byType(RadarCard),
+          matching: find.byType(LinearProgressIndicator),
+        );
+        expect(tester.getSize(progress).height, 8);
+        final mapClip = tester.widget<ClipRRect>(
+          find
+              .ancestor(
+                of: find.byKey(const Key('fake-radar-map')),
+                matching: find.byType(ClipRRect),
+              )
+              .first,
+        );
+        expect(mapClip.borderRadius, BorderRadius.circular(20));
+
+        // Adesso: card primary raggio 28 con il gruppo Biglietto |
+        // Indicazioni.
+        final now = tester.widget<Card>(
+          find.descendant(
+            of: find.byType(TodayNowCard),
+            matching: find.byType(Card),
+          ),
+        );
+        expect(now.color, colors.primary);
+        expect(radiusOf(now), BorderRadius.circular(28));
+        final group = find.descendant(
+          of: find.byType(TodayNowCard),
+          matching: find.byType(ActionButtonGroup),
+        );
+        expect(group, findsOneWidget);
+        expect(
+          find.descendant(of: group, matching: find.text('Apri il biglietto')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: group, matching: find.text('Indicazioni')),
+          findsOneWidget,
+        );
+
+        // Dopo e Da fare oggi: intestazioni di sezione e blocchi di lista.
+        expect(find.widgetWithText(SectionHeader, 'Dopo'), findsOneWidget);
+        expect(
+          find.widgetWithText(SectionHeader, 'Da fare oggi'),
+          findsOneWidget,
+        );
+        for (final title in ['Pranzo', 'Hotel', 'Comprare acqua']) {
+          expect(
+            find.ancestor(
+              of: find.text(title),
+              matching: find.byType(ListBlock),
+            ),
+            findsOneWidget,
+            reason: title,
+          );
+        }
+        expect(tester.takeException(), isNull);
+        await closeDb(tester);
+      });
+    }
+
+    testWidgets('la casella di Da fare oggi: Checkbox da 48 con il titolo '
+        'e lo stato per VoiceOver', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await romeDay(tester);
+      await addTodo(tester, 'Comprare acqua', DateTime(2027, 3, 18));
+      await openApp(tester, DateTime(2027, 3, 18, 10, 30));
+
+      final checkbox = find.byType(Checkbox);
+      await tester.ensureVisible(checkbox);
+      expect(tester.getSize(checkbox).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(checkbox).height, greaterThanOrEqualTo(48));
+      expect(
+        tester.getSemantics(checkbox),
+        isSemantics(
+          label: 'Comprare acqua',
+          hasCheckedState: true,
+          isChecked: false,
+          hasTapAction: true,
+        ),
+      );
+      semantics.dispose();
       await closeDb(tester);
     });
   });

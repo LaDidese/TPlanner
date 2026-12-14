@@ -5,14 +5,16 @@ import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/core/utils/external_links.dart';
+import 'package:tplanner/core/widgets/button_group.dart';
 import 'package:tplanner/features/documents/ui/item_documents_section.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
 import '../data/today_view.dart';
 
-/// Card in evidenza "ADESSO · 10:00" o "PROSSIMO · 10:00": titolo, luogo
-/// e i pulsanti "Apri il biglietto" (se la voce ha documenti) e
-/// "Indicazioni" (se ha un luogo). Il tocco sulla card apre la voce.
+/// Card in evidenza `primary`, raggio 28: "ADESSO · 10:00" o
+/// "PROSSIMO · 10:00" in una pillola, titolo, luogo e il gruppo di pulsanti
+/// uniti "Apri il biglietto" (se la voce ha documenti) | "Indicazioni" (se
+/// ha un luogo). Il tocco sulla card apre la voce.
 class TodayNowCard extends ConsumerWidget {
   const TodayNowCard({
     super.key,
@@ -43,66 +45,74 @@ class TodayNowCard extends ConsumerWidget {
     );
 
     return Card(
-      margin: EdgeInsets.zero,
-      color: colors.primaryContainer,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppShapes.large),
+      color: colors.primary,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppShapes.extraLarge)),
       ),
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.page,
-            vertical: 12,
-          ),
+          // Margini stretti in alto e in basso: su un iPhone SE la card
+          // deve entrare sotto il radar senza scorrere.
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                current.isNext
-                    ? l10n.todayNextLabel(time)
-                    : l10n.todayNowLabel(time),
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: colors.onPrimaryContainer,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              // Etichetta "ADESSO · 10:00" in una pillola primaryContainer.
+              DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: colors.primaryContainer,
+                  shape: const StadiumBorder(),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Text(
+                    current.isNext
+                        ? l10n.todayNextLabel(time)
+                        : l10n.todayNowLabel(time),
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: colors.onPrimaryContainer,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 item.title,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: colors.onPrimaryContainer,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: colors.onPrimary,
                 ),
               ),
               if (item.place.isNotEmpty)
                 Text(
                   item.place,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onPrimaryContainer,
+                    color: colors.onPrimary,
                   ),
                 ),
               if (onTicket != null || item.place.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                // Wrap: con schermo stretto o testo grande i pulsanti
-                // vanno a capo invece di sforare.
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
+                const SizedBox(height: 10),
+                // Gruppo di pulsanti uniti "Biglietto | Indicazioni"; con
+                // testo grande le etichette vanno su due righe.
+                ActionButtonGroup(
+                  backgroundColor: colors.primaryContainer,
+                  foregroundColor: colors.onPrimaryContainer,
+                  actions: [
                     if (onTicket != null)
-                      FilledButton.icon(
+                      ButtonGroupAction(
+                        icon: Icons.confirmation_number_outlined,
+                        label: l10n.itineraryOpenTicket,
                         onPressed: onTicket,
-                        icon: const Icon(Icons.confirmation_number_outlined),
-                        label: Text(l10n.itineraryOpenTicket),
                       ),
                     if (item.place.isNotEmpty)
-                      OutlinedButton.icon(
+                      ButtonGroupAction(
+                        icon: Icons.directions_outlined,
+                        label: l10n.todayDirections,
                         onPressed: () => ref.read(externalLinkProvider)(
                           appleMapsDirectionsUri(item.place),
                         ),
-                        icon: const Icon(Icons.directions_outlined),
-                        label: Text(l10n.todayDirections),
                       ),
                   ],
                 ),

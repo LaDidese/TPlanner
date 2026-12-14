@@ -55,6 +55,11 @@ class TodayView {
 
   final TodayCurrent? current;
 
+  /// La tappa del titolo grande di Oggi: la stessa del radar (oggi, prima
+  /// del viaggio la prima, dopo l'ultima). Null: il titolo è il nome del
+  /// viaggio, e allora la barra in alto non lo ripete.
+  Stop? get titleStop => radarStop;
+
   /// Voci con orario che iniziano dopo adesso, escluso [current].
   final List<ItineraryItem> laterTimed;
 

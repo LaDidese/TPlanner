@@ -10,6 +10,7 @@ import 'package:tplanner/app/router.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/widgets/app_navigation_bar.dart';
 import 'package:tplanner/core/widgets/round_back_button.dart';
+import 'package:tplanner/features/itinerary/data/itinerary_repository.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
 
@@ -34,6 +35,16 @@ void main() {
         baseCurrency: 'JPY',
       ),
     ))!;
+    // Con una tappa: su Oggi il titolo grande è la tappa e la barra in alto
+    // mostra il nome del viaggio (senza tappe non lo ripeterebbe).
+    await tester.runAsync(
+      () => ItineraryRepository(db).createStop(
+        tripId: tripId,
+        name: 'Shinjuku',
+        arrivalDate: DateTime(2027, 4, 1),
+        departureDate: DateTime(2027, 4, 15),
+      ),
+    );
 
     await tester.pumpWidget(
       ProviderScope(

@@ -5,14 +5,17 @@ import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
-import 'package:tplanner/features/checklist/ui/checklist_item_row.dart';
+import 'package:tplanner/features/checklist/ui/checklist_checkbox.dart';
+import 'package:tplanner/core/widgets/list_block.dart';
+import 'package:tplanner/core/widgets/page_title.dart';
 import 'package:tplanner/features/documents/ui/item_documents_section.dart';
 import 'package:tplanner/features/itinerary/ui/itinerary_item_tile.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
-/// Riquadro "Dopo": le voci con orario dopo Adesso, poi "In giornata"
-/// con quelle senza orario. Ogni riga ha il pulsante "Biglietto" se la
-/// voce ha documenti; il tocco sulla riga apre la voce.
+/// Sezione "Dopo": intestazione e un blocco di lista con le voci con
+/// orario dopo Adesso, poi "In giornata" con quelle senza orario in un
+/// secondo blocco. Ogni riga ha il pulsante "Biglietto" se la voce ha
+/// documenti; il tocco sulla riga apre la voce.
 class TodayLaterBox extends StatelessWidget {
   const TodayLaterBox({
     super.key,
@@ -36,67 +39,48 @@ class TodayLaterBox extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
 
-    Widget row(ItineraryItem item) => _LaterRow(
-      item: item,
-      onTap: () => onItemTap(item),
-      onTicketTap: documentsTap(
-        context,
-        todayDocumentsPath(tripId),
-        documents[item.id],
+    Widget block(List<ItineraryItem> items) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.block),
+      child: ListBlock(
+        children: [
+          for (final item in items)
+            _LaterRow(
+              item: item,
+              onTap: () => onItemTap(item),
+              onTicketTap: documentsTap(
+                context,
+                todayDocumentsPath(tripId),
+                documents[item.id],
+              ),
+            ),
+        ],
       ),
     );
 
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerLow,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppShapes.large),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _BoxTitle(l10n.todayLater),
-            for (final item in timed) row(item),
-            if (untimed.isNotEmpty) ...[
-              _BoxTitle(l10n.todayInTheDay, small: true),
-              for (final item in untimed) row(item),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Titolo di un riquadro ("Dopo") o di un suo gruppo ("In giornata").
-class _BoxTitle extends StatelessWidget {
-  const _BoxTitle(this.text, {this.small = false});
-
-  final String text;
-  final bool small;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: Text(
-        text,
-        style: small
-            ? theme.textTheme.labelLarge?.copyWith(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(l10n.todayLater),
+        if (timed.isNotEmpty) block(timed),
+        if (untimed.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+            child: Text(
+              l10n.todayInTheDay,
+              style: theme.textTheme.labelLarge?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
-              )
-            : theme.textTheme.titleMedium,
-      ),
+              ),
+            ),
+          ),
+          block(untimed),
+        ],
+      ],
     );
   }
 }
 
-/// Una riga di "Dopo": orario (o niente), titolo e luogo, biglietto.
+/// Una riga di "Dopo": orario in un riquadro `secondaryContainer` (o
+/// niente), titolo e luogo, biglietto.
 class _LaterRow extends StatelessWidget {
   const _LaterRow({
     required this.item,
@@ -111,17 +95,32 @@ class _LaterRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
     final minutes = item.startMinutes;
+    // Il riquadro è largo quanto "00:00" più 8 per lato.
+    final boxWidth = timeColumnWidth(context) + 16;
     return ListTile(
       onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
       leading: SizedBox(
-        width: timeColumnWidth(context),
+        width: boxWidth,
         child: minutes == null
             ? null
-            : Center(
-                child: Text(
-                  formatMinutes(minutes),
-                  style: timeTextStyle(context),
+            : DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.secondaryContainer,
+                  borderRadius: BorderRadius.circular(AppShapes.medium),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Text(
+                    formatMinutes(minutes),
+                    textAlign: TextAlign.center,
+                    style: timeTextStyle(context)?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: colors.onSecondaryContainer,
+                    ),
+                  ),
                 ),
               ),
       ),
@@ -149,26 +148,30 @@ class TodayNothingPlanned extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
-      children: [
-        Text(
-          l10n.todayNothingPlanned,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          Text(
+            l10n.todayNothingPlanned,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-        TextButton(onPressed: onAdd, child: Text(l10n.todayAddItem)),
-      ],
+          TextButton(onPressed: onAdd, child: Text(l10n.todayAddItem)),
+        ],
+      ),
     );
   }
 }
 
 /// Sezione di voci della checklist: "Da fare oggi" (in scadenza oggi o in
 /// ritardo) e "Preparazione viaggio" (prima della partenza). Le voci in
-/// ritardo hanno l'avviso e il colore `error`; ogni riga ha il cerchio da
-/// spuntare e la graffetta se ha documenti. Il tocco apre la voce.
+/// ritardo hanno l'avviso e il colore `error`; ogni riga ha la casella da
+/// spuntare (`Checkbox`) e la graffetta se ha documenti, tutte in un
+/// blocco di lista. Il tocco apre la voce.
 class TodayTodosSection extends StatelessWidget {
   const TodayTodosSection({
     super.key,
@@ -196,27 +199,30 @@ class TodayTodosSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        SectionHeader(title),
         Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Text(title, style: theme.textTheme.titleMedium),
-        ),
-        for (final item in todos)
-          _TodoRow(
-            key: ValueKey(item.id),
-            item: item,
-            overdue: isOverdue(item, now),
-            onToggle: (done) => onToggle(item, done),
-            onTap: () => onTap(item),
-            onDocumentsTap: documentsTap(
-              context,
-              todayDocumentsPath(tripId),
-              documents[item.id],
-            ),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.block),
+          child: ListBlock(
+            children: [
+              for (final item in todos)
+                _TodoRow(
+                  key: ValueKey(item.id),
+                  item: item,
+                  overdue: isOverdue(item, now),
+                  onToggle: (done) => onToggle(item, done),
+                  onTap: () => onTap(item),
+                  onDocumentsTap: documentsTap(
+                    context,
+                    todayDocumentsPath(tripId),
+                    documents[item.id],
+                  ),
+                ),
+            ],
           ),
+        ),
       ],
     );
   }
@@ -250,8 +256,8 @@ class _TodoRow extends StatelessWidget {
     final dueColor = overdue ? colors.error : colors.onSurfaceVariant;
 
     return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: ChecklistCircle(
+      contentPadding: const EdgeInsets.only(left: 4, right: 12),
+      leading: ChecklistCheckbox(
         done: item.done,
         label: item.title,
         onChanged: onToggle,

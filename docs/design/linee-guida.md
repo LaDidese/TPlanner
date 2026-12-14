@@ -81,6 +81,8 @@ Pesi del tema: display e headline 700, `titleLarge` 700, `titleMedium` e
     lista, 20 sul lato esterno del primo e dell'ultimo elemento, 6 dentro;
   - 24/8 (`groupOuter`/`groupInner`): gruppo di pulsanti uniti;
   - 20 (`fab`): FAB esteso, alto 64 (dal tema);
+  - 20 (`inset`): contenuto dentro una card grande (mappa del radar);
+  - 16 (`squareButton`): pulsante quadrato-arrotondato da 56 (▶/⏸ del radar);
   - 16 (`field`): campi dei moduli (dal tema);
   - 14 (`box`) o 12 (`medium`): riquadro data, orario in un riquadro, icone in
     un quadrato;
@@ -132,7 +134,8 @@ Pulsante indietro tondo (`RoundBackButton`, riporta a I miei viaggi; c'è
 negli stessi casi della freccia automatica di `AppBar`) e **nome del
 viaggio** piccolo (`titleMedium`, `onSurfaceVariant`) con sotto la
 destinazione (`bodySmall`, `onSurfaceVariant`); è in `trip_shell.dart`
-(`_TripTitle`). Le pagine aperte sopra il viaggio (dettaglio del giorno,
+(`_TripTitle`). Unica eccezione: su Oggi, quando il titolo grande è già il
+nome del viaggio (viaggio senza tappe), la barra non lo ripete. Le pagine aperte sopra il viaggio (dettaglio del giorno,
 tappe) hanno lo stesso indietro tondo; mappa, "Scegli sulla mappa" e moduli
 la X tonda (`RoundBackButton.close`). Il **titolo grande** (`PageTitle`) sta solo sulle pagine
 principali (I miei viaggi, Oggi, Checklist, Altro, Documenti); Itinerario,
@@ -396,41 +399,54 @@ modulo del documento con la voce già collegata (quella della barra toccata).
 Togliere la spunta non mostra la barra.
 
 ### Oggi
-Una sola pagina (`SingleChildScrollView`, margini 16 ai lati, 8 in alto e tra i blocchi), dall'alto:
-- **Intestazione**: riga piccola "mer 18 mar · Giorno 4 di 14" (`bodyMedium`,
-  `onSurfaceVariant`) e, sotto, la tappa di oggi o il titolo del viaggio
-  (`headlineSmall`). Prima del viaggio "Mancano N giorni" / "Manca 1 giorno",
-  dopo "Viaggio concluso", al posto di "Giorno N di M".
-- **Radar** della pioggia (card con bordo, raggio 16) centrato sulla tappa del
-  giorno (prima del viaggio la prima, dopo l'ultima), animato, con "Apri in
-  Windy". La mappa è alta 200 (su un iPhone SE con testo normale Adesso resta
-  visibile senza scorrere); 140 con testo grande (scala > 1,3) o con uno
-  schermo più basso di un iPhone SE (meno di 667 punti).
-  "Apri in Windy" sta sulla riga di ▶/⏸ e della barra di avanzamento; con
-  schermo stretto (< 360) o testo grande va su una riga sua. Margini tra i
-  blocchi di Oggi: 8 (16 ai lati), card Adesso con 12 sopra e sotto.
-  Tappa senza posizione: "Aggiungi la posizione della tappa" (apre la tappa).
-  Nessuna tappa: niente radar.
-- **Card Adesso / Prossimo**: card in evidenza `primaryContainer`, raggio 16:
-  etichetta "ADESSO · 10:00" (o "PROSSIMO · 10:00" prima della prima voce),
-  titolo `titleLarge`, luogo, pulsanti "Apri il biglietto" (pieno, solo se la
-  voce ha documenti; con più documenti si sceglie) e "Indicazioni" (con bordo,
-  solo se c'è un luogo; apre Mappe). Adesso dura al massimo **3 ore** dal suo
-  inizio; dopo, se non c'è una voce successiva, la card sparisce. Il tocco
-  apre la voce.
-- **Dopo**: riquadro `surfaceContainerLow`, raggio 16: le voci con orario
-  successive, poi "In giornata" con quelle senza orario; pulsante tonale
-  "Biglietto" se la voce ha documenti. Durante il viaggio, se oggi non ci sono
-  voci: "Niente in programma oggi" con "Aggiungi una voce".
-- **Da fare oggi**: voci di "Durante il viaggio" non fatte in scadenza oggi
-  o in ritardo (⚠ e `error`), con il cerchio da spuntare (la barra con Allega
-  e Annulla della Checklist), la graffetta se hanno documenti; il tocco apre
-  la voce. Vale anche prima e dopo il viaggio.
+Una sola pagina (`SingleChildScrollView`), dall'alto; titoli a 20 dai lati,
+card e blocchi di lista a 12 (`AppSpacing.block`), 8 tra un blocco e l'altro:
+- **Intestazione**: riga "mer 18 mar · Giorno 4 di 14" (`labelMedium`, 12 peso
+  600, `primary`: più piccola del mock per stare su una riga e lasciare Adesso
+  visibile sull'iPhone SE) e sotto il **titolo grande** (`PageTitle`): la tappa del
+  giorno; prima del viaggio la prima tappa, dopo l'ultima (la stessa del
+  radar: `TodayView.titleStop`). Senza tappa il titolo è il nome del viaggio, e
+  allora la barra in alto **non lo ripete** (`todayTitleIsTripProvider`,
+  letto da `TripShell` solo con la scheda Oggi attiva). Prima del viaggio
+  "Mancano N giorni" / "Manca 1 giorno", dopo "Viaggio concluso", al posto di
+  "Giorno N di M".
+- **Radar** della pioggia: card `surfaceContainer` raggio 28 con 8 di margine
+  interno; mappa con raggio 20 (`AppShapes.inset`), centrata sulla tappa del
+  titolo, animata. Sotto: pulsante ▶/⏸ quadrato-arrotondato 56 pieno
+  `primary` (`AppShapes.squareButton`), barra di avanzamento spessa 8 con
+  "−2 h" e "adesso", e "Apri in Windy" tonale a pillola. La mappa è alta 200
+  (su un iPhone SE con testo normale Adesso resta visibile senza scorrere);
+  140 con testo grande (scala > 1,3) o con uno schermo più basso di un iPhone
+  SE (meno di 667 punti). "Apri in Windy" sta sulla riga di ▶/⏸; con schermo
+  stretto (< 360) o testo grande va su una riga sua. Con due dita si muove la
+  mappa, con uno si scorre la pagina. Tappa senza posizione: "Aggiungi la
+  posizione della tappa" (apre la tappa). Nessuna tappa: niente radar.
+- **Card Adesso / Prossimo**: card `primary` raggio 28 (testi `onPrimary`):
+  etichetta "ADESSO · 10:00" (o "PROSSIMO · 10:00" prima della prima voce) in
+  una pillola `primaryContainer`, titolo `headlineSmall`, luogo, e il gruppo di
+  pulsanti uniti (`ActionButtonGroup`, `primaryContainer`/`onPrimaryContainer`)
+  "Apri il biglietto" (solo se la voce ha documenti; con più documenti si
+  sceglie) | "Indicazioni" (solo se c'è un luogo; apre Mappe). Adesso dura al
+  massimo **3 ore** dal suo inizio; dopo, se non c'è una voce successiva, la
+  card sparisce. Il tocco sulla card apre la voce.
+- **Dopo**: intestazione di sezione (`SectionHeader`) e un blocco di lista con
+  le voci con orario successive (orario in un riquadro `secondaryContainer`,
+  raggio 12), poi "In giornata" (`labelLarge`, `onSurfaceVariant`) con quelle
+  senza orario in un secondo blocco; pulsante tonale "Biglietto" se la voce ha
+  documenti. Durante il viaggio, se oggi non ci sono voci: "Niente in
+  programma oggi" con "Aggiungi una voce".
+- **Da fare oggi**: intestazione di sezione e blocco di lista con le voci di
+  "Durante il viaggio" non fatte in scadenza oggi o in ritardo (⚠ e `error`),
+  ognuna con la **`Checkbox`** di Material (`ChecklistCheckbox`: area di tocco
+  48, per VoiceOver il titolo della voce e "selezionata"; la spunta si vede per
+  200 ms, poi si salva e compare la barra con Allega e Annulla della
+  Checklist), la graffetta se hanno documenti; il tocco sulla riga apre la
+  voce. Vale anche prima e dopo il viaggio.
 - **Preparazione viaggio** (solo prima della partenza, dal primo giorno
   sparisce): tutte le voci di "Preparazione viaggio" non fatte, anche senza
   data; prima le scadute (⚠, dalla più vecchia), poi quelle con scadenza
-  (crescente), poi senza data nell'ordine della Checklist. Stesso titolo
-  (`titleMedium`) e stesse righe di Da fare oggi, subito sotto.
+  (crescente), poi senza data nell'ordine della Checklist. Stessa intestazione
+  e stesse righe di Da fare oggi, subito sotto.
 - **Stato vuoto** (nessuna tappa, voce o cosa da fare): intestazione, icona
   `wb_sunny_outlined` e "Niente per oggi"; durante il viaggio anche
   "Aggiungi una voce".
@@ -480,5 +496,6 @@ Icona grande (64) in `primary`, una frase in `bodyLarge` che dice cosa fare
 | Colore di una tappa | `lib/features/itinerary/ui/stop_colors.dart` |
 | Icona per tipo di voce, riga di voce | `lib/features/itinerary/ui/itinerary_item_tile.dart` |
 | Riga della checklist (cerchio, swipe), sezione richiudibile | `lib/features/checklist/ui/checklist_item_row.dart`, `checklist_section_view.dart` |
+| Casella da spuntare (`Checkbox` con attesa di 200 ms), per ora usata da Oggi | `lib/features/checklist/ui/checklist_checkbox.dart` |
 | Barra "completata" con Allega e Annulla | `lib/features/checklist/ui/checklist_done_bar.dart` |
 | Pagina Oggi, card Adesso, Dopo, Da fare oggi e Preparazione viaggio, radar | `lib/features/today/ui/` |

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/dates.dart';
+import 'package:tplanner/core/widgets/page_title.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
@@ -32,9 +33,10 @@ const _compactScreenHeight = 667.0;
 
 /// La scheda "Oggi": la giornata del viaggio in una pagina.
 ///
-/// Dall'alto: intestazione (data, giorno o conto alla rovescia, tappa),
-/// radar della pioggia, card Adesso/Prossimo, riquadro Dopo, Da fare oggi
-/// e (prima della partenza) Preparazione viaggio. Si aggiorna da sola a
+/// Dall'alto: riga della data (giorno o conto alla rovescia) e titolo
+/// grande con la tappa (vedi [TodayView.titleStop]), radar della pioggia,
+/// card Adesso/Prossimo, Dopo, Da fare oggi e (prima della partenza)
+/// Preparazione viaggio, queste ultime in blocchi di lista. Si aggiorna da sola a
 /// ogni cambio di minuto (todayTickProvider).
 class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key, required this.tripId});
@@ -46,8 +48,8 @@ class TodayScreen extends ConsumerStatefulWidget {
 }
 
 class _TodayScreenState extends ConsumerState<TodayScreen> {
-  /// Letto una volta sola: la spunta si salva dopo l'animazione del
-  /// cerchio, quando la pagina potrebbe essere già chiusa.
+  /// Letto una volta sola: la spunta si salva dopo l'animazione della
+  /// casella, quando la pagina potrebbe essere già chiusa.
   late final ChecklistRepository _repo;
 
   String get _tripId => widget.tripId;
@@ -141,8 +143,17 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final compact =
         MediaQuery.textScalerOf(context).scale(1) > 1.3 ||
         MediaQuery.sizeOf(context).height < _compactScreenHeight;
+    // Radar e Adesso sono card: 12 ai lati come i blocchi di lista.
+    Widget card(Widget child) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.block),
+      child: child,
+    );
     final sections = <Widget>[
-      _Header(view: view, now: now, tripTitle: trip?.title ?? ''),
+      _Header(
+        view: view,
+        now: now,
+        title: view.titleStop?.name ?? trip?.title ?? '',
+      ),
       if (view.isEmpty)
         _EmptyToday(
           onAdd: view.phase == TodayPhase.during
@@ -150,17 +161,21 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               : null,
         ),
       if (radarStop != null)
-        RadarCard(
-          stop: radarStop,
-          mapHeight: compact ? _radarHeightCompact : _radarHeight,
-          onAddPosition: () => context.go('$_base/stops/${radarStop.id}'),
+        card(
+          RadarCard(
+            stop: radarStop,
+            mapHeight: compact ? _radarHeightCompact : _radarHeight,
+            onAddPosition: () => context.go('$_base/stops/${radarStop.id}'),
+          ),
         ),
       if (current != null)
-        TodayNowCard(
-          tripId: _tripId,
-          current: current,
-          documents: itemDocs[current.item.id],
-          onTap: () => openItem(current.item),
+        card(
+          TodayNowCard(
+            tripId: _tripId,
+            current: current,
+            documents: itemDocs[current.item.id],
+            onTap: () => openItem(current.item),
+          ),
         ),
       if (hasLater)
         TodayLaterBox(
@@ -179,14 +194,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     // La pagina è corta: niente lista "pigra", così il radar non viene
     // smontato (e la sua animazione ripartita) scorrendo.
     return SingleChildScrollView(
-      // Margini un po' più stretti del solito in alto e tra i blocchi:
-      // su un iPhone SE radar e Adesso devono entrare senza scorrere.
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        8,
-        AppSpacing.page,
-        AppSpacing.page,
-      ),
+      // Ogni blocco ha i suoi margini ai lati (20 i titoli, 12 card e
+      // blocchi di lista); tra i blocchi solo 8: su un iPhone SE radar e
+      // Adesso devono entrare senza scorrere.
+      padding: const EdgeInsets.only(bottom: AppSpacing.page),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
@@ -199,19 +210,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       context.go('$_base/items/new?date=${formatDayParam(now)}');
 }
 
-/// Intestazione: "mer 18 mar · Giorno 4 di 14" (o il conto alla rovescia,
-/// o "Viaggio concluso") e, sotto, la tappa di oggi o il titolo del
-/// viaggio.
+/// Intestazione: la riga "mer 18 mar · Giorno 4 di 14" (o il conto alla
+/// rovescia, o "Viaggio concluso"), 12 peso 600 `primary`, e sotto il
+/// titolo grande ([PageTitle]): la tappa del giorno o, senza tappe, il
+/// nome del viaggio.
 class _Header extends StatelessWidget {
-  const _Header({
-    required this.view,
-    required this.now,
-    required this.tripTitle,
-  });
+  const _Header({required this.view, required this.now, required this.title});
 
   final TodayView view;
   final DateTime now;
-  final String tripTitle;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -225,18 +233,24 @@ class _Header extends StatelessWidget {
       TodayPhase.during => l10n.itineraryDayOf(view.dayNumber!, view.totalDays),
     };
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.todayHeaderLine(DateFormat.MMMEd(locale).format(now), status),
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+          child: Text(
+            l10n.todayHeaderLine(DateFormat.MMMEd(locale).format(now), status),
+            // 12 e non 14 come nel mock: su un iPhone SE la riga deve
+            // stare su una sola riga anche con testo un po' più largo,
+            // altrimenti Adesso finisce sotto il bordo.
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0,
+              color: theme.colorScheme.primary,
+            ),
           ),
         ),
-        Text(
-          view.stop?.name ?? tripTitle,
-          style: theme.textTheme.headlineSmall,
-        ),
+        // Sotto il titolo bastano 4: poi c'è lo stacco tra i blocchi.
+        PageTitle(title, padding: const EdgeInsets.fromLTRB(20, 0, 20, 4)),
       ],
     );
   }

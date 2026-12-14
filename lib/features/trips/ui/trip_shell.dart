@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/widgets/app_navigation_bar.dart';
 import 'package:tplanner/core/widgets/round_back_button.dart';
+import 'package:tplanner/features/today/data/today_providers.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
@@ -13,6 +14,8 @@ const tripTabPaths = ['today', 'itinerary', 'checklist', 'expenses', 'more'];
 
 /// Cornice comune alle schermate di un viaggio:
 /// barra in alto con il nome del viaggio e barra in basso con le schede.
+/// Su Oggi, se il titolo grande è già il nome del viaggio (nessuna tappa da
+/// mostrare), la barra in alto non lo ripete.
 class TripShell extends ConsumerWidget {
   const TripShell({
     super.key,
@@ -38,6 +41,13 @@ class TripShell extends ConsumerWidget {
       );
     }
 
+    // Su Oggi, se il titolo grande è già il nome del viaggio (viaggio senza
+    // tappe), la barra non lo ripete. La vista di Oggi si ascolta solo
+    // mentre Oggi è la scheda attiva.
+    final hideTitle =
+        navigationShell.currentIndex == tripTabPaths.indexOf('today') &&
+        ref.watch(todayTitleIsTripProvider(tripId));
+
     return Scaffold(
       appBar: AppBar(
         // Indietro tondo (verso "I miei viaggi"): le schermate del viaggio
@@ -46,9 +56,7 @@ class TripShell extends ConsumerWidget {
         leading: (ModalRoute.of(context)?.impliesAppBarDismissal ?? false)
             ? const RoundBackButton()
             : null,
-        // Widget a parte: la scheda Oggi potrà nasconderlo quando il
-        // titolo grande ripete già il nome del viaggio.
-        title: _TripTitle(trip: trip.value),
+        title: hideTitle ? null : _TripTitle(trip: trip.value),
       ),
       body: navigationShell,
       bottomNavigationBar: AppNavigationBar(
