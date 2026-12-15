@@ -357,7 +357,7 @@ void main() {
         '/trips/$tripId/today/documents/$docId',
       );
 
-      await tester.tap(find.byType(BackButton).hitTestable());
+      await tester.tap(find.byType(RoundBackButton).hitTestable());
       await settleIo(tester);
       expect(find.byType(DocumentViewerScreen), findsNothing);
       expect(find.byType(TodayScreen), findsOneWidget);
@@ -425,7 +425,7 @@ void main() {
         '/trips/$tripId/today/documents/$docId',
       );
 
-      await tester.tap(find.byType(BackButton).hitTestable());
+      await tester.tap(find.byType(RoundBackButton).hitTestable());
       await settleIo(tester);
       expect(find.byType(DocumentViewerScreen), findsNothing);
       expect(find.byType(ItemFormScreen), findsOneWidget);

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/core/widgets/page_title.dart';
 import 'package:tplanner/core/widgets/placeholder_view.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
@@ -11,9 +12,16 @@ class ExpensesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PlaceholderView(
-      icon: Icons.payments_outlined,
-      title: AppLocalizations.of(context).tabExpenses,
+    final title = AppLocalizations.of(context).tabExpenses;
+    // Titolo grande di pagina principale; il segnaposto sta nel resto.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PageTitle(title),
+        Expanded(
+          child: PlaceholderView(icon: Icons.payments_outlined, title: title),
+        ),
+      ],
     );
   }
 }

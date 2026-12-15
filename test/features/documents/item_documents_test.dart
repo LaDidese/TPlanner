@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/app/app.dart';
 import 'package:tplanner/app/router.dart';
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
@@ -181,7 +182,7 @@ void main() {
           startsWith('/trips/$tripId/itinerary/documents/'),
         );
 
-        await tester.tap(find.byType(BackButton));
+        await tester.tap(find.byType(RoundBackButton));
         await settleIo(tester);
 
         expect(find.byType(DocumentViewerScreen), findsNothing);
@@ -306,11 +307,11 @@ void main() {
         locationOf(tester, find.byType(DocumentFormScreen)),
         '/trips/$tripId/itinerary/documents/$docId/edit',
       );
-      await tester.tap(find.byType(CloseButton).last);
+      await tester.tap(find.byType(RoundBackButton).last);
       await settleIo(tester);
       expect(find.byType(DocumentViewerScreen), findsOneWidget);
 
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.byType(RoundBackButton));
       await settleIo(tester);
       expect(find.byType(ItemFormScreen), findsOneWidget);
       await closeDatabase(tester, db.close);

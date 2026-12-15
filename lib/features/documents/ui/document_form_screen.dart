@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/dates.dart';
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
@@ -521,7 +522,8 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: const CloseButton(),
+        // Una X tonda: si chiude senza salvare.
+        leading: const RoundBackButton.close(),
         title: Text(_isEdit ? l10n.documentEdit : l10n.documentNew),
         actions: [
           TextButton(
@@ -553,7 +555,11 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                   const SizedBox(height: 8),
                   _checklistField(l10n),
                   const SizedBox(height: 32),
+                  // "Salva" pieno a tutta larghezza, alto 48.
                   FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
                     onPressed: canSave ? _save : null,
                     icon: const Icon(Icons.check),
                     label: Text(l10n.formSave),
@@ -561,6 +567,9 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                   if (_isEdit) ...[
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                      ),
                       onPressed: _saving ? null : _replaceFile,
                       icon: const Icon(Icons.swap_horiz),
                       label: Text(l10n.documentReplaceFile),

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/documents/data/document_file_store.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
@@ -380,6 +381,7 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const RoundBackButton(),
         title: doc == null ? null : Text(doc.title),
         actions: [
           if (fileShown)

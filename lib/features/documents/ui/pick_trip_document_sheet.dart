@@ -56,7 +56,7 @@ Future<Document?> showDocumentChoiceSheet(
                     children: [
                       for (final doc in documents)
                         ListTile(
-                          leading: Icon(documentKindIcon(doc.kind), size: 20),
+                          leading: DocumentIconSquare(kind: doc.kind),
                           title: Text(doc.title),
                           subtitle: Text(
                             places[doc.id] ??

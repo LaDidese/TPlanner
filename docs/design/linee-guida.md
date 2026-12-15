@@ -176,9 +176,10 @@ destra, 16 px sopra la barra in basso. Tutto dal tema: basta
   modificando, un `TextButton` "Elimina" in `error`. Prima di eliminare si chiede
   conferma con un `AlertDialog`.
 - Nel modulo di una voce già salvata, prima di "Salva", la sezione **Documenti**:
-  etichetta `labelLarge`, una riga per documento collegato (icona del tipo,
+  etichetta `labelLarge`, una riga per documento collegato (icona del tipo nel quadrato,
   titolo; tocco → visualizzatore; a destra `IconButton` "Scollega" con
-  `link_off`) e il `TextButton` "Allega documento" con la graffetta, che apre il
+  `link_off`), le righe in un `ListBlock` con l'icona del tipo nel quadrato
+  `tertiaryContainer` come in Altro → Documenti, l'etichetta in `onSurfaceVariant` e il `TextButton` "Allega documento" con la graffetta, che apre il
   foglio "Da File" / "Da Foto" / "Già nel viaggio". Collegare e scollegare valgono
   subito, senza "Salva". Nel modulo di una voce nuova la sezione non c'è.
 
@@ -277,17 +278,31 @@ almeno un documento collegato: con uno lo apre subito, con più apre un foglio i
 basso con i documenti (icona del tipo, titolo, "PDF"/"Immagine") per scegliere.
 
 ### Altro → Documenti
-- Elenco di righe (`ListTile`): icona del tipo a sinistra, titolo e, se il
+- Barra con il solo indietro tondo (`RoundBackButton`) e **titolo grande**
+  "Documenti" (`PageTitle`) in cima alla pagina, che scorre con l'elenco.
+- Documenti in un **`ListBlock`** (margine laterale `AppSpacing.block`): righe
+  (`ListTile`) con l'icona del tipo in un quadrato 48 px `tertiaryContainer`
+  (`DocumentIconSquare`, raggio `AppShapes.medium`, icona `onTertiaryContainer`),
+  titolo e, se il
   documento è collegato a una voce, sottotitolo "Giorno 2 · Treno" (stesso
   formato nel foglio "Già nel viaggio"). Se non è collegato all'itinerario ma a
   una voce della checklist ancora viva, il sottotitolo è "Checklist · titolo"
   (il collegamento all'itinerario vince).
 - FAB **esteso** "Aggiungi documento" in basso a destra (c'è solo se l'elenco
   non è vuoto, con 96 px di spazio in fondo alla lista).
-- Stato vuoto: icona grande, frase in `onSurfaceVariant` e `FilledButton` con
-  lo stesso comando.
+- Stato vuoto: sotto il titolo grande, icona grande, frase in
+  `onSurfaceVariant` e `FilledButton` con lo stesso comando.
+- Fogli dal basso ("Da File" / "Da Foto" / "Già nel viaggio", scelta del
+  biglietto): raggio 28 dal tema; le righe dei documenti hanno lo stesso
+  quadrato `tertiaryContainer` dell'elenco.
+- Spese (segnaposto): solo il titolo grande "Spese" sopra il segnaposto di
+  prima.
 
 ### Modulo del documento
+- Come ogni modulo (§ Moduli): X tonda (`RoundBackButton.close`) a sinistra,
+  titolo e "Salva" a destra nella barra; in fondo `FilledButton` "Salva" a tutta
+  larghezza alto 48, in modifica `OutlinedButton` "Sostituisci file" (alto 48) e
+  `TextButton` "Elimina" in `error`.
 - Titolo, menu "Voce collegata" (voce dell'itinerario) e sotto il menu
   "Voce della checklist", costruito allo stesso modo (`isExpanded`, testi su una
   riga con i puntini): "Nessuna" e poi le voci del viaggio raggruppate per
@@ -302,6 +317,8 @@ basso con i documenti (icona del tipo, titolo, "PDF"/"Immagine") per scegliere.
   resta com'è.
 
 ### Visualizzatore di documenti
+- Barra con l'indietro tondo (`RoundBackButton`) a sinistra e il titolo del
+  documento; dei pulsanti cambia solo l'aspetto dato dal tema.
 - A tutto schermo: immagine con zoom (`InteractiveViewer`) o PDF a pagine. Nella
   barra, a destra, "Mostra QR" (`qr_code_2`; da attivo l'icona selezionata
   `brightness_high`, luminosità al massimo) e "Modifica" (`edit_outlined`).

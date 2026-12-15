@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:tplanner/core/database/app_database.dart';
+import 'package:tplanner/core/widgets/list_block.dart';
 import 'package:tplanner/core/widgets/text_validation.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
@@ -206,19 +207,32 @@ class ItemDocumentsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l10n.itemDocuments, style: theme.textTheme.labelLarge),
-        const SizedBox(height: 4),
-        for (final doc in linked)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(documentKindIcon(doc.kind), size: 20),
-            title: Text(doc.title),
-            onTap: () => context.push('$_base/${doc.id}'),
-            trailing: IconButton(
-              icon: const Icon(Icons.link_off),
-              tooltip: l10n.itemDocumentsUnlink,
-              onPressed: () => _link(context, ref, null, doc),
-            ),
+        Text(
+          l10n.itemDocuments,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (linked.isNotEmpty)
+          ListBlock(
+            children: [
+              for (final doc in linked)
+                ListTile(
+                  contentPadding: const EdgeInsetsDirectional.only(
+                    start: 16,
+                    end: 4,
+                  ),
+                  leading: DocumentIconSquare(kind: doc.kind),
+                  title: Text(doc.title),
+                  onTap: () => context.push('$_base/${doc.id}'),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.link_off),
+                    tooltip: l10n.itemDocumentsUnlink,
+                    onPressed: () => _link(context, ref, null, doc),
+                  ),
+                ),
+            ],
           ),
         Align(
           alignment: AlignmentDirectional.centerStart,

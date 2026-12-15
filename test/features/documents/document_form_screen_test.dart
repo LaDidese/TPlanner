@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
@@ -412,7 +413,7 @@ void main() {
     await openForm(tester, documentId: id);
 
     await chooseChecklist(tester, 'Nessuna');
-    await tester.tap(find.byType(CloseButton));
+    await tester.tap(find.byType(RoundBackButton));
     await settleIo(tester);
 
     expect(find.text('Pagina sotto'), findsOneWidget);

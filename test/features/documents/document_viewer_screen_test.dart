@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/features/documents/data/document_file_store.dart';
@@ -201,7 +202,7 @@ void main() {
 
     await tester.tap(qrButton());
     await tester.pump();
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.byType(RoundBackButton));
     await settle(tester);
 
     expect(find.text('Pagina sotto'), findsOneWidget);

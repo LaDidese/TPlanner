@@ -3,8 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/dates.dart';
+import 'package:tplanner/core/widgets/list_block.dart';
+import 'package:tplanner/core/widgets/page_title.dart';
+import 'package:tplanner/core/widgets/round_back_button.dart';
 import 'package:tplanner/features/checklist/data/checklist_providers.dart';
 import 'package:tplanner/features/documents/data/document_providers.dart';
 import 'package:tplanner/features/documents/ui/add_document_sheet.dart';
@@ -124,11 +128,20 @@ class DocumentsScreen extends ConsumerWidget {
     final Widget body;
     if (documents.hasError || view.hasError) {
       final error = documents.hasError ? documents.error : view.error;
-      body = Center(child: Text(error.toString()));
+      body = _UnderTitle(
+        title: l10n.moreDocuments,
+        child: Center(child: Text(error.toString())),
+      );
     } else if (!documents.hasValue || !view.hasValue) {
-      body = const Center(child: CircularProgressIndicator());
+      body = _UnderTitle(
+        title: l10n.moreDocuments,
+        child: const Center(child: CircularProgressIndicator()),
+      );
     } else if (documents.requireValue.isEmpty) {
-      body = _EmptyDocuments(onAdd: () => _add(context));
+      body = _UnderTitle(
+        title: l10n.moreDocuments,
+        child: _EmptyDocuments(onAdd: () => _add(context)),
+      );
     } else {
       final itineraryView = view.requireValue;
       final entries = itineraryView == null
@@ -139,21 +152,31 @@ class DocumentsScreen extends ConsumerWidget {
           : sortDocuments(documents.requireValue, itineraryView);
       body = ListView(
         // Spazio in fondo: il FAB non copre l'ultima riga.
-        padding: const EdgeInsets.only(bottom: 96),
+        padding: const EdgeInsets.only(bottom: AppSpacing.fabClearance),
         children: [
-          for (final entry in entries)
-            _DocumentTile(
-              entry: entry,
-              checklistTitle: checklistTitles[entry.document.checklistItemId],
-              onTap: () => context.push('$_base/${entry.document.id}'),
+          // Titolo grande della pagina (la barra ha solo l'indietro).
+          PageTitle(l10n.moreDocuments),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.block),
+            child: ListBlock(
+              children: [
+                for (final entry in entries)
+                  _DocumentTile(
+                    entry: entry,
+                    checklistTitle:
+                        checklistTitles[entry.document.checklistItemId],
+                    onTap: () => context.push('$_base/${entry.document.id}'),
+                  ),
+              ],
             ),
+          ),
         ],
       );
     }
 
     final hasDocuments = documents.value?.isNotEmpty ?? false;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.moreDocuments)),
+      appBar: AppBar(leading: const RoundBackButton()),
       body: body,
       floatingActionButton: hasDocuments
           ? FloatingActionButton.extended(
@@ -162,6 +185,26 @@ class DocumentsScreen extends ConsumerWidget {
               label: Text(l10n.documentsAdd),
             )
           : null,
+    );
+  }
+}
+
+/// Titolo grande con sotto lo stato della pagina (vuota, in caricamento,
+/// errore), che occupa il resto dello schermo.
+class _UnderTitle extends StatelessWidget {
+  const _UnderTitle({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PageTitle(title),
+        Expanded(child: child),
+      ],
     );
   }
 }
@@ -177,7 +220,7 @@ class _EmptyDocuments extends StatelessWidget {
     final theme = Theme.of(context);
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(AppSpacing.page * 2),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -227,7 +270,8 @@ class _DocumentTile extends StatelessWidget {
     );
 
     return ListTile(
-      leading: Icon(documentKindIcon(entry.document.kind), size: 20),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      leading: DocumentIconSquare(kind: entry.document.kind),
       title: Text(entry.document.title),
       subtitle: subtitle == null
           ? null
