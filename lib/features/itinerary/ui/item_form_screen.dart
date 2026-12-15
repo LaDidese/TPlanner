@@ -135,6 +135,7 @@ class _ItemFormScreenState extends ConsumerState<ItemFormScreen> {
     final picked = await showDatePicker(
       context: context,
       calendarDelegate: const AppCalendarDelegate(),
+      builder: AppTheme.datePickerBuilder,
       initialDate: _local(_date),
       firstDate: _local(first),
       lastDate: _local(last),

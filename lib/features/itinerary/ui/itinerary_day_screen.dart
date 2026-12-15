@@ -399,7 +399,12 @@ class _DayPage extends StatelessWidget {
         if (day.untimed.isNotEmpty) ...[
           SectionHeader(
             l10n.itineraryUntimed,
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              SectionHeader.blockStart,
+              8,
+              8,
+              0,
+            ),
           ),
           block(day.untimed),
         ],

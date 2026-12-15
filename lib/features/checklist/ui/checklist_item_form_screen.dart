@@ -135,6 +135,7 @@ class _ChecklistItemFormScreenState
     final picked = await showDatePicker(
       context: context,
       calendarDelegate: const AppCalendarDelegate(),
+      builder: AppTheme.datePickerBuilder,
       initialDate: _local(initial),
       firstDate: _local(first),
       lastDate: _local(last),

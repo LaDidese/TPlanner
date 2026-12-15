@@ -33,7 +33,8 @@ class DateSlashFormatter extends TextInputFormatter {
 /// (gregoriano) con in più le barre automatiche quando si scrive la data.
 ///
 /// Va passato come `calendarDelegate:` a ogni showDatePicker e
-/// showDateRangePicker.
+/// showDateRangePicker, insieme a `builder: AppTheme.datePickerBuilder`
+/// (campi da tastiera con il bordo).
 class AppCalendarDelegate extends GregorianCalendarDelegate {
   const AppCalendarDelegate();
 

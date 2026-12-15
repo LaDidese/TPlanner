@@ -264,6 +264,48 @@ void main() {
       await closeDb(tester);
     });
 
+    testWidgets('"Nessuna voce" parte a 20, come il nome della categoria', (
+      tester,
+    ) async {
+      await prepareData(tester);
+      await tester.runAsync(
+        () => ChecklistRepository(db).deleteItem(ids['Ombrello']!),
+      );
+      await pumpScreen(tester, ChecklistScreen(tripId: tripId));
+      final empty = find.text('Nessuna voce');
+      expect(empty, findsOneWidget);
+      final headerX = tester.getTopLeft(find.text(_during)).dx;
+      expect(headerX, SectionHeader.inset);
+      expect(tester.getTopLeft(empty).dx, headerX);
+      await closeDb(tester);
+    });
+
+    testWidgets('voce fatta: per VoiceOver la casella è selezionata', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await prepareData(tester);
+      await pumpScreen(tester, ChecklistScreen(tripId: tripId));
+      await tester.tap(find.text('Completata (1)'));
+      await settle(tester);
+      expect(
+        tester.getSemantics(
+          find.descendant(
+            of: rowOf('Passaporto'),
+            matching: find.byType(Checkbox),
+          ),
+        ),
+        isSemantics(
+          label: 'Passaporto',
+          hasCheckedState: true,
+          isChecked: true,
+          hasTapAction: true,
+        ),
+      );
+      semantics.dispose();
+      await closeDb(tester);
+    });
+
     testWidgets('intestazione chiusa: resta il contatore, a 320 px e 1,5×', (
       tester,
     ) async {

@@ -91,7 +91,7 @@ final todayViewProvider = Provider.family<AsyncValue<TodayView?>, String>((
 });
 
 /// True se il titolo grande di Oggi è il nome del viaggio (nessuna tappa da
-/// mostrare): la barra in alto del viaggio (`TripShell`) allora non lo
+/// mostrare oggi: viaggio senza tappe o giorno senza tappa): la barra in alto del viaggio (`TripShell`) allora non lo
 /// ripete. False finché la vista non è pronta (parametro: tripId).
 final todayTitleIsTripProvider = Provider.family<bool, String>((ref, tripId) {
   final view = ref.watch(todayViewProvider(tripId)).value;

@@ -143,6 +143,7 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
     final picked = await showDateRangePicker(
       context: context,
       calendarDelegate: const AppCalendarDelegate(),
+      builder: AppTheme.datePickerBuilder,
       firstDate: first,
       lastDate: last,
       initialDateRange: current,

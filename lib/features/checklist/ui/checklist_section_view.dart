@@ -4,6 +4,7 @@ import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/widgets/list_block.dart';
 import 'package:tplanner/core/widgets/page_title.dart';
+import 'package:tplanner/core/widgets/pill_label.dart';
 import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/data/checklist_view.dart';
 import 'package:tplanner/features/checklist/ui/checklist_category_label.dart';
@@ -122,6 +123,10 @@ class ChecklistSectionView extends StatelessWidget {
   }
 }
 
+/// Margine ai lati dell'intestazione della categoria (l'area del tocco);
+/// il nome dentro parte comunque a [SectionHeader.inset].
+const double _headerOuter = 4;
+
 /// Intestazione di una categoria: nome 18/700 ([SectionHeader]) con il
 /// contatore "fatte/totali" in un chip `secondaryContainer` e la freccia
 /// (▾ aperta, ▸ chiusa); sotto, in piccolo, il modo di ordinare ("per
@@ -151,7 +156,11 @@ class ChecklistSectionHeader extends StatelessWidget {
     final manual = section.category.sortModeValue == ChecklistSortMode.manual;
     final name = checklistCategoryLabel(l10n, section.category);
     return Padding(
-      padding: const EdgeInsets.only(left: 4, right: 4, top: 8),
+      padding: const EdgeInsets.only(
+        left: _headerOuter,
+        right: _headerOuter,
+        top: 8,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -183,18 +192,21 @@ class ChecklistSectionHeader extends StatelessWidget {
                     SectionHeader(
                       name,
                       padding: const EdgeInsetsDirectional.only(
-                        start: 16,
+                        start: SectionHeader.inset - _headerOuter,
                         end: 4,
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         spacing: 4,
                         children: [
-                          _CounterChip(
+                          // Il contatore "3/8" in una pillola.
+                          PillLabel(
                             l10n.checklistProgress(
                               section.doneCount,
                               section.totalCount,
                             ),
+                            background: colors.secondaryContainer,
+                            foreground: colors.onSecondaryContainer,
                           ),
                           Icon(
                             collapsed ? Icons.chevron_right : Icons.expand_more,
@@ -206,7 +218,7 @@ class ChecklistSectionHeader extends StatelessWidget {
                     ),
                     Padding(
                       padding: const EdgeInsetsDirectional.only(
-                        start: 16,
+                        start: SectionHeader.inset - _headerOuter,
                         end: 4,
                         bottom: 8,
                       ),
@@ -246,37 +258,6 @@ class ChecklistSectionHeader extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Il contatore "3/8" in un chip a pillola `secondaryContainer`, con le
-/// cifre tabulari.
-class _CounterChip extends StatelessWidget {
-  const _CounterChip(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: colors.secondaryContainer,
-        shape: const StadiumBorder(),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Text(
-          text,
-          maxLines: 1,
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: colors.onSecondaryContainer,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
       ),
     );
   }
@@ -338,10 +319,11 @@ class _EmptySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
+      // Parte dove parte il nome della categoria.
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        SectionHeader.inset,
         4,
-        AppSpacing.page,
+        SectionHeader.inset,
         12,
       ),
       child: Text(

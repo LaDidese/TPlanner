@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tplanner/app/theme.dart';
+
 /// Titolo grande della pagina (36/44, peso 700), sotto la barra in alto.
 ///
 /// Sta dentro il contenuto, quindi scorre con lui. Si usa solo sulle pagine
@@ -31,13 +33,30 @@ class PageTitle extends StatelessWidget {
 /// viaggio"): 18/24, peso 700, `onSurface`, alta almeno 48.
 ///
 /// [trailing] va a destra (es. il contatore "3/8" o un menu).
+///
+/// Il testo parte a [inset] (20) dal bordo dello schermo, allineato a
+/// [PageTitle]. **Regola:** se l'intestazione sta dentro un genitore che ha
+/// già il margine dei blocchi di lista (`AppSpacing.block`, 12) ai lati, si
+/// usa [SectionHeader.inBlock], che toglie quel margine dal proprio; un
+/// `padding` scritto a mano deve partire da [blockStart].
 class SectionHeader extends StatelessWidget {
   const SectionHeader(
     this.text, {
     super.key,
     this.trailing,
-    this.padding = const EdgeInsets.fromLTRB(20, 0, 12, 0),
+    this.padding = const EdgeInsetsDirectional.fromSTEB(inset, 0, 12, 0),
   });
+
+  /// Intestazione dentro un genitore con `AppSpacing.block` ai lati: il
+  /// testo resta a [inset] dal bordo dello schermo.
+  const SectionHeader.inBlock(this.text, {super.key, this.trailing})
+    : padding = const EdgeInsetsDirectional.only(start: blockStart);
+
+  /// Distanza del testo dal bordo dello schermo, come [PageTitle].
+  static const double inset = 20;
+
+  /// Margine di partenza dentro un genitore con `AppSpacing.block` ai lati.
+  static const double blockStart = inset - AppSpacing.block;
 
   final String text;
   final Widget? trailing;

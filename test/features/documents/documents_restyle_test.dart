@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
+import 'package:tplanner/core/widgets/icon_square.dart';
 import 'package:tplanner/core/widgets/list_block.dart';
 import 'package:tplanner/core/widgets/page_title.dart';
 import 'package:tplanner/core/widgets/round_back_button.dart';
@@ -146,8 +147,7 @@ void main() {
   }
 
   Color? squareColor(WidgetTester tester, Finder square) {
-    final box = tester.widget<Container>(square).decoration! as BoxDecoration;
-    return box.color;
+    return tester.widget<IconSquare>(square).background;
   }
 
   dbTest('elenco: titolo grande, blocco e icone tertiaryContainer, '
@@ -358,6 +358,8 @@ void main() {
     await prepare(tester);
     await pumpNarrow(tester, ExpensesScreen(tripId: tripId));
     expect(find.widgetWithText(PageTitle, 'Spese'), findsOneWidget);
+    // "Spese" una volta sola: il segnaposto non ripete il titolo.
+    expect(find.text('Spese'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

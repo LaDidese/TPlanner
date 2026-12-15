@@ -212,7 +212,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
 /// Intestazione: la riga "mer 18 mar · Giorno 4 di 14" (o il conto alla
 /// rovescia, o "Viaggio concluso"), 12 peso 600 `primary`, e sotto il
-/// titolo grande ([PageTitle]): la tappa del giorno o, senza tappe, il
+/// titolo grande ([PageTitle]): la tappa del giorno o, se oggi non c'è
+/// nessuna tappa da mostrare (viaggio senza tappe o giorno senza tappa), il
 /// nome del viaggio.
 class _Header extends StatelessWidget {
   const _Header({required this.view, required this.now, required this.title});

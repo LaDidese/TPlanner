@@ -66,6 +66,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
     final picked = await showDatePicker(
       context: context,
       calendarDelegate: const AppCalendarDelegate(),
+      builder: AppTheme.datePickerBuilder,
       initialDate: local(days.contains(today) ? today : days.first),
       firstDate: local(days.first),
       lastDate: local(days.last),

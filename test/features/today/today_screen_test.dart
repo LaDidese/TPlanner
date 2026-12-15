@@ -20,6 +20,7 @@ import 'package:tplanner/core/widgets/app_navigation_bar.dart';
 import 'package:tplanner/core/widgets/button_group.dart';
 import 'package:tplanner/core/widgets/list_block.dart';
 import 'package:tplanner/core/widgets/page_title.dart';
+import 'package:tplanner/core/widgets/pill_label.dart';
 import 'package:tplanner/features/checklist/data/checklist_repository.dart';
 import 'package:tplanner/features/checklist/data/checklist_tables.dart';
 import 'package:tplanner/features/checklist/ui/checklist_item_form_screen.dart';
@@ -962,6 +963,28 @@ void main() {
       expect(barTitle('Lazio'), findsOneWidget);
       await closeDb(tester);
     });
+    testWidgets('giorno senza tappa durante il viaggio: il nome del viaggio, '
+        'e la barra non lo ripete', (tester) async {
+      await createTrip(tester);
+      await addStop(
+        tester,
+        name: 'Roma',
+        arrival: DateTime(2027, 3, 15),
+        departure: DateTime(2027, 3, 17),
+      );
+      await addStop(
+        tester,
+        name: 'Firenze',
+        arrival: DateTime(2027, 3, 22),
+        departure: DateTime(2027, 3, 28),
+      );
+      await openApp(tester, DateTime(2027, 3, 19, 10, 30));
+
+      expect(find.widgetWithText(PageTitle, 'Lazio'), findsOneWidget);
+      expect(barTitle('Lazio'), findsNothing);
+      expect(find.text('Lazio'), findsOneWidget);
+      await closeDb(tester);
+    });
   });
 
   group('aspetto', () {
@@ -1024,6 +1047,26 @@ void main() {
         );
         expect(now.color, colors.primary);
         expect(radiusOf(now), BorderRadius.circular(28));
+        // L'etichetta "ADESSO · 10:00" è la pillola comune, con spazio
+        // sopra e sotto il testo.
+        final pill = find.descendant(
+          of: find.byType(TodayNowCard),
+          matching: find.byType(PillLabel),
+        );
+        expect(pill, findsOneWidget);
+        expect(
+          tester.widget<PillLabel>(pill).background,
+          colors.primaryContainer,
+        );
+        expect(
+          tester.widget<PillLabel>(pill).foreground,
+          colors.onPrimaryContainer,
+        );
+        final pillText = find.descendant(of: pill, matching: find.byType(Text));
+        expect(
+          tester.getTopLeft(pillText).dy - tester.getTopLeft(pill).dy,
+          greaterThan(0),
+        );
         final group = find.descendant(
           of: find.byType(TodayNowCard),
           matching: find.byType(ActionButtonGroup),

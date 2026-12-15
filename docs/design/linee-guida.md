@@ -62,7 +62,7 @@ mano nelle schermate.
 | Nome del viaggio nella barra in alto (dentro un viaggio) | `titleMedium` (16, peso 600), `onSurfaceVariant` |
 | Titolo di una riga | `titleMedium` (16, peso 600); è già il titolo dei `ListTile` |
 | Testo secondario (luogo, date) | `bodyMedium` (14), `onSurfaceVariant` |
-| Etichette di pulsanti e chip | `labelLarge` (14, peso 600); nei gruppi di pulsanti 15 |
+| Etichette di pulsanti e chip | `labelLarge` (14, peso 600); nei gruppi di pulsanti 15; nelle etichette a pillola (`PillLabel`) `labelMedium` (12/16) peso 700, perché la card Adesso deve stare su un iPhone SE |
 | Orari e importi | come gli altri, con **cifre tabulari** (`FontFeature.tabularFigures()`), così si allineano in colonna |
 
 Pesi del tema: display e headline 700, `titleLarge` 700, `titleMedium` e
@@ -124,7 +124,10 @@ sopra i componenti Material.
 | `ActionButtonGroup(actions: [ButtonGroupAction(...)])` | Pulsanti uniti con azioni ("Biglietto \| Indicazioni"), tonali o con i colori passati |
 | `ChoiceButtonGroup<T>(choices:, selected:, onChanged:)` | Pulsanti uniti a scelta singola, al posto del `SegmentedButton`; per VoiceOver quello scelto è "selezionato" |
 | `PageTitle('Checklist')` | Titolo grande della pagina, sotto la barra, scorre con il contenuto |
-| `SectionHeader('Dopo', trailing: ...)` | Intestazione di sezione 18/24, peso 700 |
+| `SectionHeader('Dopo', trailing: ...)` | Intestazione di sezione 18/24, peso 700; il testo parte a 20 dal bordo come `PageTitle` (`SectionHeader.inset`). **Dentro un genitore con `AppSpacing.block` ai lati** si usa `SectionHeader.inBlock(...)` (un `padding` a mano parte da `SectionHeader.blockStart`, 8) |
+| `PillLabel('Fra 17 giorni', background:, foreground:)` | Etichetta a pillola alta 20: `labelMedium` peso 700, cifre tabulari, 10 ai lati e 2 sopra e sotto, una riga. Stato del viaggio in evidenza, "ADESSO · 10:00", contatore "3/8" |
+| `IconSquare(icon, background:, foreground:)` | Icona in un quadrato da 48, raggio 12 (`AppShapes.medium`): viaggi nell'elenco, documenti (`DocumentIconSquare`) |
+| `AppTheme.datePickerBuilder` | Da passare come `builder:` a ogni `showDatePicker` / `showDateRangePicker`: i campi da tastiera hanno il bordo (con i campi pieni del tema sparirebbero nella finestra) |
 | `AppNavigationBar` | Barra in basso (sotto) |
 | `RoundBackButton()` / `RoundBackButton.close()` | Indietro tondo 48 px su `surfaceContainer`; la X dei moduli |
 
@@ -136,7 +139,8 @@ negli stessi casi della freccia automatica di `AppBar`) e **nome del
 viaggio** piccolo (`titleMedium`, `onSurfaceVariant`) con sotto la
 destinazione (`bodySmall`, `onSurfaceVariant`); è in `trip_shell.dart`
 (`_TripTitle`). Unica eccezione: su Oggi, quando il titolo grande è già il
-nome del viaggio (viaggio senza tappe), la barra non lo ripete. Le pagine aperte sopra il viaggio (dettaglio del giorno,
+nome del viaggio (nessuna tappa da mostrare oggi: viaggio senza tappe o
+giorno senza tappa), la barra non lo ripete. Le pagine aperte sopra il viaggio (dettaglio del giorno,
 tappe) hanno lo stesso indietro tondo; mappa, "Scegli sulla mappa" e moduli
 la X tonda (`RoundBackButton.close`). Il **titolo grande** (`PageTitle`) sta solo sulle pagine
 principali (I miei viaggi, Oggi, Checklist, Altro, Documenti); Itinerario,
@@ -194,13 +198,16 @@ diversi da §4, vale la variante B (§2–§6 sopra e la specifica del restyling
 - Titolo grande "I miei viaggi" (`PageTitle`) sotto la barra di stato; scorre con
   il contenuto, nessuna barra in alto.
 - Sezioni **"In arrivo"** (anche i viaggi in corso) e **"Passati"**, con
-  `SectionHeader`.
+  `SectionHeader.inBlock` (la lista ha 12 ai lati: il testo resta a 20 come
+  il titolo grande).
 - Il **primo viaggio in arrivo o in corso** è la **card in evidenza**: `primary`,
-  raggio 28, un chip a pillola `primaryContainer` con lo stato ("In corso",
-  "Fra 17 giorni", "Domani"), nome in `headlineSmall` (peso 700), destinazione,
-  date e durata in `onPrimary`.
+  raggio 28, un chip a pillola `primaryContainer` (`PillLabel`) con lo stato
+  ("In corso", "Fra 17 giorni", "Domani"), 12 sotto il chip il nome in
+  `headlineSmall` (peso 700), poi destinazione, date e durata in `onPrimary`
+  (6 tra le righe). Tra la card e il blocco degli altri viaggi 12 (spazio tra
+  card).
 - Gli altri viaggi stanno in un **`ListBlock`**: riga alta almeno 72, icona in un
-  quadrato da 48 px (raggio 12, `tertiaryContainer`), nome, "destinazione ·
+  quadrato da 48 px (`IconSquare`, raggio 12, `tertiaryContainer`), nome, "destinazione ·
   date", freccia a destra.
 - I viaggi passati usano un quadrato grigio (`surfaceContainerHighest`) e testo
   secondario, in un blocco a parte.
@@ -296,7 +303,7 @@ basso con i documenti (icona del tipo, titolo, "PDF"/"Immagine") per scegliere.
   biglietto): raggio 28 dal tema; le righe dei documenti hanno lo stesso
   quadrato `tertiaryContainer` dell'elenco.
 - Spese (segnaposto): solo il titolo grande "Spese" sopra il segnaposto di
-  prima.
+  prima (icona e "In arrivo…", senza ripetere "Spese").
 
 ### Modulo del documento
 - Come ogni modulo (§ Moduli): X tonda (`RoundBackButton.close`) a sinistra,
@@ -363,7 +370,7 @@ basso con i documenti (icona del tipo, titolo, "PDF"/"Immagine") per scegliere.
   `onSurfaceVariant`, cifre tabulari); se non c'è posto il totale va sotto.
 - Una sezione per categoria. **Intestazione**: nome con `SectionHeader`
   (18/24, peso 700) e, a destra, il contatore "fatte/totali" in un **chip a
-  pillola `secondaryContainer`** (`labelLarge`, cifre tabulari) e la freccia
+  pillola `secondaryContainer`** (`PillLabel`: `labelMedium` 700, cifre tabulari) e la freccia
   (▾ aperta, ▸ chiusa, `onSurfaceVariant`); sotto il nome, in
   `labelMedium` `onSurfaceVariant`, il modo di ordinare: "per scadenza" o
   "manuale". A destra di tutto il menu ⋮ (**Aggiungi voce qui**; sotto una
@@ -371,7 +378,8 @@ basso con i documenti (icona del tipo, titolo, "PDF"/"Immagine") per scegliere.
   attuale). Un tocco sull'intestazione chiude o apre la categoria (per
   VoiceOver è un'intestazione e un pulsante, con il contatore come valore e
   "Chiudi/Apri la categoria" come suggerimento); da chiusa il contatore
-  resta. Una categoria vuota mostra "Nessuna voce".
+  resta. Una categoria vuota mostra "Nessuna voce", allineato al nome della
+  categoria (20, `SectionHeader.inset`).
 - Le voci da fare stanno in un **blocco di lista** (`ListBlockItem`, a 12
   dai lati) e l'ultima riga del blocco è sempre **"+ Aggiungi voce"**
   (aggiunta veloce, `primary`). Voce: la **`Checkbox`** di Material a
@@ -456,7 +464,7 @@ card e blocchi di lista a 12 (`AppSpacing.block`), 8 tra un blocco e l'altro:
   posizione della tappa" (apre la tappa). Nessuna tappa: niente radar.
 - **Card Adesso / Prossimo**: card `primary` raggio 28 (testi `onPrimary`):
   etichetta "ADESSO · 10:00" (o "PROSSIMO · 10:00" prima della prima voce) in
-  una pillola `primaryContainer`, titolo `headlineSmall`, luogo, e il gruppo di
+  una pillola `primaryContainer` (`PillLabel`), titolo `headlineSmall`, luogo, e il gruppo di
   pulsanti uniti (`ActionButtonGroup`, `primaryContainer`/`onPrimaryContainer`)
   "Apri il biglietto" (solo se la voce ha documenti; con più documenti si
   sceglie) | "Indicazioni" (solo se c'è un luogo; apre Mappe). Adesso dura al

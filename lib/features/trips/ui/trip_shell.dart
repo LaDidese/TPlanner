@@ -15,7 +15,8 @@ const tripTabPaths = ['today', 'itinerary', 'checklist', 'expenses', 'more'];
 /// Cornice comune alle schermate di un viaggio:
 /// barra in alto con il nome del viaggio e barra in basso con le schede.
 /// Su Oggi, se il titolo grande è già il nome del viaggio (nessuna tappa da
-/// mostrare), la barra in alto non lo ripete.
+/// mostrare oggi: viaggio senza tappe o giorno senza tappa), la barra in
+/// alto non lo ripete.
 class TripShell extends ConsumerWidget {
   const TripShell({
     super.key,
@@ -41,8 +42,9 @@ class TripShell extends ConsumerWidget {
       );
     }
 
-    // Su Oggi, se il titolo grande è già il nome del viaggio (viaggio senza
-    // tappe), la barra non lo ripete. La vista di Oggi si ascolta solo
+    // Su Oggi, se il titolo grande è già il nome del viaggio (nessuna tappa
+    // da mostrare oggi: viaggio senza tappe o giorno senza tappa), la barra
+    // non lo ripete. La vista di Oggi si ascolta solo
     // mentre Oggi è la scheda attiva.
     final hideTitle =
         navigationShell.currentIndex == tripTabPaths.indexOf('today') &&

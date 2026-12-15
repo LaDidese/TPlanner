@@ -6,6 +6,7 @@ import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/dates.dart';
 import 'package:tplanner/core/utils/external_links.dart';
 import 'package:tplanner/core/widgets/button_group.dart';
+import 'package:tplanner/core/widgets/pill_label.dart';
 import 'package:tplanner/features/documents/ui/item_documents_section.dart';
 import 'package:tplanner/l10n/app_localizations.dart';
 
@@ -58,27 +59,16 @@ class TodayNowCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Etichetta "ADESSO · 10:00" in una pillola primaryContainer.
-              DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: colors.primaryContainer,
-                  shape: const StadiumBorder(),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(
-                    current.isNext
-                        ? l10n.todayNextLabel(time)
-                        : l10n.todayNowLabel(time),
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: colors.onPrimaryContainer,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
+              // Etichetta "ADESSO · 10:00" in una pillola primaryContainer;
+              // sotto, subito il titolo (lo stacco è il margine della
+              // pillola: la card deve stare su un iPhone SE).
+              PillLabel(
+                current.isNext
+                    ? l10n.todayNextLabel(time)
+                    : l10n.todayNowLabel(time),
+                background: colors.primaryContainer,
+                foreground: colors.onPrimaryContainer,
               ),
-              const SizedBox(height: 2),
               Text(
                 item.title,
                 style: theme.textTheme.headlineSmall?.copyWith(

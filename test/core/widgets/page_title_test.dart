@@ -76,4 +76,27 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('SectionHeader.inBlock: dentro un margine di blocco il testo '
+      'resta a 20, come PageTitle', (tester) async {
+    await tester.pumpWidget(
+      themedApp(
+        const Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PageTitle('Titolo'),
+            SectionHeader('Fuori'),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.block),
+              child: SectionHeader.inBlock('Dentro'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final x = tester.getTopLeft(find.text('Titolo')).dx;
+    expect(x, SectionHeader.inset);
+    expect(tester.getTopLeft(find.text('Fuori')).dx, x);
+    expect(tester.getTopLeft(find.text('Dentro')).dx, x);
+  });
 }

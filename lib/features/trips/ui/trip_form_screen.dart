@@ -47,6 +47,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
     final picked = await showDateRangePicker(
       context: context,
       calendarDelegate: const AppCalendarDelegate(),
+      builder: AppTheme.datePickerBuilder,
       firstDate: DateTime(today.year - 5),
       lastDate: DateTime(today.year + 10),
       initialDateRange: _dates,

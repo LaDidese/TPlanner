@@ -6,8 +6,10 @@ import 'package:tplanner/app/theme.dart';
 import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/core/utils/dates.dart';
+import 'package:tplanner/core/widgets/icon_square.dart';
 import 'package:tplanner/core/widgets/list_block.dart';
 import 'package:tplanner/core/widgets/page_title.dart';
+import 'package:tplanner/core/widgets/pill_label.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_timing.dart';
 import 'package:tplanner/features/trips/ui/trip_dates_text.dart';
@@ -93,20 +95,20 @@ class TripsListScreen extends ConsumerWidget {
         sliver: SliverList(
           delegate: SliverChildListDelegate([
             if (split.upcoming.isNotEmpty) ...[
-              SectionHeader(l10n.tripsUpcoming),
+              SectionHeader.inBlock(l10n.tripsUpcoming),
               _FeaturedTripCard(
                 trip: split.upcoming.first,
                 timing: tripTiming(split.upcoming.first, now),
               ),
               if (others.isNotEmpty) ...[
-                const SizedBox(height: AppShapes.listGap),
+                const SizedBox(height: AppSpacing.cardGap),
                 ListBlock(
                   children: [for (final t in others) _TripRow(trip: t)],
                 ),
               ],
             ],
             if (split.past.isNotEmpty) ...[
-              SectionHeader(l10n.tripsPast),
+              SectionHeader.inBlock(l10n.tripsPast),
               ListBlock(
                 children: [
                   for (final t in split.past) _TripRow(trip: t, past: true),
@@ -158,59 +160,41 @@ class _FeaturedTripCard extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 6,
             children: [
-              _StatusLabel(status),
-              const SizedBox(height: 6),
-              Text(
-                trip.title,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: colors.onPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
+              PillLabel(
+                status,
+                background: colors.primaryContainer,
+                foreground: colors.onPrimaryContainer,
               ),
-              if (trip.destination.isNotEmpty)
-                Text(
-                  trip.destination,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: colors.onPrimary,
+              // Chip → nome: 12; tra le righe di testo: 6.
+              const SizedBox(height: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  Text(
+                    trip.title,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: colors.onPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-              Text(
-                details,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onPrimary,
-                ),
+                  if (trip.destination.isNotEmpty)
+                    Text(
+                      trip.destination,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: colors.onPrimary,
+                      ),
+                    ),
+                  Text(
+                    details,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onPrimary,
+                    ),
+                  ),
+                ],
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Chip a pillola sopra il nome: "In corso", "Fra 17 giorni".
-class _StatusLabel extends StatelessWidget {
-  const _StatusLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: theme.colorScheme.primaryContainer,
-        // Pillola: tutto tondo.
-        shape: const StadiumBorder(),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Text(
-          text,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onPrimaryContainer,
           ),
         ),
       ),
@@ -237,20 +221,13 @@ class _TripRow extends StatelessWidget {
     return ListTile(
       minTileHeight: 72,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      leading: Container(
+      leading: IconSquare(
+        Icons.luggage_outlined,
         key: const ValueKey('trip-icon-square'),
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          color: past
-              ? colors.surfaceContainerHighest
-              : colors.tertiaryContainer,
-          borderRadius: BorderRadius.circular(AppShapes.medium),
-        ),
-        child: Icon(
-          Icons.luggage_outlined,
-          color: past ? colors.onSurfaceVariant : colors.onTertiaryContainer,
-        ),
+        background: past
+            ? colors.surfaceContainerHighest
+            : colors.tertiaryContainer,
+        foreground: past ? colors.onSurfaceVariant : colors.onTertiaryContainer,
       ),
       title: Text(trip.title),
       subtitle: Text(

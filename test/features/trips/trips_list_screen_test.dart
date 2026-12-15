@@ -9,8 +9,10 @@ import 'package:tplanner/core/database/app_database.dart';
 import 'package:tplanner/core/utils/clock.dart';
 import 'package:tplanner/features/trips/data/trip_providers.dart';
 import 'package:tplanner/features/trips/data/trip_repository.dart';
+import 'package:tplanner/core/widgets/icon_square.dart';
 import 'package:tplanner/core/widgets/list_block.dart';
 import 'package:tplanner/core/widgets/page_title.dart';
+import 'package:tplanner/core/widgets/pill_label.dart';
 import 'package:tplanner/features/trips/ui/trips_list_screen.dart';
 
 import '../../helpers/settle.dart';
@@ -24,6 +26,7 @@ void main() {
     required DateTime today,
     List<(String, DateTime, DateTime)> trips = const [],
     double textScale = 1,
+    Brightness brightness = Brightness.light,
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
@@ -52,6 +55,7 @@ void main() {
             maxScaleFactor: textScale,
             child: const TripsListScreen(),
           ),
+          brightness: brightness,
         ),
       ),
     );
@@ -170,12 +174,69 @@ void main() {
           of: row,
           matching: find.byKey(const ValueKey('trip-icon-square')),
         );
-        return ((tester.widget<Container>(square)).decoration! as BoxDecoration)
-            .color;
+        return tester.widget<IconSquare>(square).background;
       }
 
       expect(squareColor('Toscana'), colors.tertiaryContainer);
       expect(squareColor('Vecchio'), colors.surfaceContainerHighest);
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('le intestazioni partono a 20 come il titolo grande', (
+      tester,
+    ) async {
+      await pumpList(tester, today: DateTime(2026, 12, 8), trips: trips);
+      final titleX = tester.getTopLeft(find.text('I miei viaggi')).dx;
+      expect(titleX, 20);
+      for (final header in ['In arrivo', 'Passati']) {
+        expect(tester.getTopLeft(find.text(header)).dx, titleX, reason: header);
+      }
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('spazi: 12 tra la card in evidenza e il blocco, 12 tra il '
+        'chip e il nome', (tester) async {
+      await pumpList(tester, today: DateTime(2026, 12, 8), trips: trips);
+      final card = find.byKey(const ValueKey('featured-trip-card'));
+      final block = find.byType(ListBlock).first;
+      expect(
+        tester.getTopLeft(block).dy - tester.getBottomLeft(card).dy,
+        AppSpacing.cardGap,
+      );
+      final chip = find.byType(PillLabel);
+      expect(chip, findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Tohoku')).dy -
+            tester.getBottomLeft(chip).dy,
+        12,
+      );
+      await closeDatabase(tester, db.close);
+    });
+
+    testWidgets('tema scuro: card in evidenza primary con testi onPrimary', (
+      tester,
+    ) async {
+      await pumpList(
+        tester,
+        today: DateTime(2026, 12, 8),
+        trips: trips,
+        brightness: Brightness.dark,
+      );
+      final colors = Theme.of(tester.element(find.byType(PageTitle)))
+          .colorScheme;
+      expect(colors.brightness, Brightness.dark);
+      final card = tester.widget<Material>(
+        find.byKey(const ValueKey('featured-trip-card')),
+      );
+      expect(card.color, colors.primary);
+      expect(
+        tester.widget<Text>(find.text('Tohoku')).style?.color,
+        colors.onPrimary,
+      );
+      final pill = tester.widget<PillLabel>(find.byType(PillLabel));
+      expect(pill.background, colors.primaryContainer);
+      expect(pill.foreground, colors.onPrimaryContainer);
+      expect(tester.takeException(), isNull);
       await closeDatabase(tester, db.close);
     });
 

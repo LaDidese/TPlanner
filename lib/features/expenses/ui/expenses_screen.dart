@@ -13,14 +13,13 @@ class ExpensesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = AppLocalizations.of(context).tabExpenses;
-    // Titolo grande di pagina principale; il segnaposto sta nel resto.
+    // Titolo grande di pagina principale; il segnaposto sta nel resto,
+    // senza ripetere il nome.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PageTitle(title),
-        Expanded(
-          child: PlaceholderView(icon: Icons.payments_outlined, title: title),
-        ),
+        const Expanded(child: PlaceholderView(icon: Icons.payments_outlined)),
       ],
     );
   }

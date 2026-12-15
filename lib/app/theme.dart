@@ -92,6 +92,27 @@ abstract final class AppTheme {
   static ThemeData get light => _build(Brightness.light);
   static ThemeData get dark => _build(Brightness.dark);
 
+  /// Da passare come `builder:` a ogni showDatePicker e showDateRangePicker.
+  ///
+  /// I campi dei moduli sono pieni `surfaceContainerHigh` senza bordo, lo
+  /// stesso colore della finestra del calendario: nella scrittura da
+  /// tastiera (la matita) i campi sparirebbero. Qui dentro tornano i campi
+  /// con il bordo dei selettori di data di M3. Non basta
+  /// `datePickerTheme.inputDecorationTheme`: Flutter lo unisce al tema dei
+  /// campi lasciando vincere quest'ultimo (bordo a riposo compreso), e il
+  /// selettore di un intervallo non lo legge affatto.
+  static Widget datePickerBuilder(BuildContext context, Widget? child) {
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        inputDecorationTheme: const InputDecorationThemeData(
+          border: OutlineInputBorder(),
+        ),
+      ),
+      child: child!,
+    );
+  }
+
   /// Scala tipografica M3 con pesi più decisi (variante "Expressive").
   /// Le dimensioni restano quelle di M3; cambiano solo i pesi.
   /// `displaySmall` (36/44) è il titolo grande della pagina.
